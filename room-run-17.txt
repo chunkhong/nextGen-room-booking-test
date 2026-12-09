@@ -1,0 +1,6 @@
+﻿  ✓  16 [chromium-admin] › tests\Admin-Room-Management.spec.ts:376:7 › 1.1 Admin Room Management › 16. Delete A Room That Is Not Part Of A Combined Room (15.8s)
+  ✓  17 [chromium-admin] › tests\Admin-Room-Management.spec.ts:397:7 › 1.1 Admin Room Management › 17. Prevent Room Deletion When Room Is Part Of A Combined Room (31.9s)
+  -  18 [chromium-admin] › tests\Admin-Room-Management.spec.ts:424:7 › 1.1 Admin Room Management › 18. Prevent Room Deletion When Active Bookings Exist
+
+
+  1) [chromium-admin] › tests\Admin-Room-Management.spec.ts:141:7 › 1.1 Admin Room Management › 3. Upload Room Photos Within Size Format And Count Limits 

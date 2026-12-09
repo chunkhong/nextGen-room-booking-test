@@ -1,0 +1,903 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\User\\nodejs\\node.exe",
+      "C:\\Users\\User\\test\\playwright-tests\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/EVN-141.spec.ts",
+      "--reporter=json,line"
+    ],
+    "configFile": "C:\\Users\\User\\test\\playwright-tests\\playwright.config.ts",
+    "rootDir": "C:/Users/User/test/playwright-tests/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/User/test/playwright-tests/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "ngcom-setup",
+        "name": "ngcom-setup",
+        "testDir": "C:/Users/User/test/playwright-tests/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/ngcom\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "C:/Users/User/test/playwright-tests/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "admin-setup",
+        "name": "admin-setup",
+        "testDir": "C:/Users/User/test/playwright-tests/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/admin\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "C:/Users/User/test/playwright-tests/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/Users/User/test/playwright-tests/tests",
+        "testIgnore": [
+          "/NGCOM-.*\\.spec\\.ts/",
+          "/EVN-141\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "C:/Users/User/test/playwright-tests/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium-admin",
+        "name": "chromium-admin",
+        "testDir": "C:/Users/User/test/playwright-tests/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/EVN-141\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "C:/Users/User/test/playwright-tests/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium-ngcom",
+        "name": "chromium-ngcom",
+        "testDir": "C:/Users/User/test/playwright-tests/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/NGCOM-.*\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ],
+      [
+        "line"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 6,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "admin.setup.ts",
+      "file": "admin.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Admin Portal 登录并保存登录状态",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "admin-setup",
+              "projectName": "admin-setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 16868,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "[admin-setup] 复用已保存的 Admin 登录态\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-01T01:43:39.282Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d1b667611c786c59191e-ba2542a412f912d3e6b7",
+          "file": "admin.setup.ts",
+          "line": 24,
+          "column": 6
+        }
+      ]
+    },
+    {
+      "title": "EVN-141.spec.ts",
+      "file": "EVN-141.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "EVN-141 Admin Manage Equipment",
+          "file": "EVN-141.spec.ts",
+          "line": 47,
+          "column": 6,
+          "specs": [
+            {
+              "title": "1. Search And Reset Equipment Listing Search",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 9904,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:43:57.895Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-d9e2d2c16fccdd6934d9",
+              "file": "EVN-141.spec.ts",
+              "line": 66,
+              "column": 7
+            },
+            {
+              "title": "2. View Equipment Details From Listing",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5697,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:08.178Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-0fc4c3d4a9e5b0b3727e",
+              "file": "EVN-141.spec.ts",
+              "line": 83,
+              "column": 7
+            },
+            {
+              "title": "3. Add New Equipment With Valid Details",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5063,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:13.899Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-2076f43b2b3c9acf7b97",
+              "file": "EVN-141.spec.ts",
+              "line": 100,
+              "column": 7
+            },
+            {
+              "title": "4. Prevent Equipment With Duplicate Name Under Same Facility",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8135,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:18.976Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-66b5c20f2df47fdd0803",
+              "file": "EVN-141.spec.ts",
+              "line": 131,
+              "column": 7
+            },
+            {
+              "title": "5. Edit Existing Equipment Details",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6920,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:27.124Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-7faae0d57033fe354350",
+              "file": "EVN-141.spec.ts",
+              "line": 156,
+              "column": 7
+            },
+            {
+              "title": "6. Deactivate Equipment Via Edit Status When Not Used By Active Room",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7909,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:34.062Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-57c63dccb470fddfd266",
+              "file": "EVN-141.spec.ts",
+              "line": 179,
+              "column": 7
+            },
+            {
+              "title": "7. Deactivate Equipment Via Edit Status When Used By Active Room",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 24875,
+                      "error": {
+                        "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f522-ac28-7818-af7e-f0b2c0e12f2d\",\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:44:45.352Z\",\"version\":\"01a0f522-d472-75dc-bdc6-0ee19444c8fb\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:44:55.666Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m",
+                        "stack": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f522-ac28-7818-af7e-f0b2c0e12f2d\",\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:44:45.352Z\",\"version\":\"01a0f522-d472-75dc-bdc6-0ee19444c8fb\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:44:55.666Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:208:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 72,
+                          "line": 427
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 425 |\u001b[39m\n \u001b[90m 426 |\u001b[39m   \u001b[36mif\u001b[39m (response) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 427 |\u001b[39m     expect(response\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m`在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThanOrEqual(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 428 |\u001b[39m   }\n \u001b[90m 429 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\n \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 72,
+                            "line": 427
+                          },
+                          "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f522-ac28-7818-af7e-f0b2c0e12f2d\",\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:44:45.352Z\",\"version\":\"01a0f522-d472-75dc-bdc6-0ee19444c8fb\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819082060-7\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:44:55.666Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n\n  425 |\n  426 |   if (response) {\n> 427 |     expect(response.status(), `在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);\n      |                                                                        ^\n  428 |   }\n  429 |   await expect(\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:208:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:44:41.985Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCAyMDAgeyJkYXRhIjp7ImVxdWlwbWVudElkIjoiMDFhMGY1MjItYWMyOC03ODE4LWFmN2UtZjBiMmMwZTEyZjJkIiwibmFtZSI6IkFVVE8tRVZOMTQxLUVRLTE3OTA4MTkwODIwNjAtNyIsImRlc2NyaXB0aW9uIjoiIiwiZmFjaWxpdHkiOnsiZmFjaWxpdHlJZCI6IjAxYTBlZmMyLWYzN2YtNzNlMS05YjE3LThmNTM3ZjA5ZGQyMCIsIm5hbWUiOiJQSjggVG93ZXIifSwicXVhbnRpdHkiOjUsInN0YXR1cyI6ImluYWN0aXZlIiwiY3JlYXRlZEJ5IjoidXNlci1mcm9tLXRva2VuIiwiY3JlYXRlZEF0IjoiMjAyNi0xMC0wMVQwMTo0NDo0NS4zNTJaIiwidmVyc2lvbiI6IjAxYTBmNTIyLWQ0NzItNzVkYy1iZGM2LTBlZTE5NDQ0YzhmYiIsImxvY2FsaXplZCI6eyJlbiI6eyJuYW1lIjoiQVVUTy1FVk4xNDEtRVEtMTc5MDgxOTA4MjA2MC03IiwiZGVzY3JpcHRpb24iOiIifX0sInVwZGF0ZWRCeSI6InVzZXItZnJvbS10b2tlbiIsInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDE6NDQ6NTUuNjY2WiJ9fQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 72,
+                        "line": 427
+                      }
+                    },
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 26615,
+                      "error": {
+                        "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-111d-72f2-8e85-4032dba1e36c\",\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:11.197Z\",\"version\":\"01a0f523-3b31-7f19-b159-90c0f44b2654\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:21.969Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m",
+                        "stack": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-111d-72f2-8e85-4032dba1e36c\",\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:11.197Z\",\"version\":\"01a0f523-3b31-7f19-b159-90c0f44b2654\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:21.969Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:208:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 72,
+                          "line": 427
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 425 |\u001b[39m\n \u001b[90m 426 |\u001b[39m   \u001b[36mif\u001b[39m (response) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 427 |\u001b[39m     expect(response\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m`在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThanOrEqual(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 428 |\u001b[39m   }\n \u001b[90m 429 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\n \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 72,
+                            "line": 427
+                          },
+                          "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-111d-72f2-8e85-4032dba1e36c\",\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:11.197Z\",\"version\":\"01a0f523-3b31-7f19-b159-90c0f44b2654\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819107777-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:21.969Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n\n  425 |\n  426 |   if (response) {\n> 427 |     expect(response.status(), `在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);\n      |                                                                        ^\n  428 |   }\n  429 |   await expect(\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:208:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-10-01T01:45:07.456Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCAyMDAgeyJkYXRhIjp7ImVxdWlwbWVudElkIjoiMDFhMGY1MjMtMTExZC03MmYyLThlODUtNDAzMmRiYTFlMzZjIiwibmFtZSI6IkFVVE8tRVZOMTQxLUVRLTE3OTA4MTkxMDc3NzctMSIsImRlc2NyaXB0aW9uIjoiIiwiZmFjaWxpdHkiOnsiZmFjaWxpdHlJZCI6IjAxYTBlZmMyLWYzN2YtNzNlMS05YjE3LThmNTM3ZjA5ZGQyMCIsIm5hbWUiOiJQSjggVG93ZXIifSwicXVhbnRpdHkiOjUsInN0YXR1cyI6ImluYWN0aXZlIiwiY3JlYXRlZEJ5IjoidXNlci1mcm9tLXRva2VuIiwiY3JlYXRlZEF0IjoiMjAyNi0xMC0wMVQwMTo0NToxMS4xOTdaIiwidmVyc2lvbiI6IjAxYTBmNTIzLTNiMzEtN2YxOS1iMTU5LTkwYzBmNDRiMjY1NCIsImxvY2FsaXplZCI6eyJlbiI6eyJuYW1lIjoiQVVUTy1FVk4xNDEtRVEtMTc5MDgxOTEwNzc3Ny0xIiwiZGVzY3JpcHRpb24iOiIifX0sInVwZGF0ZWRCeSI6InVzZXItZnJvbS10b2tlbiIsInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDE6NDU6MjEuOTY5WiJ9fQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin-retry1\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin-retry1\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin-retry1\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-d3dcf-us-When-Used-By-Active-Room-chromium-admin-retry1\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 72,
+                        "line": 427
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-dc8646a15dd77df83d33",
+              "file": "EVN-141.spec.ts",
+              "line": 196,
+              "column": 7
+            },
+            {
+              "title": "8. Deactivate Equipment Not Used By Active Room",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 8629,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:45:35.938Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-623c193b6df191edac4f",
+              "file": "EVN-141.spec.ts",
+              "line": 212,
+              "column": 7
+            },
+            {
+              "title": "9. Deactivate Equipment Used By Active Room",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 24014,
+                      "error": {
+                        "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-9fa3-7663-b5ce-bd3d38a067b1\",\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:47.683Z\",\"version\":\"01a0f523-c747-7a4c-b6d0-0ce4ea7d6887\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:57.831Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m",
+                        "stack": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-9fa3-7663-b5ce-bd3d38a067b1\",\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:47.683Z\",\"version\":\"01a0f523-c747-7a4c-b6d0-0ce4ea7d6887\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:57.831Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:244:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 72,
+                          "line": 427
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 425 |\u001b[39m\n \u001b[90m 426 |\u001b[39m   \u001b[36mif\u001b[39m (response) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 427 |\u001b[39m     expect(response\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m`在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThanOrEqual(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 428 |\u001b[39m   }\n \u001b[90m 429 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\n \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 72,
+                            "line": 427
+                          },
+                          "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f523-9fa3-7663-b5ce-bd3d38a067b1\",\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:45:47.683Z\",\"version\":\"01a0f523-c747-7a4c-b6d0-0ce4ea7d6887\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819144946-2\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:45:57.831Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n\n  425 |\n  426 |   if (response) {\n> 427 |     expect(response.status(), `在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);\n      |                                                                        ^\n  428 |   }\n  429 |   await expect(\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:244:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:45:44.737Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCAyMDAgeyJkYXRhIjp7ImVxdWlwbWVudElkIjoiMDFhMGY1MjMtOWZhMy03NjYzLWI1Y2UtYmQzZDM4YTA2N2IxIiwibmFtZSI6IkFVVE8tRVZOMTQxLUVRLTE3OTA4MTkxNDQ5NDYtMiIsImRlc2NyaXB0aW9uIjoiIiwiZmFjaWxpdHkiOnsiZmFjaWxpdHlJZCI6IjAxYTBlZmMyLWYzN2YtNzNlMS05YjE3LThmNTM3ZjA5ZGQyMCIsIm5hbWUiOiJQSjggVG93ZXIifSwicXVhbnRpdHkiOjUsInN0YXR1cyI6ImluYWN0aXZlIiwiY3JlYXRlZEJ5IjoidXNlci1mcm9tLXRva2VuIiwiY3JlYXRlZEF0IjoiMjAyNi0xMC0wMVQwMTo0NTo0Ny42ODNaIiwidmVyc2lvbiI6IjAxYTBmNTIzLWM3NDctN2E0Yy1iNmQwLTBjZTRlYTdkNjg4NyIsImxvY2FsaXplZCI6eyJlbiI6eyJuYW1lIjoiQVVUTy1FVk4xNDEtRVEtMTc5MDgxOTE0NDk0Ni0yIiwiZGVzY3JpcHRpb24iOiIifX0sInVwZGF0ZWRCeSI6InVzZXItZnJvbS10b2tlbiIsInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDE6NDU6NTcuODMxWiJ9fQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 72,
+                        "line": 427
+                      }
+                    },
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 28346,
+                      "error": {
+                        "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f524-0456-79fb-9bc4-767e3d682313\",\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:46:13.462Z\",\"version\":\"01a0f524-3364-7090-9d25-4aaa9f271c9d\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:46:25.509Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m",
+                        "stack": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f524-0456-79fb-9bc4-767e3d682313\",\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:46:13.462Z\",\"version\":\"01a0f524-3364-7090-9d25-4aaa9f271c9d\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:46:25.509Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:244:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 72,
+                          "line": 427
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 425 |\u001b[39m\n \u001b[90m 426 |\u001b[39m   \u001b[36mif\u001b[39m (response) {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 427 |\u001b[39m     expect(response\u001b[33m.\u001b[39mstatus()\u001b[33m,\u001b[39m \u001b[32m`在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThanOrEqual(\u001b[35m400\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 428 |\u001b[39m   }\n \u001b[90m 429 |\u001b[39m   \u001b[36mawait\u001b[39m expect(\n \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 72,
+                            "line": 427
+                          },
+                          "message": "Error: 在用 Equipment 的操作应被后端拒绝, 实际响应: {\"data\":{\"equipmentId\":\"01a0f524-0456-79fb-9bc4-767e3d682313\",\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\",\"facility\":{\"facilityId\":\"01a0efc2-f37f-73e1-9b17-8f537f09dd20\",\"name\":\"PJ8 Tower\"},\"quantity\":5,\"status\":\"inactive\",\"createdBy\":\"user-from-token\",\"createdAt\":\"2026-10-01T01:46:13.462Z\",\"version\":\"01a0f524-3364-7090-9d25-4aaa9f271c9d\",\"localized\":{\"en\":{\"name\":\"AUTO-EVN141-EQ-1790819169723-1\",\"description\":\"\"}},\"updatedBy\":\"user-from-token\",\"updatedAt\":\"2026-10-01T01:46:25.509Z\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThanOrEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: >= \u001b[32m400\u001b[39m\nReceived:    \u001b[31m200\u001b[39m\n\n  425 |\n  426 |   if (response) {\n> 427 |     expect(response.status(), `在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);\n      |                                                                        ^\n  428 |   }\n  429 |   await expect(\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:427:72)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:244:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-10-01T01:46:09.377Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCAyMDAgeyJkYXRhIjp7ImVxdWlwbWVudElkIjoiMDFhMGY1MjQtMDQ1Ni03OWZiLTliYzQtNzY3ZTNkNjgyMzEzIiwibmFtZSI6IkFVVE8tRVZOMTQxLUVRLTE3OTA4MTkxNjk3MjMtMSIsImRlc2NyaXB0aW9uIjoiIiwiZmFjaWxpdHkiOnsiZmFjaWxpdHlJZCI6IjAxYTBlZmMyLWYzN2YtNzNlMS05YjE3LThmNTM3ZjA5ZGQyMCIsIm5hbWUiOiJQSjggVG93ZXIifSwicXVhbnRpdHkiOjUsInN0YXR1cyI6ImluYWN0aXZlIiwiY3JlYXRlZEJ5IjoidXNlci1mcm9tLXRva2VuIiwiY3JlYXRlZEF0IjoiMjAyNi0xMC0wMVQwMTo0NjoxMy40NjJaIiwidmVyc2lvbiI6IjAxYTBmNTI0LTMzNjQtNzA5MC05ZDI1LTRhYWE5ZjI3MWM5ZCIsImxvY2FsaXplZCI6eyJlbiI6eyJuYW1lIjoiQVVUTy1FVk4xNDEtRVEtMTc5MDgxOTE2OTcyMy0xIiwiZGVzY3JpcHRpb24iOiIifX0sInVwZGF0ZWRCeSI6InVzZXItZnJvbS10b2tlbiIsInVwZGF0ZWRBdCI6IjIwMjYtMTAtMDFUMDE6NDY6MjUuNTA5WiJ9fQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin-retry1\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin-retry1\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin-retry1\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-b36dc-uipment-Used-By-Active-Room-chromium-admin-retry1\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 72,
+                        "line": 427
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-8cd014da948df3634aff",
+              "file": "EVN-141.spec.ts",
+              "line": 233,
+              "column": 7
+            },
+            {
+              "title": "10. Delete Equipment Not Used By Active Room",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6034,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:46:39.613Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-8f8032b29218841aeb74",
+              "file": "EVN-141.spec.ts",
+              "line": 248,
+              "column": 7
+            },
+            {
+              "title": "11. Delete Equipment Used By Active Room",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 180000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium-admin",
+                  "projectName": "chromium-admin",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 34548,
+                      "error": {
+                        "message": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\u001b[22m\n",
+                        "stack": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\u001b[22m\n\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:432:5)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:276:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 5,
+                          "line": 432
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\n \u001b[90m 431 |\u001b[39m     \u001b[32m`提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"${shown}\"`\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 432 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 433 |\u001b[39m }\n \u001b[90m 434 |\u001b[39m\n \u001b[90m 435 |\u001b[39m type \u001b[33mResponseLike\u001b[39m \u001b[33m=\u001b[39m { status()\u001b[33m:\u001b[39m number\u001b[33m;\u001b[39m text()\u001b[33m:\u001b[39m \u001b[33mPromise\u001b[39m\u001b[33m<\u001b[39m\u001b[33mstring\u001b[39m\u001b[33m>\u001b[39m }\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 5,
+                            "line": 432
+                          },
+                          "message": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819209643-3|01a0f524-a9ea-708e-9821-883cd55156a7/).first()\u001b[22m\n\n\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n  431 |     `提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"${shown}\"`\n> 432 |   ).toBeVisible();\n      |     ^\n  433 | }\n  434 |\n  435 | type ResponseLike = { status(): number; text(): Promise<string> };\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:432:5)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:276:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-01T01:46:45.835Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCA0MDkgeyJjb2RlIjoiY29tYm9va2luZ2FzLWVxdWlwbWVudC1pbi11c2UiLCJkZXRhaWwiOiJFcXVpcG1lbnQgMDFhMGY1MjQtOGNkMy03Mzc4LWI4MzgtOTg4NmRjYzE4ZjdlIGlzIGFzc2lnbmVkIHRvIGFjdGl2ZSByZXNvdXJjZShzKTogMDFhMGY1MjQtYTllYS03MDhlLTk4MjEtODgzY2Q1NTE1NmE3IiwidGltZXN0YW1wIjoiMjAyNi0xMC0wMVQwMTo0Njo1OS4wMTNaIiwidGl0bGUiOiJDb25mbGljdCIsInR5cGUiOiJhYm91dDpibGFuayIsInN1YkRldGFpbHMiOlt7ImNvZGUiOiJyZXNvdXJjZS5lcXVpcG1lbnQuYXNzaWduZWQiLCJtZXNzYWdlIjoiQXNzaWduZWQgdG8gcmVzb3VyY2UgJzAxYTBmNTI0LWE5ZWEtNzA4ZS05ODIxLTg4M2NkNTUxNTZhNycuIn1dfQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 5,
+                        "line": 432
+                      }
+                    },
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 36919,
+                      "error": {
+                        "message": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\u001b[22m\n",
+                        "stack": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\u001b[22m\n\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:432:5)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:276:5",
+                        "location": {
+                          "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                          "column": 5,
+                          "line": 432
+                        },
+                        "snippet": "\u001b[0m \u001b[90m 430 |\u001b[39m     page\u001b[33m.\u001b[39mgetByText(\u001b[36mnew\u001b[39m \u001b[33mRegExp\u001b[39m(\u001b[32m`${escapeRegExp(room.name)}|${room.id}`\u001b[39m))\u001b[33m.\u001b[39mfirst()\u001b[33m,\u001b[39m\n \u001b[90m 431 |\u001b[39m     \u001b[32m`提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"${shown}\"`\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 432 |\u001b[39m   )\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m     \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 433 |\u001b[39m }\n \u001b[90m 434 |\u001b[39m\n \u001b[90m 435 |\u001b[39m type \u001b[33mResponseLike\u001b[39m \u001b[33m=\u001b[39m { status()\u001b[33m:\u001b[39m number\u001b[33m;\u001b[39m text()\u001b[33m:\u001b[39m \u001b[33mPromise\u001b[39m\u001b[33m<\u001b[39m\u001b[33mstring\u001b[39m\u001b[33m>\u001b[39m }\u001b[33m;\u001b[39m\u001b[0m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                            "column": 5,
+                            "line": 432
+                          },
+                          "message": "Error: 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\"\n\n\u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\nExpected: visible\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - 提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"\" getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first() with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for getByText(/AUTO-EVN141-ROOM-1790819246023-2|01a0f525-39a5-7de8-9014-aef8c6cf6769/).first()\u001b[22m\n\n\n  430 |     page.getByText(new RegExp(`${escapeRegExp(room.name)}|${room.id}`)).first(),\n  431 |     `提示中应列出正在使用该 Equipment 的 Active Room, 实际页面提示: \"${shown}\"`\n> 432 |   ).toBeVisible();\n      |     ^\n  433 | }\n  434 |\n  435 | type ResponseLike = { status(): number; text(): Promise<string> };\n    at expectBlockedByActiveRoom (C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:432:5)\n    at C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts:276:5"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-10-01T01:47:21.024Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "blocked-feedback",
+                          "contentType": "text/plain",
+                          "body": "SFRUUCA0MDkgeyJjb2RlIjoiY29tYm9va2luZ2FzLWVxdWlwbWVudC1pbi11c2UiLCJkZXRhaWwiOiJFcXVpcG1lbnQgMDFhMGY1MjUtMWFjZi03YzUxLWE5NWUtZGNjN2VjMWM5ZTFkIGlzIGFzc2lnbmVkIHRvIGFjdGl2ZSByZXNvdXJjZShzKTogMDFhMGY1MjUtMzlhNS03ZGU4LTkwMTQtYWVmOGM2Y2Y2NzY5IiwidGltZXN0YW1wIjoiMjAyNi0xMC0wMVQwMTo0NzozNS45MTVaIiwidGl0bGUiOiJDb25mbGljdCIsInR5cGUiOiJhYm91dDpibGFuayIsInN1YkRldGFpbHMiOlt7ImNvZGUiOiJyZXNvdXJjZS5lcXVpcG1lbnQuYXNzaWduZWQiLCJtZXNzYWdlIjoiQXNzaWduZWQgdG8gcmVzb3VyY2UgJzAxYTBmNTI1LTM5YTUtN2RlOC05MDE0LWFlZjhjNmNmNjc2OScuIn1dfQpVSTog"
+                        },
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin-retry1\\test-failed-1.png"
+                        },
+                        {
+                          "name": "video",
+                          "contentType": "video/webm",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin-retry1\\video.webm"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin-retry1\\error-context.md"
+                        },
+                        {
+                          "name": "trace",
+                          "contentType": "application/zip",
+                          "path": "C:\\Users\\User\\test\\playwright-tests\\test-results\\EVN-141-EVN-141-Admin-Mana-65913-uipment-Used-By-Active-Room-chromium-admin-retry1\\trace.zip"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "C:\\Users\\User\\test\\playwright-tests\\tests\\EVN-141.spec.ts",
+                        "column": 5,
+                        "line": 432
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "9e4ab51f2271fa671ed3-b2afc7ab989dfb187012",
+              "file": "EVN-141.spec.ts",
+              "line": 265,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-01T01:43:38.664Z",
+    "duration": 260747.511,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

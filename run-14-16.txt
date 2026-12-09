@@ -1,0 +1,78 @@
+﻿
+Running 4 tests using 1 worker
+
+[1/4] [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] σñìτö¿σ╖▓Σ┐¥σ¡ÿτÜä Admin τÖ╗σ╜òµÇü
+
+[2/4] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:383:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 14. View Existing Combined Room Details
+[3/4] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration
+  1) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357984936-3' }).filter({ hasText: 'AUTO-ROOM-CMB-1791357994029-4' })
+    Expected pattern: /(^|\D)7(\D|$)/
+    Received string:  "AUTO-ROOM-CMB-1791357984936-3AUTO-ROOM-CMB-1791357994029-4PJ8 TowerMeeting room7350 sqftActive..."
+    Timeout: 10000ms
+
+    Call log:
+      - Expect "toContainText" getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357984936-3' }).filter({ hasText: 'AUTO-ROOM-CMB-1791357994029-4' }) with timeout 10000ms
+      - waiting for getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357984936-3' }).filter({ hasText: 'AUTO-ROOM-CMB-1791357994029-4' })
+        23 ├ù locator resolved to <tr data-pod-name="fwk" class="clickable_t1q3y" data-testid="tbody-tr-testid">ΓÇª</tr>
+           - unexpected value "AUTO-ROOM-CMB-1791357984936-3AUTO-ROOM-CMB-1791357994029-4PJ8 TowerMeeting room7350 sqftActive..."
+
+
+      430 |       .toBe(custom);
+      431 |     const row = await searchCombinedRow(page, base.name, adjacent.name);
+    > 432 |     await expect(row).toContainText(new RegExp(`(^|\\D)${custom}(\\D|$)`));
+          |                       ^
+      433 |   });
+      434 |
+      435 |   test('16. Activate An Inactive Combined Room', async ({ page }) => {
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:432:23
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\error-context.md
+
+
+[4/4] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:435:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room
+  2) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:435:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "inactive"
+    Received: "active"
+
+      436 |     const combined = await createCombinedRoom(page, created, { status: 'Inactive' });
+      437 |     const { base, adjacent } = combined;
+    > 438 |     expect((await getRoom(page, combined.id)).status).toBe('inactive');
+          |                                                       ^
+      439 |
+      440 |     const row = await searchCombinedRow(page, base.name, adjacent.name);
+      441 |     await expect(row).toContainText('Inactive');
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:438:55
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\error-context.md
+
+
+  2 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:435:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+  2 passed (2.8m)
+EXIT: 1

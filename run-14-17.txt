@@ -1,0 +1,121 @@
+﻿
+Running 5 tests using 1 worker
+
+[1/5] [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] σñìτö¿σ╖▓Σ┐¥σ¡ÿτÜä Admin τÖ╗σ╜òµÇü
+
+[2/5] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:383:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 14. View Existing Combined Room Details
+  1) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:383:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 14. View Existing Combined Room Details 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/rooms\/01a11539-26bc-708d-abc3-7bf6323e7a3a$/
+    Received string:  "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking/rooms/combine/01a11539-26bc-708d-abc3-7bf6323e7a3a"
+    Timeout: 60000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 60000ms
+        4 ├ù locator resolved to <html lang="en">ΓÇª</html>
+          - unexpected value "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking?tab=rooms"
+        115 ├ù locator resolved to <html lang="en">ΓÇª</html>
+            - unexpected value "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking/rooms/combine/01a11539-26bc-708d-abc3-7bf6323e7a3a"
+
+
+      388 |     const row = await searchCombinedRow(page, base.name, adjacent.name);
+      389 |     await row.getByRole('button', { name: 'Expand Row' }).first().click();
+    > 390 |     await expect(page).toHaveURL(new RegExp(`/rooms/${combined.id}$`), { timeout: PAGE_READY_TIMEOUT });
+          |                        ^
+      391 |     const main = page.getByRole('main');
+      392 |     await expect(main.getByText('Room Information')).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+      393 |
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:390:24
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-3cf15-sting-Combined-Room-Details-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-3cf15-sting-Combined-Room-Details-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-3cf15-sting-Combined-Room-Details-chromium-admin\error-context.md
+
+
+[3/5] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:411:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration
+  2) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:411:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357501769-1' }).filter({ hasNotText: /\+\s*\S/ }).first()
+    Expected: visible
+    Timeout: 30000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357501769-1' }).filter({ hasNotText: /\+\s*\S/ }).first() with timeout 30000ms
+      - waiting for getByRole('row').filter({ has: getByRole('button', { name: '...' }) }).filter({ hasText: 'AUTO-ROOM-CMB-1791357501769-1' }).filter({ hasNotText: /\+\s*\S/ }).first()
+
+
+       at helpers\room.helpers.ts:167
+
+      165 | export async function searchRoom(page: Page, keyword: string): Promise<void> {
+      166 |   await submitSearch(page, keyword);
+    > 167 |   await expect(roomRow(page, keyword).first()).toBeVisible({ timeout: PAGE_READY_TIMEOUT / 2 });
+          |                                                ^
+      168 | }
+      169 |
+      170 | export async function searchRoomExpectNone(page: Page, keyword: string): Promise<void> {
+        at searchRoom (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:167:48)
+        at openCombineRoomFromList (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:462:3)
+        at createCombinedRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:543:3)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:412:22
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\error-context.md
+
+
+[4/5] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:430:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room
+  3) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:430:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('main').getByTestId('summary-of-combined-rooms-test-id').locator('input#dropdown-room-status')
+
+
+      555 |   return { ...combined, addOnName, base, adjacent };
+      556 | }
+    > 557 |
+          | ^
+      558 | /** Summary of Combined Rooms Σ╕¡τÜä Room Status Σ╕ïµïë(σ╖▓τí«Φ«ñ textbox id=dropdown-room-status) */
+      559 | async function selectSummaryStatus(page: Page, status: 'Active' | 'Inactive'): Promise<void> {
+      560 |   const summary = combinedSummarySection(page);
+        at selectSummaryStatus (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:557:13)
+        at createCombinedRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:545:26)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:431:22
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\error-context.md
+
+
+[5/5] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:446:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 17. Deactivate An Active Combined Room
+  3 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:383:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 14. View Existing Combined Room Details 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:411:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:430:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+  2 passed (4.4m)
+EXIT: 1

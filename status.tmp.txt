@@ -1,0 +1,25 @@
+﻿[3/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:365:7 ΓÇ║ EVN-337 [ABO] Checkout Page - without payment (TC1-TC4) ΓÇ║ Test Case 2: Reach Checkout Page And Hold Room
+[4/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:383:7 ΓÇ║ EVN-337 [ABO] Checkout Page - without payment (TC1-TC4) ΓÇ║ Test Case 3: Leave Checkout Page Will Not Release Room
+[5/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:417:7 ΓÇ║ EVN-337 [ABO] Checkout Page - without payment (TC1-TC4) ΓÇ║ Test Case 4: View Terms And Conditions From Checkout Page
+1) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:417:7 ΓÇ║ EVN-337 [ABO] Checkout Page - without payment (TC1-TC4) ΓÇ║ Test Case 4: View Terms And Conditions From Checkout Page
+Error: Clicking σê⌐τö¿ΦªÅτ┤ä should open the terms (QA: it only toggles the checkbox)
+Error: expect(received).toEqual(expected) // deep equality
+[6/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:542:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 5: Place Order And Complete Payment Successfully
+[EVN-337] TC5: PAID Σ║êτ┤äID V1796197453785 / µ│¿µûçID 990033040 (cancelled after TC8)
+[7/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:565:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 6: Payment Success And Thank You Page
+[8/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:577:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 7: View Booking in Thank You Page
+2) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:577:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 7: View Booking in Thank You Page
+Error: Thank You page should have a View Booking button
+Error: element(s) not found
+[9/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:591:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 8: Share Booking in Thank You Page
+[EVN-337] cleanup: cancelled PAID Σ║êτ┤äID V1796197453785 / µ│¿µûçID 990033040 (cancelled (cancellation before: {"cancellable":true,"dayLeft":70,"refund":{"price":151000,"currency":"JPY"},"charge":{"price":0,"currency":"
+3) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:591:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment (TC5-TC8, one shared paid booking) ΓÇ║ Test Case 8: Share Booking in Thank You Page
+Error: Thank You page should have a Share button
+[10/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:614:7 ΓÇ║ EVN-337 [ABO] Checkout Page - email (TC9) ΓÇ║ Test Case 9: Email Received after success payment
+4) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:614:7 ΓÇ║ EVN-337 [ABO] Checkout Page - email (TC9) ΓÇ║ Test Case 9: Email Received after success payment
+Error: Not Ready: the booking confirmation e-mail is not received (the payment request sends the account e-mail as an "...@example.com" address, EVN-337 BUG-6). The script cannot read the mailbox, so this test fails on p
+[11/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:649:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment failed / reservation expired (TC10, TC11) ΓÇ║ Test Case 10: Place Order And Payment Failed
+5) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:649:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment failed / reservation expired (TC10, TC11) ΓÇ║ Test Case 10: Place Order And Payment Failed
+Error: the error should state an error code
+[12/12] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-337.spec.ts:670:7 ΓÇ║ EVN-337 [ABO] Checkout Page - payment failed / reservation expired (TC10, TC11) ΓÇ║ Test Case 11: Did not proceed payment in checkout page in limited per
+[EVN-337] TC11: waiting 32 minutes on the checkout page (Σ║êτ┤äID V1796197693239)

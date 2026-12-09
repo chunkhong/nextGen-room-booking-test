@@ -1,0 +1,10 @@
+﻿[14/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:392:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 13. Prevent Facility Deactivation When Active Bookings Or Rooms Exist
+1) [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:392:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 13. Prevent Facility Deactivation When Active Bookings Or Rooms Exist
+Error: Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-EVN64-ROOM-1791540944950-2
+[15/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:421:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 14. Activate Previously Inactive Facility
+[16/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:441:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 15. Facility Status Change Reflects In ABO Portal
+1 failed
+2 skipped
+13 passed (4.3m)
+EXIT: 1
+now 18:20:21

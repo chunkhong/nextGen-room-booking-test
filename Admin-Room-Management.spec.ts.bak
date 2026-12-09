@@ -1,0 +1,1042 @@
+import { test, expect, Page, Locator, Browser, Response } from '@playwright/test';
+import * as fs from 'fs';
+import { ngcomLoginAndNavigate, switchToTab, NGCOM_AUTH_FILE } from '../utils/ngcomLogin';
+import {
+  ROOM_DATA,
+  RATE_DAYS,
+  ROOM_UPLOAD_LIMITS,
+  ACTIVE_BOOKING,
+  ACTIVE_BOOKING_RULE_DEPLOYED,
+} from './data/room.data';
+
+/**
+ * 测试目标: Admin Portal - 1.1 Admin Room Management(18 个测试用例)
+ *
+ * 登录: 复用 chromium-admin 项目的 storageState(tests/admin.setup.ts);Test Case 15 / 18 的
+ *       Booking 在 ABO Portal(NGCOM)创建,复用 utils/ngcomLogin.ts。本文件不包含任何账号/密码。
+ * 选择器: 来自 2026-10-01 对 QA 环境页面的只读探测(英文界面 /en-us/):
+ *   - 列表: /en-us/affiliate/booking?tab=rooms,搜索框 "Search by room name",行菜单 "..." 中有
+ *           Edit / Deactivate(或 Activate) / Combine Room / Delete
+ *   - 详情(只读): /rooms/{id};编辑: /rooms/edit/{id};组合: /rooms/combine/add/{id}
+ *   - 确认弹窗: "Deactivate Room" / "Delete Room"(Cancel / Confirm)
+ *   - Room Rate 抽屉: 选 Public Holiday 后其余日期被禁用,选任一日期后 Public Holiday 被禁用
+ * 测试数据: 每个用例通过 UI 创建 AUTO-ROOM- 前缀的 Room(Facility: ROOM_DATA.facilityName),
+ *          afterEach 中通过 API 删除(先删 Combined Room,再删单个 Room),不修改任何现有数据。
+ * Helper 说明: EVN-64 / EVN-141 中的同类 helper(selectOption / isApi / uniqueName / 上传文件生成 /
+ *          withAboPortal 等)均为文件内私有函数,未导出;为了不修改那两个文件,这里按相同写法复制使用。
+ */
+
+const ADMIN_ORIGIN = new URL(
+  process.env.FACILITY_BOOKING_URL ||
+    'https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking?tab=facilities'
+).origin;
+const ROOM_LIST_URL = `${ADMIN_ORIGIN}/en-us/affiliate/booking?tab=rooms`;
+const ADD_ROOM_URL = `${ADMIN_ORIGIN}/en-us/affiliate/booking/rooms/add`;
+const ROOM_DETAIL_URL = (id: string) => `${ADMIN_ORIGIN}/en-us/affiliate/booking/rooms/${id}`;
+const EDIT_ROOM_URL = (id: string) => `${ADMIN_ORIGIN}/en-us/affiliate/booking/rooms/edit/${id}`;
+const API_BASE = `${ADMIN_ORIGIN}/api/combookingas/v1`;
+
+const NGCOM_BOOKING_URL =
+  process.env.NGCOM_BOOKING_URL || 'https://ngcom.qa.amway.co.jp/business/events/booking';
+
+// Admin Portal 前端调用 combookingas API 时携带的固定业务头(非凭据,认证由 storageState 的 cookie 提供)
+const API_HEADERS = {
+  'x-amway-channel': 'WEB',
+  'x-amway-tenant': '070',
+  'x-amway-country': 'jp',
+  'x-amway-vertical': 'DEFAULT',
+  'accept-language': 'en-us',
+};
+
+const PAGE_READY_TIMEOUT = 60 * 1000;
+const FEATURE_NOT_DEPLOYED = 'Feature not deployed yet - unable to test';
+
+type RateDay = (typeof RATE_DAYS)[number];
+
+interface RoomRef {
+  id: string;
+  name: string;
+}
+
+interface RoomData {
+  resourceId: string;
+  type: 'single-room' | 'combined-room';
+  status: 'active' | 'inactive';
+  venueNames: string[];
+  maximumCapacity: number;
+  floorArea: number;
+  images: { uploadId: string; imageUrl: string }[];
+}
+
+interface CreatedData {
+  /** 单个 Room;afterEach 中最后删除 */
+  roomIds: string[];
+  /** Combined Room;afterEach 中最先删除(解除对单个 Room 的占用) */
+  combinedIds: string[];
+}
+
+interface RoomOptions {
+  status?: 'Active' | 'Inactive';
+  facilityName?: string;
+  photos?: UploadFile[];
+  permanentEquipment?: string;
+  /** 为 true 时添加一个 Add-On Equipment(设备名取下拉第一项),价格为 ROOM_DATA.addOnPrice */
+  addOn?: boolean;
+  rateDays?: readonly RateDay[];
+}
+
+interface CreatedRoom extends RoomRef {
+  addOnName?: string;
+}
+
+test.describe('1.1 Admin Room Management', () => {
+  test.describe.configure({ timeout: 10 * 60 * 1000 });
+
+  let created: CreatedData;
+
+  test.beforeEach(async () => {
+    created = { roomIds: [], combinedIds: [] };
+  });
+
+  test.afterEach(async ({ page }) => {
+    // 先删 Combined Room,再删单个 Room;已删除(404)视为成功
+    for (const id of [...created.combinedIds, ...created.roomIds]) {
+      await page.request.delete(`${API_BASE}/resources/${id}`, { headers: API_HEADERS }).catch(() => {});
+    }
+  });
+
+  test('1. Search And Reset Room Listing', async ({ page }) => {
+    const room = await createRoomViaUi(page, created);
+    await gotoRoomList(page);
+    const pagination = page.getByText(/^\d+-\d+ of \d+$/);
+    const initialPagination = (await pagination.innerText()).trim();
+
+    await searchRoom(page, room.name);
+    await expect(dataRows(page)).toHaveCount(1);
+    await expect(dataRows(page).first()).toContainText(room.name);
+
+    await page.getByRole('button', { name: 'Reset' }).click();
+    await expect(searchBox(page)).toHaveValue('');
+    await expect(pagination).toHaveText(initialPagination);
+    expect(await dataRows(page).count()).toBeGreaterThan(1);
+  });
+
+  test('2. Create New Room Under A Facility', async ({ page }) => {
+    const room = await createRoomViaUi(page, created);
+
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    const row = roomRow(page, room.name);
+    await expect(row).toContainText(ROOM_DATA.facilityName);
+    await expect(row).toContainText(ROOM_DATA.room.roomType);
+    await expect(row).toContainText(String(ROOM_DATA.room.capacity));
+    await expect(row).toContainText('Active');
+
+    const data = await getRoom(page, room.id);
+    expect(data.status).toBe('active');
+    expect(data.maximumCapacity).toBe(ROOM_DATA.room.capacity);
+    expect(data.floorArea).toBe(ROOM_DATA.room.squareFootage);
+  });
+
+  test('3. Upload Room Photos Within Size Format And Count Limits', async ({ page }) => {
+    // 使用页面建议尺寸(1002 x 400)的真实图片,而不是 1x1 像素的占位图
+    const photos: UploadFile[] = [];
+    for (let i = 0; i < ROOM_UPLOAD_LIMITS.maxPhotos; i++) {
+      const mime = ROOM_UPLOAD_LIMITS.acceptedMimeTypes[i % ROOM_UPLOAD_LIMITS.acceptedMimeTypes.length];
+      photos.push(await realImage(page, `room-photo-${i + 1}`, mime));
+    }
+
+    // 记录新建 Room 时前端提交的 venue.images,用于失败时对比(证据附件)
+    let submittedImages: unknown = '(未捕获到 POST /resources 请求)';
+    page.on('request', (req) => {
+      if (req.method() !== 'POST' || !new URL(req.url()).pathname.endsWith('/combookingas/v1/resources')) return;
+      try {
+        submittedImages = JSON.parse(req.postData() ?? '{}').venue?.images;
+      } catch {
+        submittedImages = (req.postData() ?? '').slice(0, 500);
+      }
+    });
+    const room = await createRoomViaUi(page, created, { photos });
+
+    // 已确认系统 bug(不在脚本中绕过,2026-10-02 与用户手动操作一致):
+    //   新建 Room 时上传的照片不会被保存。照片已成功上传到 S3(PUT 200),前端 POST /resources 的
+    //   venue.images 中也带上了全部 uploadId,后端返回 201,但 GET /resources/{id} 的 images 为 []。
+    //   同一个 Room 在 Edit 页面上传照片并保存后,images 能正常保存并在详情页显示。
+    //   本用例在 bug 修复前保持失败。
+    const data = await getRoom(page, room.id);
+    await test.info().attach('create-room-images', {
+      body: JSON.stringify({ submittedImages, savedImages: data.images }, null, 2),
+      contentType: 'application/json',
+    });
+    expect(
+      data.images,
+      `[系统 bug] 新建 Room 时上传了 ${photos.length} 张照片(已提交给后端),但保存后 images 为 ${data.images.length} 张`
+    ).toHaveLength(photos.length);
+
+    // 第一张照片作为 Room Listing 缩略图: 行内 img 指向 images[0]
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    const thumb = roomRow(page, room.name).getByRole('img', { name: room.name }).first();
+    await expect(thumb).toBeVisible();
+    await expect(thumb).toHaveAttribute('src', new RegExp(escapeRegExp(data.images[0].uploadId)));
+  });
+
+  test('4. Reject Room Photos Exceeding Size Format Or Count Limits', async ({ page }) => {
+    await openAddRoom(page);
+    await expect(uploadCounter(page)).toHaveText(uploadCounterText(0));
+
+    await test.step('不支持的文件格式', async () => {
+      const { name, mimeType } = ROOM_UPLOAD_LIMITS.unsupportedFile;
+      expect(ROOM_UPLOAD_LIMITS.acceptedMimeTypes, 'unsupportedFile 必须不在允许格式内').not.toContain(mimeType);
+      await uploadPhotos(page, [{ name, mimeType, buffer: tinyGif() }]);
+      await expectUploadRejected(page, 0);
+    });
+
+    await test.step('超过允许的文件大小', async () => {
+      const oversize = validImage('room-oversize', 'image/jpeg', ROOM_UPLOAD_LIMITS.maxFileSizeMB * 1024 * 1024 + 1024);
+      await uploadPhotos(page, [oversize]);
+      await expectUploadRejected(page, 0);
+    });
+
+    await test.step('超过允许的照片数量', async () => {
+      const max = ROOM_UPLOAD_LIMITS.maxPhotos;
+      await uploadPhotos(page, Array.from({ length: max }, (_, i) => validImage(`room-ok-${i + 1}`, 'image/png')));
+      await expect(uploadCounter(page)).toHaveText(uploadCounterText(max));
+      await uploadPhotos(page, [validImage('room-extra', 'image/png')]);
+      await expectUploadRejected(page, max);
+    });
+  });
+
+  test('5. Add Permanent Equipment To Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created, { permanentEquipment: ROOM_DATA.permanentEquipment });
+
+    await gotoRoomDetail(page, room.id);
+    await expect.poll(() => permanentEquipmentText(page), { timeout: PAGE_READY_TIMEOUT }).toContain(ROOM_DATA.permanentEquipment);
+  });
+
+  test('6. Add Add-On Equipment With Price To Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created, { addOn: true });
+    expect(room.addOnName, 'Facility 下应至少有一个可选的 Add-On Equipment').toBeTruthy();
+
+    await gotoRoomDetail(page, room.id);
+    const addOn = detailSection(page, 'Add-On Equipment');
+    await expect(addOn).toContainText(room.addOnName!);
+    await expect(addOn).toContainText(ROOM_DATA.addOnPrice);
+  });
+
+  test('7. Remove Equipment From Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created, { permanentEquipment: ROOM_DATA.permanentEquipment, addOn: true });
+    await gotoEditRoom(page, room.id);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('textbox', { name: 'Equipment Name *' })).toHaveValue(ROOM_DATA.permanentEquipment);
+
+    await main.getByRole('button', { name: 'Delete equipment' }).first().click();
+    await main.getByRole('button', { name: 'Delete add-on equipment' }).first().click();
+    await expect(main.getByRole('textbox', { name: 'Equipment Name *' })).toHaveCount(0);
+    await expect(main.getByRole('textbox', { name: 'Price (JPY) *' })).toHaveCount(0);
+    await saveRoomEdit(page, room.id);
+
+    await gotoRoomDetail(page, room.id);
+    await expect(page.getByRole('main').getByText('Room Information')).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+    await expect(page.getByRole('main')).toContainText(room.name);
+    await expect(page.getByRole('main')).toContainText('Add-On Equipment');
+    expect(await permanentEquipmentText(page)).not.toContain(ROOM_DATA.permanentEquipment);
+    // 删光后 Add-On 表格可能不显示,用 count=0 判断(表格不存在也成立)
+    await expect(detailSection(page, 'Add-On Equipment').getByText(room.addOnName!)).toHaveCount(0);
+  });
+
+  test('8. Create Room Rate For Room', async ({ page }) => {
+    const name = uniqueName('RATE');
+    const r = ROOM_DATA.roomRate;
+    await openAddRoom(page);
+    await fillRoomInformation(page, name);
+    await addRoomRate(page, r.days);
+
+    // 新建的 Room Rate 出现在 Rate List 中
+    const rateRow = rateRows(page).filter({ hasText: r.name });
+    await expect(rateRow).toHaveCount(1);
+    await expect(rateRow).toContainText(r.daysLabel);
+    await expect(rateRow).toContainText(`${r.start} - ${r.end}`);
+    await expect(rateRow).toContainText(r.price);
+
+    // 保存后 Room 详情中同样存在该 Room Rate
+    const room = await saveNewRoom(page, created, name);
+    await gotoRoomDetail(page, room.id);
+    const savedRow = rateRows(page).filter({ hasText: r.name });
+    await expect(savedRow).toContainText(r.daysLabel);
+    await expect(savedRow).toContainText(`${r.start} - ${r.end}`);
+    await expect(savedRow).toContainText(r.price);
+  });
+
+  test('9. Restrict Simultaneous Selection Of Public Holiday And Individual Days', async ({ page }) => {
+    await openAddRoom(page);
+    const drawer = await openRoomRateDrawer(page);
+    const daysBox = drawer.getByRole('textbox', { name: 'Select Available Days' });
+    await daysBox.click();
+    const individual = RATE_DAYS.filter((d) => d !== 'Public Holiday');
+
+    await test.step('选择 Public Holiday 后不能再选择单独的日期', async () => {
+      await dayLabel(drawer, 'Public Holiday').click();
+      await expect(dayCheckbox(drawer, 'Public Holiday')).toBeChecked();
+      for (const d of individual) await expect(dayCheckbox(drawer, d)).toBeDisabled();
+      // 取消 Public Holiday,恢复可选
+      await dayLabel(drawer, 'Public Holiday').click();
+      for (const d of individual) await expect(dayCheckbox(drawer, d)).toBeEnabled();
+    });
+
+    await test.step('选择单独日期后不能再选择 Public Holiday', async () => {
+      await dayLabel(drawer, 'Monday').click();
+      await expect(dayCheckbox(drawer, 'Monday')).toBeChecked();
+      await expect(dayCheckbox(drawer, 'Public Holiday')).toBeDisabled();
+      await expect(dayCheckbox(drawer, 'Public Holiday')).not.toBeChecked();
+      await expect(daysBox).toHaveValue('Mon');
+    });
+  });
+
+  test('10. View Existing Room Details', async ({ page }) => {
+    const room = await createRoomViaUi(page, created, { permanentEquipment: ROOM_DATA.permanentEquipment });
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+
+    // 从 Listing 点击 Room 进入只读详情页
+    await roomRow(page, room.name).getByRole('button', { name: 'Expand Row' }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/rooms/${room.id}$`), { timeout: PAGE_READY_TIMEOUT });
+    const main = page.getByRole('main');
+    await expect(main.getByText('Room Information')).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+    await expect(main).toContainText(room.name);
+    await expect(main).toContainText(ROOM_DATA.facilityName);
+    await expect(main).toContainText(ROOM_DATA.room.roomType);
+    // 已确认系统 bug(不在脚本中绕过):Add Room 时 Room Layout 选择 Conference(下拉框回显已确认为 Conference),
+    // 且前端 POST /resources 请求体中为 venue.layout=["Conference"](2026-10-02 抓包确认),
+    // 但保存后详情页显示 "Room Layout: Theater"。用 soft 断言,让其余检查继续执行,本用例在 bug 修复前保持失败。
+    await expect
+      .soft(main, `[系统 bug] 创建时选择的 Room Layout 为 ${ROOM_DATA.room.layout},详情页显示的 Layout 与之不一致`)
+      .toContainText(new RegExp(`Room Layout\\s*${escapeRegExp(ROOM_DATA.room.layout)}`));
+    await expect(main).toContainText(ROOM_DATA.room.description);
+    await expect.poll(() => permanentEquipmentText(page), { timeout: PAGE_READY_TIMEOUT }).toContain(ROOM_DATA.permanentEquipment);
+    await expect(rateRows(page).filter({ hasText: ROOM_DATA.roomRate.name })).toHaveCount(1);
+
+    // 只读模式: 没有可编辑的输入框,只有 Edit / Delete 入口
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    await expect(main.getByRole('button', { name: 'Edit' })).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Delete' })).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Save' })).toHaveCount(0);
+  });
+
+  test('11. Edit Existing Room Configuration', async ({ page }) => {
+    const room = await createRoomViaUi(page, created);
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await openRowMenuItem(page, room.name, 'Edit');
+    await expect(page).toHaveURL(new RegExp(`/rooms/edit/${room.id}`), { timeout: PAGE_READY_TIMEOUT });
+
+    const main = page.getByRole('main');
+    await expect(main.getByRole('textbox', { name: 'Room Name *' })).toHaveValue(room.name, { timeout: PAGE_READY_TIMEOUT });
+    const description = `${ROOM_DATA.room.editedDescription} ${Date.now()}`;
+    await main.getByRole('textbox', { name: 'Room Description' }).fill(description);
+    await main.getByRole('textbox', { name: 'Maximum Capacity *' }).fill(String(ROOM_DATA.room.editedCapacity));
+    await saveRoomEdit(page, room.id);
+
+    // 修改后的值显示在 Room 记录中(Listing + 详情 + API)
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await expect(roomRow(page, room.name)).toContainText(String(ROOM_DATA.room.editedCapacity));
+    await gotoRoomDetail(page, room.id);
+    await expect(page.getByRole('main')).toContainText(description);
+    expect((await getRoom(page, room.id)).maximumCapacity).toBe(ROOM_DATA.room.editedCapacity);
+  });
+
+  test('12. Activate An Inactive Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created, { status: 'Inactive' });
+    expect((await getRoom(page, room.id)).status).toBe('inactive');
+
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await expect(roomRow(page, room.name)).toContainText('Inactive');
+    await openRowMenuItem(page, room.name, 'Activate');
+    await confirmStatusDialog(page, room, 'Activate');
+
+    await expect(roomRow(page, room.name)).not.toContainText('Inactive');
+    await expect(roomRow(page, room.name)).toContainText('Active');
+    expect((await getRoom(page, room.id)).status).toBe('active');
+  });
+
+  test('13. Deactivate A Room That Is Not Part Of A Combined Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created);
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await openRowMenuItem(page, room.name, 'Deactivate');
+    await confirmStatusDialog(page, room, 'Deactivate');
+
+    await expect(roomRow(page, room.name)).toContainText('Inactive');
+    expect((await getRoom(page, room.id)).status).toBe('inactive');
+  });
+
+  test('14. Allow Room Deactivation When An Active Combined Room Exists', async ({ page }) => {
+    // Confluence: 属于 Active Combined Room 的 Room 也可以被 Deactivate,不应用任何限制规则
+    const base = await createRoomViaUi(page, created);
+    const adjacent = await createRoomViaUi(page, created);
+    const combined = await createCombinedRoomViaUi(page, created, base, adjacent);
+    expect((await getRoom(page, combined.id)).status).toBe('active');
+
+    await gotoRoomList(page);
+    await searchRoom(page, base.name);
+    await openRowMenuItem(page, base.name, 'Deactivate');
+    await confirmStatusDialog(page, base, 'Deactivate');
+
+    await expect(page.getByText('Unable to Deactivate Room')).toHaveCount(0);
+    expect((await getRoom(page, base.id)).status).toBe('inactive');
+  });
+
+  test('15. Prevent Room Deactivation When Active Bookings Exist', async ({ page, browser }) => {
+    test.skip(!ACTIVE_BOOKING_RULE_DEPLOYED, FEATURE_NOT_DEPLOYED);
+
+    // 1) 找到/选择一个存在 Active Booking 的 Room
+    const room = await ensureRoomWithActiveBooking(page, browser, created);
+    expect((await getRoom(page, room.id)).status).toBe('active');
+
+    // 2) 尝试 Deactivate
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    const patch = page.waitForResponse(isRoomMutation(room.id), { timeout: 15000 }).catch(() => null);
+    await openRowMenuItem(page, room.name, 'Deactivate');
+    await confirmIfAsked(page, 'Deactivate Room');
+
+    // 3) 验证无法 Deactivate + 4) 验证 UI / Error 行为
+    await expectBlockedByActiveBooking(page, await patch, ACTIVE_BOOKING.deactivateBlockedTitle);
+    expect((await getRoom(page, room.id)).status).toBe('active');
+  });
+
+  test('16. Delete A Room That Is Not Part Of A Combined Room', async ({ page }) => {
+    const room = await createRoomViaUi(page, created);
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await openRowMenuItem(page, room.name, 'Delete');
+
+    const confirm = page.getByRole('dialog').filter({ hasText: 'Delete Room' });
+    await expect(confirm).toContainText('Are you sure you want to delete this Room?');
+    const response = page.waitForResponse(isApi('DELETE', `/resources/${room.id}`), { timeout: PAGE_READY_TIMEOUT });
+    await confirm.getByRole('button', { name: 'Confirm' }).click();
+    const res = await response;
+    expect(res.ok(), `删除 Room 失败: HTTP ${res.status()}`).toBeTruthy();
+
+    // 该 Room 不再出现在 Room Listing 中
+    await gotoRoomList(page);
+    await searchRoomExpectNone(page, room.name);
+    await expect
+      .poll(async () => (await page.request.get(`${API_BASE}/resources/${room.id}`, { headers: API_HEADERS })).status())
+      .toBe(404);
+  });
+
+  test('17. Prevent Room Deletion When Room Is Part Of A Combined Room', async ({ page }) => {
+    const base = await createRoomViaUi(page, created);
+    const adjacent = await createRoomViaUi(page, created);
+    await createCombinedRoomViaUi(page, created, base, adjacent);
+
+    await gotoRoomList(page);
+    await searchRoom(page, base.name);
+    const del = page.waitForResponse(isApi('DELETE', `/resources/${base.id}`), { timeout: 15000 }).catch(() => null);
+    await openRowMenuItem(page, base.name, 'Delete');
+    await confirmIfAsked(page, 'Delete Room');
+
+    // 设计稿: "Unable to Delete Room" 弹窗,并通过 "View Rooms" 跳转到相关 Room
+    const blocked = page.getByRole('dialog').filter({ hasText: 'Unable to Delete Room' });
+    await expect(blocked).toBeVisible();
+    const res = await del;
+    if (res) expect(res.status(), '属于 Combined Room 的 Room 删除应被后端拒绝').toBeGreaterThanOrEqual(400);
+    expect((await page.request.get(`${API_BASE}/resources/${base.id}`, { headers: API_HEADERS })).status()).toBe(200);
+
+    const urlBefore = page.url();
+    await blocked.getByRole('button', { name: 'View Rooms' }).click();
+    await expect(blocked).toBeHidden();
+    // 跳转后应能看到相关的 Room(Combined Room 行中包含被删除的 Room 名称)
+    await test.info().attach('view-rooms-navigation', { body: `${urlBefore} -> ${page.url()}`, contentType: 'text/plain' });
+    await expect(page.getByText(base.name).first()).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+    await expect(page.getByText(adjacent.name).first()).toBeVisible();
+  });
+
+  test('18. Prevent Room Deletion When Active Bookings Exist', async ({ page, browser }) => {
+    test.skip(!ACTIVE_BOOKING_RULE_DEPLOYED, FEATURE_NOT_DEPLOYED);
+
+    // 1) 找到/选择一个存在 Active Booking 的 Room
+    const room = await ensureRoomWithActiveBooking(page, browser, created);
+
+    // 2) 尝试 Delete
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    const del = page.waitForResponse(isApi('DELETE', `/resources/${room.id}`), { timeout: 15000 }).catch(() => null);
+    await openRowMenuItem(page, room.name, 'Delete');
+    await confirmIfAsked(page, 'Delete Room');
+
+    // 3) 验证无法 Delete + 4) 验证 UI / Error 行为
+    await expectBlockedByActiveBooking(page, await del, ACTIVE_BOOKING.deleteBlockedTitle);
+    expect((await page.request.get(`${API_BASE}/resources/${room.id}`, { headers: API_HEADERS })).status()).toBe(200);
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    await expect(roomRow(page, room.name).first()).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 辅助函数: 通用(与 EVN-64 / EVN-141 中的同名私有 helper 写法一致)
+// ---------------------------------------------------------------------------
+
+let nameSeq = 0;
+
+/** 生成唯一的自动化测试名称,统一前缀便于识别与清理 */
+function uniqueName(label: string): string {
+  nameSeq += 1;
+  return `${ROOM_DATA.prefix}-${label}-${Date.now()}-${nameSeq}`;
+}
+
+/** 匹配 combookingas API 的响应(按方法 + 路径后缀) */
+function isApi(method: string, path: string) {
+  return (r: Response) =>
+    r.request().method() === method && new URL(r.url()).pathname.endsWith(`/combookingas/v1${path}`);
+}
+
+/** 对指定 Room 的任意写操作(状态修改 / 编辑保存的 HTTP 方法未在需求中定义,不限定 PATCH/PUT) */
+function isRoomMutation(id: string) {
+  return (r: Response) =>
+    r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith(`/combookingas/v1/resources/${id}`);
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function getRoom(page: Page, id: string): Promise<RoomData> {
+  const res = await page.request.get(`${API_BASE}/resources/${id}`, { headers: API_HEADERS });
+  if (res.status() !== 200) throw new Error(`查询 Room ${id} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  return (await res.json()).data;
+}
+
+async function listRooms(page: Page): Promise<RoomData[]> {
+  const res = await page.request.get(`${API_BASE}/resources?limit=100`, { headers: API_HEADERS });
+  if (!res.ok()) return [];
+  return (await res.json()).data?.resources ?? [];
+}
+
+/** 按 Room 名称查找 resourceId(Room 保存接口偶尔返回 504,但后端实际已创建) */
+async function findRoomIdByName(page: Page, roomName: string, type: RoomData['type'] = 'single-room'): Promise<string | undefined> {
+  return (await listRooms(page)).find((r) => r.type === type && r.venueNames?.includes(roomName))?.resourceId;
+}
+
+/** 自定义下拉: 点击 textbox 打开 -> 选择 option -> 校验回显 */
+async function selectOption(root: Page | Locator, textboxName: string, option: string): Promise<void> {
+  const textbox = root.getByRole('textbox', { name: textboxName, exact: true });
+  await textbox.click();
+  await root.getByRole('option', { name: option, exact: true }).click();
+  await expect(textbox).toHaveValue(option);
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: Room Listing
+// ---------------------------------------------------------------------------
+
+async function gotoRoomList(page: Page): Promise<void> {
+  const pagination = page.getByText(/^\d+-\d+ of \d+$/);
+  // 首次进入时页面偶尔长时间停在 "Loading...",最多重新加载 2 次(与 EVN-64 gotoFacilityList 一致)
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (attempt === 1) await page.goto(ROOM_LIST_URL, { waitUntil: 'domcontentloaded' });
+    else await page.reload({ waitUntil: 'domcontentloaded' });
+    if (await expect(pagination).toBeVisible({ timeout: PAGE_READY_TIMEOUT / 2 }).then(() => true).catch(() => false)) break;
+  }
+  await expect(page.getByRole('button', { name: 'Add New Room' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  await expect(pagination).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+}
+
+function searchBox(page: Page): Locator {
+  return page.getByRole('textbox', { name: 'Search by room name' });
+}
+
+async function submitSearch(page: Page, keyword: string): Promise<void> {
+  await searchBox(page).fill(keyword);
+  const response = page.waitForResponse(isApi('GET', '/resources'), { timeout: PAGE_READY_TIMEOUT }).catch(() => null);
+  await page.getByRole('button', { name: 'Search' }).click();
+  await response;
+}
+
+async function searchRoom(page: Page, keyword: string): Promise<void> {
+  await submitSearch(page, keyword);
+  await expect(roomRow(page, keyword).first()).toBeVisible({ timeout: PAGE_READY_TIMEOUT / 2 });
+}
+
+async function searchRoomExpectNone(page: Page, keyword: string): Promise<void> {
+  await submitSearch(page, keyword);
+  await expect(page.getByText('No Results Available').or(dataRows(page).first())).toBeVisible();
+  await expect(roomRow(page, keyword)).toHaveCount(0);
+}
+
+/** Listing 中的数据行(每行末尾有 "..." 操作按钮;表格中还有空的分隔 row) */
+function dataRows(page: Page): Locator {
+  return page.getByRole('row').filter({ has: page.getByRole('button', { name: '...' }) });
+}
+
+/** 单个 Room 的行;Combined Room 行显示为 "+ A + B",用 "+" 排除(AUTO-ROOM 名称中不含 "+") */
+function roomRow(page: Page, name: string): Locator {
+  return dataRows(page).filter({ hasText: name }).filter({ hasNotText: /\+\s*\S/ });
+}
+
+type RowMenuItem = 'Edit' | 'Deactivate' | 'Activate' | 'Combine Room' | 'Delete';
+
+async function openRowMenuItem(page: Page, name: string, item: RowMenuItem): Promise<void> {
+  await roomRow(page, name).first().getByRole('button', { name: '...' }).click();
+  await page.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${item}\\s*$`) }).click();
+}
+
+/**
+ * 确认 "Deactivate Room" / "Activate Room" 弹窗并等待保存成功。
+ * 已确认: Deactivate 弹窗文案 "Are you sure you want to deactivate this room?"(Cancel / Confirm);
+ * Activate 弹窗按同样规则假设为 "Activate Room" / "...activate this room?"。
+ */
+async function confirmStatusDialog(page: Page, room: RoomRef, action: 'Activate' | 'Deactivate'): Promise<void> {
+  // 弹窗标题 "Activate Room" / "Deactivate Room",直接点 Confirm(大小写敏感,"Activate Room" 不会匹配 "Deactivate Room")
+  const confirm = page.getByRole('dialog').filter({ hasText: `${action} Room` });
+  await expect(confirm.getByRole('button', { name: 'Confirm' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  const response = page.waitForResponse(isRoomMutation(room.id), { timeout: PAGE_READY_TIMEOUT });
+  await confirm.getByRole('button', { name: 'Confirm' }).click();
+  const res = await response;
+  if (res.status() === 504) {
+    // QA 网关偶发 504(combookingas-gateway-timeout),后端通常已处理;改为轮询 API 确认状态(与 saveRoomEdit 一致)
+    test.info().annotations.push({ type: 'warning', description: `${action} Room ${room.name} 返回 HTTP 504,改为通过 API 确认状态` });
+    const expected = action === 'Activate' ? 'active' : 'inactive';
+    await expect
+      .poll(async () => (await getRoom(page, room.id)).status, {
+        message: `${action} Room ${room.name} 返回 HTTP 504,且状态未变为 ${expected}`,
+        timeout: PAGE_READY_TIMEOUT,
+      })
+      .toBe(expected);
+    // 弹窗可能因 504 未自动关闭;刷新列表以显示最新状态
+    await gotoRoomList(page);
+    await searchRoom(page, room.name);
+    return;
+  }
+  if (!res.ok()) throw new Error(`${action} Room ${room.name} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  await expect(confirm).toBeHidden();
+}
+
+/** 若出现普通确认弹窗(Cancel / Confirm)则点击 Confirm;被阻止时系统可能直接显示 "Unable to ..." 弹窗 */
+async function confirmIfAsked(page: Page, title: string): Promise<void> {
+  const confirm = page
+    .getByRole('dialog')
+    .filter({ hasText: title })
+    .filter({ hasNotText: /Unable to/ })
+    .filter({ has: page.getByRole('button', { name: 'Confirm' }) });
+  if (await confirm.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false)) {
+    await confirm.getByRole('button', { name: 'Confirm' }).click();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: Add / Edit Room 表单(字段名与 EVN-141 createActiveRoomUsingEquipment 一致)
+// ---------------------------------------------------------------------------
+
+async function openAddRoom(page: Page): Promise<void> {
+  await page.goto(ADD_ROOM_URL, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Room Name *' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+}
+
+async function gotoEditRoom(page: Page, id: string): Promise<void> {
+  await page.goto(EDIT_ROOM_URL(id), { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Room Name *' })).toHaveValue(/.+/, { timeout: PAGE_READY_TIMEOUT });
+}
+
+async function gotoRoomDetail(page: Page, id: string): Promise<void> {
+  await page.goto(ROOM_DETAIL_URL(id), { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('main').getByText('Room Information')).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  await expect(page.getByRole('main').getByRole('button', { name: 'Edit' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+}
+
+/** 填写 Room Information(必填项 + 描述);Facility 只能在 Add 页面选择(Edit 页面为 disabled) */
+async function fillRoomInformation(page: Page, name: string, opts: RoomOptions = {}): Promise<void> {
+  const main = page.getByRole('main');
+  const r = ROOM_DATA.room;
+  await main.getByRole('textbox', { name: 'Room Name *' }).fill(name);
+  await main.getByRole('textbox', { name: 'Room Description' }).fill(r.description);
+  await selectOption(main, 'Facility', opts.facilityName ?? ROOM_DATA.facilityName);
+  await selectOption(main, 'Room Status', opts.status ?? 'Active');
+  await selectOption(main, 'Room Type', r.roomType);
+  await main.getByRole('textbox', { name: 'Maximum Capacity *' }).fill(String(r.capacity));
+  await main.getByRole('textbox', { name: 'Square Footage *' }).fill(String(r.squareFootage));
+  // Room Layout 为多选下拉: checkbox 本身不可见,需点击其 label
+  await main.getByRole('textbox', { name: 'Room Layout' }).click();
+  await page.locator(`label[for="checkbox-${r.layout}-${r.layout}"]`).click();
+  await expect(main.getByRole('textbox', { name: 'Room Layout' })).toHaveValue(r.layout);
+  await main.getByRole('textbox', { name: 'Room Name *' }).click(); // 收起下拉
+}
+
+async function addPermanentEquipment(page: Page, equipmentName: string): Promise<void> {
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: '+ Add Permanent Equipment' }).click();
+  await main.getByRole('textbox', { name: 'Equipment Name *' }).last().fill(equipmentName);
+}
+
+/** 添加一个 Add-On Equipment(设备名取当前 Facility 下拉中的第一项)并填写价格,返回设备名 */
+async function addAddOnEquipment(page: Page, price: string): Promise<string> {
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: '+ Add Equipment' }).click();
+  const nameBox = main.getByRole('textbox', { name: 'Equipment Name', exact: true }).last();
+  await nameBox.click();
+  // 页面上还有其他(隐藏的)下拉 listbox,只取当前展开、可见的选项
+  const option = main.locator('[role="option"]:visible').first();
+  await expect(option, `Facility "${ROOM_DATA.facilityName}" 下没有可选的 Add-On Equipment`).toBeVisible();
+  const equipmentName = (await option.innerText()).trim();
+  await option.click();
+  await expect(nameBox).toHaveValue(equipmentName);
+  await main.getByRole('textbox', { name: 'Price (JPY) *' }).last().fill(price);
+  return equipmentName;
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: Room Rate 抽屉
+// 已确认: Available Days 的 checkbox id 为 "checkbox-{index}-{Day}"(0 Monday ... 7 Public Holiday);
+//         开始/结束时间 testid drawer-start-time-results-test-id / drawer-end-time-results-test-id;
+//         Min Duration 选项 testid drawer-min-duration-li-element
+// ---------------------------------------------------------------------------
+
+async function openRoomRateDrawer(page: Page): Promise<Locator> {
+  await page.getByRole('main').getByRole('button', { name: '+ Add Room Rate' }).click();
+  const drawer = page.getByRole('dialog').filter({ hasText: 'Add Room Rate' });
+  await expect(drawer.getByRole('textbox', { name: 'Room Rate Name *' })).toBeVisible();
+  return drawer;
+}
+
+function dayCheckbox(drawer: Locator, day: RateDay): Locator {
+  return drawer.locator(`input[type="checkbox"][id="checkbox-${RATE_DAYS.indexOf(day)}-${day}"]`);
+}
+
+function dayLabel(drawer: Locator, day: RateDay): Locator {
+  return drawer.locator(`label[for="checkbox-${RATE_DAYS.indexOf(day)}-${day}"]`);
+}
+
+/** 通过抽屉新增一条 Room Rate(名称 / 日期 / 时间 / 最短时长 / 价格) */
+async function addRoomRate(page: Page, days: readonly RateDay[]): Promise<void> {
+  const r = ROOM_DATA.roomRate;
+  const drawer = await openRoomRateDrawer(page);
+  await drawer.getByRole('textbox', { name: 'Room Rate Name *' }).fill(r.name);
+  await drawer.getByRole('textbox', { name: 'Select Available Days' }).click();
+  for (const d of days) await dayLabel(drawer, d).click();
+  await drawer.getByRole('textbox', { name: 'Room Rate Name *' }).click(); // 收起下拉
+  await drawer.getByRole('textbox', { name: 'Select a Start Time' }).click();
+  await drawer.getByTestId('drawer-start-time-results-test-id').getByRole('option', { name: r.start }).click();
+  await drawer.getByRole('textbox', { name: 'Select a End Time' }).click();
+  await drawer.getByTestId('drawer-end-time-results-test-id').getByRole('option', { name: r.end }).click();
+  await drawer.getByRole('textbox', { name: 'Select a Min Duration' }).click();
+  await drawer.getByTestId('drawer-min-duration-li-element').first().click();
+  await drawer.getByRole('textbox', { name: 'Price/Slot (JPY) *' }).fill(r.price);
+  await drawer.getByRole('button', { name: 'Save' }).click();
+  await expect(drawer).toBeHidden();
+}
+
+/** Room Rate 表格中的数据行(Add / Edit / 详情页通用;表头含 "Room Rate Name") */
+function rateRows(page: Page): Locator {
+  return page
+    .getByRole('main')
+    .getByRole('table')
+    .filter({ has: page.getByRole('columnheader', { name: /Room Rate Name/ }) })
+    .getByRole('row')
+    .filter({ has: page.getByRole('button', { name: 'Expand Row' }) });
+}
+
+/**
+ * 详情页中某个区块(Permanent Equipment / Add-On Equipment)的容器。
+ * 已确认(详情页 /rooms/{id},没有 testid):
+ *   - Permanent Equipment: 标题 "Permanent Equipment" + 标签 "Equipment Name",下面是设备名称文字
+ *   - Add-On Equipment: 一个表格,列头 "Add-On Equipment Name" / "Price (JPY)";无数据时不显示表格
+ */
+function detailSection(page: Page, title: 'Add-On Equipment'): Locator {
+  return page
+    .getByRole('main')
+    .getByRole('table')
+    .filter({ has: page.getByRole('columnheader', { name: new RegExp(`${title} Name`) }) });
+}
+
+/**
+ * 详情页 Permanent Equipment 区块的文字:取 "Permanent Equipment" 与 "Add-On Equipment" 两个标题之间的内容。
+ * 两个区块在 DOM 中是同一容器下的兄弟节点,没有单独包住 Permanent Equipment 的元素,因此按文字截取。
+ */
+async function permanentEquipmentText(page: Page): Promise<string> {
+  const text = await page.getByRole('main').innerText();
+  const start = text.indexOf('Permanent Equipment');
+  const end = text.indexOf('Add-On Equipment', start);
+  if (start < 0 || end < 0) return '';
+  return text.slice(start + 'Permanent Equipment'.length, end);
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: 保存 / 创建测试数据
+// ---------------------------------------------------------------------------
+
+/** 点击 Add Room 页面的 Save,返回新 Room(网关偶发 504 时按名称确认,与 EVN-141 一致) */
+async function saveNewRoom(page: Page, created: CreatedData, roomName: string): Promise<RoomRef> {
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: 'Save' })).toBeEnabled();
+  const response = page.waitForResponse(isApi('POST', '/resources'), { timeout: PAGE_READY_TIMEOUT });
+  await main.getByRole('button', { name: 'Save' }).click();
+  const res = await response;
+  let roomId: string | undefined = /"resourceId":"([^"]+)"/.exec(await res.text().catch(() => ''))?.[1];
+  if (!roomId) {
+    await expect
+      .poll(async () => (roomId = await findRoomIdByName(page, roomName)), {
+        message: `Room 保存返回 HTTP ${res.status()},且未能在列表中找到 ${roomName}`,
+        timeout: PAGE_READY_TIMEOUT,
+      })
+      .toBeTruthy();
+  }
+  created.roomIds.push(roomId!);
+  return { id: roomId!, name: roomName };
+}
+
+/** 通过 UI(Add Room 页面)创建测试 Room;Room Rate 为保存的必填项,默认添加 ROOM_DATA.roomRate */
+async function createRoomViaUi(page: Page, created: CreatedData, opts: RoomOptions = {}): Promise<CreatedRoom> {
+  const name = uniqueName('RM');
+  await openAddRoom(page);
+  await fillRoomInformation(page, name, opts);
+  if (opts.photos?.length) {
+    // 与手动操作一致: 逐张上传,并等待该照片真正上传到 S3(PUT 成功)后再上传下一张。
+    // 一次性同时选择多张时,前端会中断前一个 S3 上传(net::ERR_ABORTED),导致保存后 images 为空。
+    for (const [i, photo] of opts.photos.entries()) {
+      const s3Put = page.waitForResponse(
+        (r) => r.request().method() === 'PUT' && r.url().includes('.amazonaws.com'),
+        { timeout: PAGE_READY_TIMEOUT }
+      );
+      await uploadPhotos(page, [photo]);
+      const res = await s3Put;
+      expect(res.ok(), `第 ${i + 1} 张照片上传到 S3 失败: HTTP ${res.status()}`).toBeTruthy();
+      await expect(uploadCounter(page)).toHaveText(uploadCounterText(i + 1));
+    }
+    await expect(uploadedThumbnails(page)).toHaveCount(opts.photos.length);
+  }
+  if (opts.permanentEquipment) await addPermanentEquipment(page, opts.permanentEquipment);
+  const addOnName = opts.addOn ? await addAddOnEquipment(page, ROOM_DATA.addOnPrice) : undefined;
+  await addRoomRate(page, opts.rateDays ?? ROOM_DATA.roomRate.days);
+  const room = await saveNewRoom(page, created, name);
+  return { ...room, addOnName };
+}
+
+/**
+ * 点击 Edit Room 页面的 Save 并等待保存成功。
+ * QA 网关偶发 504(combookingas-gateway-timeout),但后端实际已保存;遇到 504 不直接失败,
+ * 由调用方随后在详情页断言数据是否真正保存(与 saveNewRoom 的处理一致)。
+ */
+async function saveRoomEdit(page: Page, id: string): Promise<void> {
+  const save = page.getByRole('main').getByRole('button', { name: 'Save' });
+  await expect(save).toBeEnabled();
+  const response = page.waitForResponse(isRoomMutation(id), { timeout: PAGE_READY_TIMEOUT });
+  await save.click();
+  const res = await response;
+  if (res.status() === 504) {
+    test.info().annotations.push({ type: 'warning', description: `保存 Room ${id} 返回 HTTP 504,改为在详情页确认结果` });
+    await page.waitForTimeout(2000);
+    return;
+  }
+  if (!res.ok()) throw new Error(`保存 Room ${id} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  await expect(page).not.toHaveURL(/\/rooms\/edit\//, { timeout: PAGE_READY_TIMEOUT });
+}
+
+/**
+ * 通过 UI 创建 Combined Room(用户提供的流程 + 设计稿):
+ * Listing "..." -> Combine Room -> /rooms/combine/add/{baseId} -> + Add Adjacent Room ->
+ * 选择 Adjacent Room -> + Add Room Rate -> Save。Combined Room 默认 Active。
+ * 注: Combine 页面 Save 前是否还有其他必填项未确认,Room Rate 按 Add Room 的规则添加。
+ */
+async function createCombinedRoomViaUi(page: Page, created: CreatedData, base: RoomRef, adjacent: RoomRef): Promise<RoomRef> {
+  await gotoRoomList(page);
+  await searchRoom(page, base.name);
+  await openRowMenuItem(page, base.name, 'Combine Room');
+  await expect(page).toHaveURL(new RegExp(`/rooms/combine/add/${base.id}`), { timeout: PAGE_READY_TIMEOUT });
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: '+ Add Adjacent Room' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+
+  await main.getByRole('button', { name: '+ Add Adjacent Room' }).click();
+  await selectOption(main, 'Adjacent Room Name', adjacent.name);
+  await addRoomRate(page, ROOM_DATA.roomRate.days);
+
+  const response = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname.includes('/combookingas/v1/resources'),
+    { timeout: PAGE_READY_TIMEOUT }
+  );
+  await main.getByRole('button', { name: 'Save' }).click();
+  const res = await response;
+  let combinedId: string | undefined;
+  const findCombined = async () =>
+    (await listRooms(page)).find(
+      (r) => r.type === 'combined-room' && r.venueNames.includes(base.name) && r.venueNames.includes(adjacent.name)
+    )?.resourceId;
+  await expect
+    .poll(async () => (combinedId = await findCombined()), {
+      message: `Combined Room 保存返回 HTTP ${res.status()},且未能找到包含 ${base.name} + ${adjacent.name} 的 Combined Room`,
+      timeout: PAGE_READY_TIMEOUT,
+    })
+    .toBeTruthy();
+  created.combinedIds.push(combinedId!);
+  return { id: combinedId!, name: `${base.name} + ${adjacent.name}` };
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: Room Thumbnail(s) 上传(Test Case 3 / 4;选择器与 EVN-64 Facility 上传组件相同,已确认)
+// ---------------------------------------------------------------------------
+
+interface UploadFile {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+function uploadCounter(page: Page): Locator {
+  return page.getByTestId('image-thumbnail-editor-count');
+}
+
+function uploadCounterText(count: number): RegExp {
+  return new RegExp(`Uploaded\\s*${count}\\s*/\\s*${ROOM_UPLOAD_LIMITS.maxPhotos}\\s*photos`, 'i');
+}
+
+function uploadedThumbnails(page: Page): Locator {
+  return page.getByTestId('image-thumbnail-container').getByRole('img');
+}
+
+async function uploadPhotos(page: Page, files: UploadFile[]): Promise<void> {
+  await page.getByTestId('image-thumbnail-editor-input').setInputFiles(files);
+}
+
+/** 校验上传被拒绝: 计数与缩略图数量保持不变;若配置了错误文案,同时校验提示 */
+async function expectUploadRejected(page: Page, expectedCount: number): Promise<void> {
+  await expect(uploadCounter(page)).toHaveText(uploadCounterText(expectedCount));
+  await expect(uploadedThumbnails(page)).toHaveCount(expectedCount);
+  if (ROOM_UPLOAD_LIMITS.rejectMessagePattern) {
+    await expect(page.getByText(new RegExp(ROOM_UPLOAD_LIMITS.rejectMessagePattern, 'i')).first()).toBeVisible();
+  }
+}
+
+/**
+ * 用浏览器 canvas 生成页面建议尺寸(1002 x 400)的真实 PNG / JPEG,不依赖额外的库。
+ * 每张图颜色不同,便于在截图中区分上传顺序。
+ */
+async function realImage(page: Page, baseName: string, mimeType: string, width = 1002, height = 400): Promise<UploadFile> {
+  const dataUrl = await page.evaluate(
+    ({ w, h, mime, seed }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d')!;
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, `hsl(${(seed * 67) % 360}, 70%, 55%)`);
+      grad.addColorStop(1, `hsl(${(seed * 67 + 120) % 360}, 70%, 35%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText(`Playwright Room Photo ${seed}`, 40, h / 2);
+      return canvas.toDataURL(mime, 0.9);
+    },
+    { w: width, h: height, mime: mimeType, seed: Number(/(\d+)$/.exec(baseName)?.[1] ?? 1) }
+  );
+  const buffer = Buffer.from(dataUrl.split(',')[1], 'base64');
+  return { name: `${baseName}.${mimeType === 'image/png' ? 'png' : 'jpg'}`, mimeType, buffer };
+}
+
+/** 1x1 像素的有效 PNG / JPEG;padToBytes 用于生成超过大小限制的文件(在文件末尾追加填充字节) */
+function validImage(baseName: string, mimeType: string, padToBytes = 0): UploadFile {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const jpg = Buffer.from(
+    '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=',
+    'base64'
+  );
+  const isPng = mimeType === 'image/png';
+  const base = isPng ? png : jpg;
+  const buffer = padToBytes > base.length ? Buffer.concat([base, Buffer.alloc(padToBytes - base.length)]) : base;
+  return { name: `${baseName}.${isPng ? 'png' : 'jpg'}`, mimeType, buffer };
+}
+
+function tinyGif(): Buffer {
+  return Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+}
+
+// ---------------------------------------------------------------------------
+// 辅助函数: Active Booking(Test Case 15 / 18)
+//
+// 代码库中没有现成的 "创建 / 查找 Active Booking" helper(NGCOM-MyBookings / NGCOM-BookARoom 只读取
+// 页面展示,不创建预订),因此在这里实现。功能尚未部署,以下流程依据用户提供的设计稿:
+//   ABO Portal Room 详情 -> "Book Room"(実際は "予約する")-> Choose Date & Time (1/2) -> Next
+//   -> Add Booking Details (2/2) -> Checkout
+// 弹窗内的选择器 / 文案均为假设(见 tests/data/room.data.ts 的 ACTIVE_BOOKING),部署后需核对。
+// ---------------------------------------------------------------------------
+
+/**
+ * 找到/准备一个存在 Active Booking 的 Room:
+ *   1) 若配置了 ROOM_WITH_ACTIVE_BOOKING,直接使用该现有 Room(不创建数据);
+ *   2) 否则在 Admin 创建一个 Active 的测试 Room,再在 ABO Portal 中为它创建一条 Booking。
+ */
+async function ensureRoomWithActiveBooking(page: Page, browser: Browser, created: CreatedData): Promise<RoomRef> {
+  if (ACTIVE_BOOKING.existingRoomName) {
+    const id = await findRoomIdByName(page, ACTIVE_BOOKING.existingRoomName);
+    if (!id) throw new Error(`未找到 ROOM_WITH_ACTIVE_BOOKING 指定的 Room: ${ACTIVE_BOOKING.existingRoomName}`);
+    return { id, name: ACTIVE_BOOKING.existingRoomName };
+  }
+  const room = await createRoomViaUi(page, created, {
+    facilityName: ACTIVE_BOOKING.aboLocation,
+    rateDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  });
+  await withAboPortal(browser, (abo) => createAboBooking(abo, room));
+  return room;
+}
+
+/** 在独立的浏览器上下文中以 ABO 账号打开 ABO Portal(与 EVN-64 withAboPortal 相同) */
+async function withAboPortal(browser: Browser, fn: (abo: Page) => Promise<void>): Promise<void> {
+  const context = await browser.newContext(fs.existsSync(NGCOM_AUTH_FILE) ? { storageState: NGCOM_AUTH_FILE } : {});
+  const abo = await context.newPage();
+  try {
+    await ngcomLoginAndNavigate(abo, NGCOM_BOOKING_URL);
+    await fn(abo);
+  } finally {
+    await context.close();
+  }
+}
+
+/** ABO Portal: 打开 Room -> 选日期与时段 -> 填写预订信息 -> Checkout(依据设计稿,选择器为假设) */
+async function createAboBooking(abo: Page, room: RoomRef): Promise<void> {
+  await switchToTab(abo, '部屋を予約');
+  // Book a Room 面板中的 Room 卡片(已确认: data-testid=book-room-card / book-room-card-book-now)
+  const card = abo.getByTestId('book-room-card').filter({ hasText: room.name }).first();
+  await expect(card, `ABO Portal 中未找到 Room ${room.name}`).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  await card.getByTestId('book-room-card-book-now').click();
+
+  // Choose Date & Time (1/2): 选择第一个可用日期与第一个可用时段
+  const dialog = abo.getByRole('dialog').last();
+  await expect(dialog).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  await dialog.getByRole('button', { name: /^\d{1,2}$/ }).filter({ hasNot: abo.locator('[disabled]') }).first().click();
+  await dialog.getByRole('button', { name: /\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/ }).first().click();
+  await dialog.getByRole('button', { name: ACTIVE_BOOKING.nextButton }).click();
+
+  // Add Booking Details (2/2)
+  await dialog.getByRole('textbox', { name: ACTIVE_BOOKING.bookingPurposeField }).fill(ACTIVE_BOOKING.bookingPurpose);
+  await dialog.getByRole('button', { name: ACTIVE_BOOKING.checkoutButton }).click();
+  await expect(dialog).toBeHidden({ timeout: PAGE_READY_TIMEOUT });
+}
+
+/**
+ * 校验操作因 Active Booking 被阻止:
+ *   - 若调用了接口,必须是失败响应(>= 400);
+ *   - 页面显示 "Unable to ..." 弹窗(标题按 Combined Room 设计稿假设),说明中提到 booking。
+ * 为便于排查,先把接口响应与页面提示附加到报告。
+ */
+async function expectBlockedByActiveBooking(page: Page, response: Response | null, title: string): Promise<void> {
+  const body = response ? await response.text().catch(() => '') : '(未调用接口)';
+  const feedback = page.getByRole('dialog').or(page.getByRole('alert'));
+  const shown = (await feedback.allInnerTexts().catch(() => [])).map((t) => t.trim()).filter(Boolean).join(' | ');
+  await test.info().attach('active-booking-blocked', {
+    body: `HTTP ${response?.status() ?? '-'} ${body}\nUI: ${shown}`,
+    contentType: 'text/plain',
+  });
+
+  if (response) {
+    expect(response.status(), `存在 Active Booking 时操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);
+  }
+  const blocked = page.getByRole('dialog').filter({ hasText: title });
+  await expect(blocked, `应显示 "${title}" 提示, 实际页面提示: "${shown}"`).toBeVisible();
+  await expect(blocked).toContainText(new RegExp(ACTIVE_BOOKING.blockedMessagePattern, 'i'));
+}

@@ -1,0 +1,54 @@
+﻿##### Admin-Room-Management-1-1--55948-Not-Part-Of-A-Combined-Room-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ })
+Expected pattern: /Are you sure you want to deactivate this room\?/i
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ }) with timeout 10000ms
+  - waiting for getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ })
+
+```
+
+
+##### Admin-Room-Management-1-1--6d1a3-2-Activate-An-Inactive-Room-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('dialog').filter({ hasText: /\bActivate Room\b/ })
+Expected pattern: /Are you sure you want to activate this room\?/i
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('dialog').filter({ hasText: /\bActivate Room\b/ }) with timeout 10000ms
+  - waiting for getByRole('dialog').filter({ hasText: /\bActivate Room\b/ })
+
+```
+
+
+##### Admin-Room-Management-1-1--c48f4-Active-Combined-Room-Exists-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ })
+Expected pattern: /Are you sure you want to deactivate this room\?/i
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ }) with timeout 10000ms
+  - waiting for getByRole('dialog').filter({ hasText: /\bDeactivate Room\b/ })
+
+```
+
+

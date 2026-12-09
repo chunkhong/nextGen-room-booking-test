@@ -1,0 +1,191 @@
+﻿
+Running 21 tests using 1 worker
+
+[admin-setup] Reusing the saved Admin session
+  Γ£ô   1 [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal login and save session state (17.9s)
+  Γ£ÿ   2 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:111:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 1. Add One Or More Adjacent Rooms To A Base Room (57.6s)
+  Γ£ô   3 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:142:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 2. Restrict Adjacent Room List To The Same Facility (38.4s)
+  Γ£ô   4 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:163:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 3. Exclude The Base Room From The Adjacent Room List (30.4s)
+  Γ£ô   5 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:173:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 4. Prevent Selecting An Already Selected Room Again (42.5s)
+  Γ£ÿ   6 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:186:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 5. Auto-Generate Combined Room Summary From Selected Rooms (40.5s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô   7 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:202:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 6. Manually Override Total Capacity Of Combined Room (41.3s)
+  Γ£ÿ   8 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:224:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 7. Remove An Adjacent Room And Update Summary (43.9s)
+  Γ£ô   9 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:258:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 8. Upload Room Photos Within Size Format And Count Limits (27.0s)
+  Γ£ô  10 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:285:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 9. Reject Room Photos Exceeding Size Format Or Count Limits (5.6s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  11 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:319:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 10. Add Permanent Equipment To Combined Room (39.9s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  12 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:328:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 11. Add Add-On Equipment With Price To Combined Room (35.1s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  13 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:338:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 12. Remove Equipment From Combined Room (51.5s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  14 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:364:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 13. Create Room Rate For Combined Room (40.0s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  15 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:392:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 14. View Existing Combined Room Details (44.1s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  16 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:425:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration (48.5s)
+  Γ£ÿ  17 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:445:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room (47.1s)
+[saveCombinedRoom] POST HTTP 504 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  18 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:461:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 17. Deactivate An Active Combined Room (43.1s)
+  -  19 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:479:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 18. Prevent Deactivation When Active Bookings Exist
+  -  20 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:483:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 19. Delete A Combined Room
+  -  21 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:510:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 20. Prevent Deleting Combined Room When Active Bookings Exist
+
+
+  1) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:111:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 1. Add One Or More Adjacent Rooms To A Base Room 
+
+    Error: [τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ AUTO-ROOM-CMB-1792397920564-2 σê¢σ╗║µù╢ Room Layout Σ╕║ Conference,τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤
+
+    expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('main').locator('[data-testid^="adjacent-room-card-"]').first()
+    Expected pattern: /Room Layout:\s*Conference/
+    Received string:  "Adjacent Room Name *PJ8 Base Room 2PJ8 Base Room 1PJ8 theatre roomPJ8 classroompj8 tower tz roomAUTO-ROOM-RM-1792044992242-1AUTO-ROOM-RM-1792045065464-1AUTO-ROOM-RM-1792045187640-4AUTO-ROOM-RM-1792045333226-1AUTO-ROOM-RM-1792045444747-3AUTO-ROOM-RM-1792045539006-2AUTO-ROOM-RM-1792045613619-1AUTO-ROOM-RM-1792045622725-2AUTO-ROOM-RM-1792045676108-3AUTO-ROOM-RM-1792045747682-1AUTO-ROOM-RM-1792143189544-1AUTO-ROOM-RM-1792143263010-1AUTO-ROOM-RM-1792143336307-1AUTO-ROOM-RATE-1792143488209-6AUTO-ROOM-RM-1792143663687-1AUTO-ROOM-CMB-1792397920564-2Maximum Capacity:20Room Layout:Theater"
+    Timeout: 10000ms
+
+    Call log:
+      - [τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ AUTO-ROOM-CMB-1792397920564-2 σê¢σ╗║µù╢ Room Layout Σ╕║ Conference,τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤ getByRole('main').locator('[data-testid^="adjacent-room-card-"]').first() with timeout 10000ms
+      - waiting for getByRole('main').locator('[data-testid^="adjacent-room-card-"]').first()
+        23 ├ù locator resolved to <div class="adjacent-room-card-container_jXYMd" data-testid="adjacent-room-card-adjacentRoom-1792397944688-dbf3a0bd">ΓÇª</div>
+           - unexpected value "Adjacent Room Name *PJ8 Base Room 2PJ8 Base Room 1PJ8 theatre roomPJ8 classroompj8 tower tz roomAUTO-ROOM-RM-1792044992242-1AUTO-ROOM-RM-1792045065464-1AUTO-ROOM-RM-1792045187640-4AUTO-ROOM-RM-1792045333226-1AUTO-ROOM-RM-1792045444747-3AUTO-ROOM-RM-1792045539006-2AUTO-ROOM-RM-1792045613619-1AUTO-ROOM-RM-1792045622725-2AUTO-ROOM-RM-1792045676108-3AUTO-ROOM-RM-1792045747682-1AUTO-ROOM-RM-1792143189544-1AUTO-ROOM-RM-1792143263010-1AUTO-ROOM-RM-1792143336307-1AUTO-ROOM-RATE-1792143488209-6AUTO-ROOM-RM-1792143663687-1AUTO-ROOM-CMB-1792397920564-2Maximum Capacity:20Room Layout:Theater"
+
+
+      127 |       await expect
+      128 |         .soft(card, `[τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ ${adj.name} σê¢σ╗║µù╢ Room Layout Σ╕║ ${ROOM_DATA.room.layout},τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤`)
+    > 129 |         .toContainText(new RegExp(`Room Layout:\\s*${ROOM_DATA.room.layout}`));
+          |          ^
+      130 |     }
+      131 |
+      132 |     // "Rooms Combined With" Σ╕¡µÿ╛τñ║µ»ÅΣ╕¬τ¢╕Θé╗µê┐Θù┤τÜäσÉìτº░ / Θ¥óτº» / σ«╣ΘçÅ
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:129:10
+
+    Error: [τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ AUTO-ROOM-CMB-1792397929713-3 σê¢σ╗║µù╢ Room Layout Σ╕║ Conference,τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤
+
+    expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('main').locator('[data-testid^="adjacent-room-card-"]').nth(1)
+    Expected pattern: /Room Layout:\s*Conference/
+    Received string:  "Adjacent Room Name *PJ8 Base Room 2PJ8 Base Room 1PJ8 theatre roomPJ8 classroompj8 tower tz roomAUTO-ROOM-RM-1792044992242-1AUTO-ROOM-RM-1792045065464-1AUTO-ROOM-RM-1792045187640-4AUTO-ROOM-RM-1792045333226-1AUTO-ROOM-RM-1792045444747-3AUTO-ROOM-RM-1792045539006-2AUTO-ROOM-RM-1792045613619-1AUTO-ROOM-RM-1792045622725-2AUTO-ROOM-RM-1792045676108-3AUTO-ROOM-RM-1792045747682-1AUTO-ROOM-RM-1792143189544-1AUTO-ROOM-RM-1792143263010-1AUTO-ROOM-RM-1792143336307-1AUTO-ROOM-RATE-1792143488209-6AUTO-ROOM-RM-1792143663687-1AUTO-ROOM-CMB-1792397929713-3Maximum Capacity:30Room Layout:Theater"
+    Timeout: 10000ms
+
+    Call log:
+      - [τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ AUTO-ROOM-CMB-1792397929713-3 σê¢σ╗║µù╢ Room Layout Σ╕║ Conference,τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤ getByRole('main').locator('[data-testid^="adjacent-room-card-"]').nth(1) with timeout 10000ms
+      - waiting for getByRole('main').locator('[data-testid^="adjacent-room-card-"]').nth(1)
+        24 ├ù locator resolved to <div class="adjacent-room-card-container_jXYMd" data-testid="adjacent-room-card-adjacentRoom-1792397945190-d1fda28e">ΓÇª</div>
+           - unexpected value "Adjacent Room Name *PJ8 Base Room 2PJ8 Base Room 1PJ8 theatre roomPJ8 classroompj8 tower tz roomAUTO-ROOM-RM-1792044992242-1AUTO-ROOM-RM-1792045065464-1AUTO-ROOM-RM-1792045187640-4AUTO-ROOM-RM-1792045333226-1AUTO-ROOM-RM-1792045444747-3AUTO-ROOM-RM-1792045539006-2AUTO-ROOM-RM-1792045613619-1AUTO-ROOM-RM-1792045622725-2AUTO-ROOM-RM-1792045676108-3AUTO-ROOM-RM-1792045747682-1AUTO-ROOM-RM-1792143189544-1AUTO-ROOM-RM-1792143263010-1AUTO-ROOM-RM-1792143336307-1AUTO-ROOM-RATE-1792143488209-6AUTO-ROOM-RM-1792143663687-1AUTO-ROOM-CMB-1792397929713-3Maximum Capacity:30Room Layout:Theater"
+
+
+      127 |       await expect
+      128 |         .soft(card, `[τ│╗τ╗ƒ bug BUG-2] τ¢╕Θé╗µê┐Θù┤ ${adj.name} σê¢σ╗║µù╢ Room Layout Σ╕║ ${ROOM_DATA.room.layout},τ╗äσÉêΘí╡Θ¥óµÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤`)
+    > 129 |         .toContainText(new RegExp(`Room Layout:\\s*${ROOM_DATA.room.layout}`));
+          |          ^
+      130 |     }
+      131 |
+      132 |     // "Rooms Combined With" Σ╕¡µÿ╛τñ║µ»ÅΣ╕¬τ¢╕Θé╗µê┐Θù┤τÜäσÉìτº░ / Θ¥óτº» / σ«╣ΘçÅ
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:129:10
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-cb35b-jacent-Rooms-To-A-Base-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-cb35b-jacent-Rooms-To-A-Base-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-cb35b-jacent-Rooms-To-A-Base-Room-chromium-admin\error-context.md
+
+  2) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:186:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 5. Auto-Generate Combined Room Summary From Selected Rooms 
+
+    Error: τ╗äσÉêµê┐Θù┤σÉìτº░σ║öΦç¬σè¿τöƒµêÉ
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "AUTO-ROOM-CMB-1792398081267-9 + AUTO-ROOM-CMB-1792398092291-10 + AUTO-ROOM-CMB-1792398101443-11"
+    Received: "*"
+
+      195 |     const actual = await Promise.all(rooms.map((r) => getRoom(page, r.id)));
+      196 |     const summary = await readCombinedSummary(page);
+    > 197 |     expect(summary.roomName, 'τ╗äσÉêµê┐Θù┤σÉìτº░σ║öΦç¬σè¿τöƒµêÉ').toBe(`${base.name} + ${adjA.name} + ${adjB.name}`);
+          |                                             ^
+      198 |     expect(summary.squareFootage, 'µÇ╗Θ¥óτº»σ║öΣ╕║σÉäµê┐Θù┤Θ¥óτº»Σ╣ïσÆî').toBe(actual.reduce((s, r) => s + r.floorArea, 0));
+      199 |     expect(summary.maximumCapacity, 'µÇ╗σ«╣ΘçÅσ║öΣ╕║σÉäµê┐Θù┤σ«╣ΘçÅΣ╣ïσÆî').toBe(actual.reduce((s, r) => s + r.maximumCapacity, 0));
+      200 |   });
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:197:45
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-4f548-Summary-From-Selected-Rooms-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-4f548-Summary-From-Selected-Rooms-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-4f548-Summary-From-Selected-Rooms-chromium-admin\error-context.md
+
+  3) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:224:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 7. Remove An Adjacent Room And Update Summary 
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: 750
+    Received: NaN
+
+      229 |     const cardB = await addAdjacentRoom(page, adjB.name);
+      230 |     const before = await readCombinedSummary(page);
+    > 231 |     expect(before.squareFootage).toBe(base.squareFootage + adjA.squareFootage + adjB.squareFootage);
+          |                                  ^
+      232 |     expect(before.maximumCapacity).toBe(base.capacity + adjA.capacity + adjB.capacity);
+      233 |
+      234 |     // σêáΘÖñσà╢Σ╕¡Σ╕ÇΣ╕¬τ¢╕Θé╗µê┐Θù┤
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:231:34
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-a345c-ent-Room-And-Update-Summary-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-a345c-ent-Room-And-Update-Summary-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-a345c-ent-Room-And-Update-Summary-chromium-admin\error-context.md
+
+  4) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:445:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+
+    TimeoutError: locator.click: Timeout 15000ms exceeded.
+    Call log:
+      - waiting for getByRole('main').getByTestId('summary-of-combined-rooms-test-id').locator('div').filter({ has: getByText('Room Status', { exact: true }) }).filter({ has: getByRole('textbox') }).last().getByRole('textbox')
+
+
+      579 |     .last();
+      580 |   const box = field.getByRole('textbox');
+    > 581 |   await box.click();
+          |             ^
+      582 |   await summary.getByRole('option', { name: status, exact: true }).click();
+      583 |   await expect(box).toHaveValue(status);
+      584 | }
+        at selectSummaryStatus (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:581:13)
+        at createCombinedRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:560:26)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:446:22
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\error-context.md
+
+  4 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:111:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 1. Add One Or More Adjacent Rooms To A Base Room 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:186:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 5. Auto-Generate Combined Room Summary From Selected Rooms 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:224:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 7. Remove An Adjacent Room And Update Summary 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:445:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+  3 skipped
+  14 passed (11.8m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

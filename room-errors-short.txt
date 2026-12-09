@@ -1,0 +1,41 @@
+﻿##### Admin-Room-Management-1-1--1def7-Permanent-Equipment-To-Room-chromium-admin
+Error: expect(locator).toContainText(expected) failed
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+Expected substring: "AUTO Whiteboard"
+Error: element(s) not found
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929652006-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name AUTO Whiteboard Add-On Equipment
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Price/Slot (JPY) "
+##### Admin-Room-Management-1-1--2efd8-quipment-With-Price-To-Room-chromium-admin
+Error: expect(locator).toContainText(expected) failed
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Add-On Equipment', { exact: true }) }).last()
+Expected substring: "Flipchart TZ"
+Error: element(s) not found
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929675496-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name Add-On Equipment
+      - row "Add-On Equipment Name  Price (JPY) ":
+        - columnheader "Price (JPY) "
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Price/Slot (JPY) "
+##### Admin-Room-Management-1-1--3fac6--Remove-Equipment-From-Room-chromium-admin
+Error: expect(locator).not.toContainText(expected) failed
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+Expected substring: not "AUTO Whiteboard"
+Error: element(s) not found
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929700579-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name Add-On Equipment
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Price/Slot (JPY) "
+##### Admin-Room-Management-1-1--c9499-ize-Format-And-Count-Limits-chromium-admin
+Error: expect(received).toHaveLength(expected)
+Expected length: 4
+Received length: 0
+Received array:  []
+##### Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin
+Error: expect(locator).toContainText(expected) failed
+Locator: getByRole('main')
+Expected substring: "Conference"
+Received string:    "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1790929743836-2Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-On Equ
+    23 × locator resolved to <main id="main-content" class="Layout_content__pYDp6 ">…</main>
+       - unexpected value "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1790929743836-2Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929743836-2 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name AUTO Whiteboard Add-On Equipment
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Price/Slot (JPY) "

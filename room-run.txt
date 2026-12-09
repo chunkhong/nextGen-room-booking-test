@@ -1,0 +1,68 @@
+﻿
+Running 19 tests using 1 worker
+
+[admin-setup] Reusing the saved Admin session
+  Γ£ô   1 [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal login and save session state (17.6s)
+  Γ£ô   2 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:113:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 1. Search And Reset Room Listing (23.5s)
+  Γ£ô   3 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:129:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 2. Create New Room Under A Facility (14.0s)
+  Γ£ô   4 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:146:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 3. Upload Room Photos Within Size Format And Count Limits (17.0s)
+  Γ£ô   5 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:189:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 4. Reject Room Photos Exceeding Size Format Or Count Limits (5.7s)
+  Γ£ô   6 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:215:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 5. Add Permanent Equipment To Room (13.3s)
+  Γ£ô   7 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:222:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 6. Add Add-On Equipment With Price To Room (12.3s)
+  Γ£ô   8 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:232:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 7. Remove Equipment From Room (16.4s)
+  Γ£ô   9 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:253:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 8. Create Room Rate For Room (11.9s)
+  Γ£ô  10 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:276:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 9. Restrict Simultaneous Selection Of Public Holiday And Individual Days (4.7s)
+  Γ£ÿ  11 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:301:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 10. View Existing Room Details (25.0s)
+  Γ£ô  12 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:331:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 11. Edit Existing Room Configuration (22.5s)
+  Γ£ô  13 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:354:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 12. Activate An Inactive Room (15.3s)
+  Γ£ô  14 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:369:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 13. Deactivate A Room That Is Not Part Of A Combined Room (16.2s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  15 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:380:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 14. Allow Room Deactivation When An Active Combined Room Exists (36.3s)
+  -  16 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:396:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 15. Prevent Room Deactivation When Active Bookings Exist
+  Γ£ô  17 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:415:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 16. Delete A Room That Is Not Part Of A Combined Room (16.8s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  18 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:436:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 17. Prevent Room Deletion When Room Is Part Of A Combined Room (35.5s)
+  -  19 [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:463:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 18. Prevent Room Deletion When Active Bookings Exist
+
+
+  1) [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:301:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 10. View Existing Room Details 
+
+    Error: [τ│╗τ╗ƒ bug] σê¢σ╗║µù╢ΘÇëµï⌐τÜä Room Layout Σ╕║ Conference,Φ»ªµâàΘí╡µÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤
+
+    expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('main')
+    Expected pattern: /Room Layout\s*Conference/
+    Received string:  "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1792468349869-8Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-On EquipmentThereΓÇÖs nothing here, yetItΓÇÖs just a blank canvas waiting for you to make your markRoom RateRoom Rate NameAvailable DaysTimeMin DurationPrice/Slot (JPY)WeekdayMon, Tue, Wed, Thu, Fri10:00 - 21:0030 mins1000"
+    Timeout: 10000ms
+
+    Call log:
+      - [τ│╗τ╗ƒ bug] σê¢σ╗║µù╢ΘÇëµï⌐τÜä Room Layout Σ╕║ Conference,Φ»ªµâàΘí╡µÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤ getByRole('main') with timeout 10000ms
+      - waiting for getByRole('main')
+        23 ├ù locator resolved to <main id="main-content" class="Layout_content__pYDp6 ">ΓÇª</main>
+           - unexpected value "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1792468349869-8Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-On EquipmentThereΓÇÖs nothing here, yetItΓÇÖs just a blank canvas waiting for you to make your markRoom RateRoom Rate NameAvailable DaysTimeMin DurationPrice/Slot (JPY)WeekdayMon, Tue, Wed, Thu, Fri10:00 - 21:0030 mins1000"
+
+
+      317 |     await expect
+      318 |       .soft(main, `[τ│╗τ╗ƒ bug] σê¢σ╗║µù╢ΘÇëµï⌐τÜä Room Layout Σ╕║ ${ROOM_DATA.room.layout},Φ»ªµâàΘí╡µÿ╛τñ║τÜä Layout Σ╕ÄΣ╣ïΣ╕ìΣ╕ÇΦç┤`)
+    > 319 |       .toContainText(new RegExp(`Room Layout\\s*${escapeRegExp(ROOM_DATA.room.layout)}`));
+          |        ^
+      320 |     await expect(main).toContainText(ROOM_DATA.room.description);
+      321 |     await expect.poll(() => permanentEquipmentText(page), { timeout: PAGE_READY_TIMEOUT }).toContain(ROOM_DATA.permanentEquipment);
+      322 |     await expect(rateRows(page).filter({ hasText: ROOM_DATA.roomRate.name })).toHaveCount(1);
+        at C:\Users\User\test\playwright-tests\tests\Admin-Room-Management.spec.ts:319:8
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin\error-context.md
+
+  1 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Room-Management.spec.ts:301:7 ΓÇ║ 1.1 Admin Room Management ΓÇ║ 10. View Existing Room Details 
+  2 skipped
+  16 passed (5.2m)

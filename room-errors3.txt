@@ -1,0 +1,323 @@
+﻿##### d64dd-Existing-Room-Configuration
+# Error details
+
+```
+Error: 保存 Room 01a0fbbb-b88b-709e-982d-39317fba83f9 失败: HTTP 504 {"code":"combookingas-gateway-timeout","detail":"Upstream request failed.","timestamp":"2026-10-02T08:29:44.632Z","title":"Gateway Timeout","type":"about:blank"}
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e4]:
+      - img "Amway Logo" [ref=f1e7]
+      - separator [ref=f1e8]
+      - generic [ref=f1e9]:
+        - generic [ref=f1e10]: 
+        - generic [ref=f1e14]: 
+    - generic [ref=f1e18]:
+      - generic [ref=f1e21]:
+        - list [ref=f1e23]:
+          - listitem [ref=f1e24]:
+            - link "Home" [ref=f1e25] [cursor=pointer]:
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Affiliate Apps":
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Booking":
+              - /url: /en-us
+        - generic [ref=f1e26]: 
+        - button "Japan" [ref=f1e27]
+        - generic [ref=f1e30]:
+          - button "Dropdown" [ref=f1e31] [cursor=pointer]:
+            - textbox [ref=f1e32]: English
+            - generic [ref=f1e33]: 
+          - generic:
+            - listbox "Dropdown":
+              - option "English" [selected]:
+                - paragraph: English
+              - option "日本語":
+                - paragraph: 日本語
+        - button "Yu Xuan Jin " [ref=f1e34]:
+          - generic [ref=f1e35]: Yu Xuan Jin
+          - generic [ref=f1e36]: 
+      - main [ref=f1e37]:
+        - generic [ref=f1e39]:
+          - generic [ref=f1e40]:
+            - generic [ref=f1e42]:
+              - generic [ref=f1e43] [cursor=pointer]: 
+              - generic [ref=f1e44]: Edit Room
+            - generic [ref=f1e46]:
+              - button "Cancel" [ref=f1e47] [cursor=pointer]
+              - button "Save" [ref=f1e50] [cursor=pointer]
+          - generic [ref=f1e53]:
+            - generic [ref=f1e54]: Room Information
+            - generic [ref=f1e58]:
+              - generic [ref=f1e59]:
+                - generic [ref=f1e60]:
+                  - generic [ref=f1e61]: Room Name *
+                  - textbox "Room Name *" [ref=f1e64]:
+                    - /placeholder: Room Name & Floor
+                    - text: AUTO-ROOM-RM-1790929770008-1
+                - generic [ref=f1e65]:
+                  - generic [ref=f1e66]: Room Description *
+                  - textbox "Room Description" [ref=f1e69]: Edited by Playwright Room Management 1790929783185
+                  - generic "message" [ref=f1e70]: Maximum 250 characters
+                - generic [ref=f1e72]:
+                  - generic [ref=f1e73] [cursor=pointer]: Facility *
+                  - button "Dropdown":
+                    - textbox "Facility" [disabled]: PJ8 Tower
+                    - generic: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "PJ8 Tower" [selected]:
+                        - paragraph: PJ8 Tower
+                - generic [ref=f1e75]:
+                  - generic [ref=f1e76]: Room Thumbnail(s)
+                  - generic [ref=f1e77]: "Upload clear JPG or PNG images under 5MB. Images display in upload order; the first is the default for Room cards. Recommended size: 1002px by 400px."
+                  - generic [ref=f1e78]:
+                    - button "Drag & Drop to Upload" [ref=f1e79] [cursor=pointer]:
+                      - generic [ref=f1e80]: 
+                      - article [ref=f1e81]:
+                        - generic [ref=f1e82]: Drag & Drop to Upload
+                        - generic [ref=f1e83]: Or
+                        - generic [ref=f1e84]: Choose Image from Local Computer
+                    - generic [ref=f1e85]: Uploaded 0/4 photos
+              - generic [ref=f1e87]:
+                - generic [ref=f1e89]:
+                  - generic [ref=f1e90] [cursor=pointer]: Room Status *
+                  - button "Dropdown" [ref=f1e92] [cursor=pointer]:
+                    - textbox "Room Status" [ref=f1e93]: Active
+                    - generic [ref=f1e94]: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Active" [selected]:
+                        - paragraph: Active
+                      - option "Inactive":
+                        - paragraph: Inactive
+                - generic [ref=f1e96]:
+                  - generic [ref=f1e97] [cursor=pointer]: Room Type *
+                  - button "Dropdown":
+                    - textbox "Room Type" [disabled]: Meeting room
+                    - generic: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Artistry private session":
+                        - paragraph: Artistry private session
+                      - option "Auditorium":
+                        - paragraph: Auditorium
+                      - option "Beauty booth":
+                        - paragraph: Beauty booth
+                      - option "Beauty room":
+                        - paragraph: Beauty room
+                      - option "Conference room":
+                        - paragraph: Conference room
+                      - option "Counseling room":
+                        - paragraph: Counseling room
+                      - option "Kitchen":
+                        - paragraph: Kitchen
+                      - option "Meeting room" [selected]:
+                        - paragraph: Meeting room
+                - generic [ref=f1e99]:
+                  - generic [ref=f1e100]: Maximum Capacity *
+                  - textbox "Maximum Capacity *" [ref=f1e103]:
+                    - /placeholder: Maximum Capacity
+                    - text: "25"
+                - generic [ref=f1e104]:
+                  - generic [ref=f1e105]: Square Footage *
+                  - textbox "Square Footage *" [ref=f1e108]:
+                    - /placeholder: Square Footage
+                    - text: "100"
+                - generic [ref=f1e110]:
+                  - generic [ref=f1e111] [cursor=pointer]: Room Layout *
+                  - button "Dropdown" [ref=f1e113] [cursor=pointer]:
+                    - textbox "Room Layout" [ref=f1e114]: Theater
+                    - generic [ref=f1e115]: 
+                  - generic:
+                    - list:
+                      - generic:
+                        - generic:
+                          - checkbox " Conference"
+                          - generic: 
+                          - generic: Conference
+                      - generic:
+                        - generic:
+                          - checkbox " Classroom"
+                          - generic: 
+                          - generic: Classroom
+                      - generic:
+                        - generic:
+                          - checkbox " Theater" [checked]
+                          - generic: 
+                          - generic: Theater
+                  - note "message"
+                - gene
+--- attachments:
+error-context.md
+test-failed-1.png
+video.webm
+##### c9499-ize-Format-And-Count-Limits
+# Error details
+
+```
+Error: expect(received).toHaveLength(expected)
+
+Expected length: 4
+Received length: 0
+Received array:  []
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - img "Amway Logo" [ref=e7]
+      - separator [ref=e8]
+      - generic [ref=e9]:
+        - generic [ref=e10]: 
+        - generic [ref=e14]: 
+    - generic [ref=e18]:
+      - generic [ref=e21]:
+        - list [ref=e23]:
+          - listitem [ref=e24]:
+            - link "Home" [ref=e25] [cursor=pointer]:
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Affiliate Apps":
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Booking":
+              - /url: /en-us
+        - generic [ref=e26]: 
+        - button "Japan" [ref=e27]
+        - generic [ref=e30]:
+          - button "Dropdown" [ref=e31] [cursor=pointer]:
+            - textbox [ref=e32]: English
+            - generic [ref=e33]: 
+          - generic:
+            - listbox "Dropdown":
+              - option "English" [selected]:
+                - paragraph: English
+              - option "日本語":
+                - paragraph: 日本語
+        - button "Yu Xuan Jin " [ref=e34]:
+          - generic [ref=e35]: Yu Xuan Jin
+          - generic [ref=e36]: 
+      - main [ref=e37]:
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - generic [ref=e42]:
+              - generic [ref=e43] [cursor=pointer]: 
+              - generic [ref=e44]: Add Room
+            - generic [ref=e46]:
+              - button "Cancel" [ref=e47] [cursor=pointer]
+              - button "Save" [ref=e50] [cursor=pointer]
+          - generic [ref=e53]:
+            - generic [ref=e54]: Room Information
+            - generic [ref=e58]:
+              - generic [ref=e59]:
+                - generic [ref=e60]:
+                  - generic [ref=e61]: Room Name *
+                  - textbox "Room Name *" [ref=e64]:
+                    - /placeholder: Room Name & Floor
+                    - text: AUTO-ROOM-RM-1790929628994-3
+                - generic [ref=e65]:
+                  - generic [ref=e66]: Room Description *
+                  - textbox "Room Description" [ref=e69]: Created by Playwright Room Management
+                  - generic "message" [ref=e70]: Maximum 250 characters
+                - generic [ref=e72]:
+                  - generic [ref=e73] [cursor=pointer]: Facility *
+                  - button "Dropdown" [ref=e75] [cursor=pointer]:
+                    - textbox "Facility" [ref=e76]: PJ8 Tower
+                    - generic [ref=e77]: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Amway PJ HQ":
+                        - paragraph: Amway PJ HQ
+                      - option "Amway Plaza Nagoya":
+                        - paragraph: Amway Plaza Nagoya
+                      - option "Amway Plaza Osaka":
+                        - paragraph: Amway Plaza Osaka
+                      - option "Amway Plaza Tokyo":
+                        - paragraph: Amway Plaza Tokyo
+                      - option "Amway Tokyo Experience Center 2026":
+                        - paragraph: Amway Tokyo Experience Center 2026
+                      - option "AUTO-EVN64-FIXTURE":
+                        - paragraph: AUTO-EVN64-FIXTURE
+                      - option "jin":
+                        - paragraph: jin
+                      - option "Menara Axis PJ":
+                        - paragraph: Menara Axis PJ
+                      - option "Pinnacle Petaling Jaya":
+                        - paragraph: Pinnacle Petaling Jaya
+                      - option "PJ8 Tower" [selected]:
+                        - paragraph: PJ8 Tower
+                - generic [ref=e78]:
+                  - generic [ref=e79]: Room Thumbnail(s)
+                  - generic [ref=e80]: "Upload clear JPG or PNG images under 5MB. Images display in upload order; the first is the default for Room cards. Recommended size: 1002px by 400px."
+                  - generic [ref=e81]:
+                    - button "Drag & Drop to Upload" [disabled] [ref=e82]:
+                      - generic [ref=e83]: 
+                      - article [ref=e84]:
+                        - generic [ref=e85]: Drag & Drop to Upload
+                        - generic [ref=e86]: Or
+                        - generic [ref=e87]: Choose Image from Local Computer
+                    - generic [ref=e88]: Uploaded 4/4 photos
+                    - generic [ref=e90]:
+                      - generic [ref=e91]:
+                        - button "Delete AUTO-ROOM-RM-1790929628994-3 image 1" [ref=e92] [cursor=pointer]:
+                          - generic [ref=e93]: 
+                        - img "AUTO-ROOM-RM-1790929628994-3 image 1" [ref=e95]
+                      - generic [ref=e96]:
+                        - button "Delete AUTO-ROOM-RM-1790929628994-3 image 2" [ref=e97] [cursor=pointer]:
+                          - generic [ref=e98]: 
+                        - img "AUTO-ROOM-RM-1790929628994-3 image 2" [ref=e100]
+                      - generic [ref=e101]:
+                        - button "Delete AUTO-ROOM-RM-1790929628994-3 image 3" [ref=e102] [cursor=pointer]:
+                          - generic [ref=e103]: 
+                        - img "AUTO-ROOM-RM-1790929628994-3 image 3" [ref=e105]
+                      - generic [ref=e106]:
+                        - button "Delete AUTO-ROOM-RM-1790929628994-3 image 4" [ref=e107] [cursor=pointer]:
+                          - generic [ref=e108]: 
+                        - img "AUTO-ROOM-RM-1790929628994-3 image 4" [ref=e110]
+              - generic [ref=e111]:
+                - generic [ref=e113]:
+                  - generic [ref=e114] [cursor=pointer]: Room Status *
+                  - button "Dropdown" [ref=e116] [cursor=pointer]:
+                    - textbox "Room Status" [ref=e117]: Active
+                    - generic [ref=e118]: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Active" [selected]:
+                        - paragraph: Active
+                      - option "Inactive":
+                        - paragraph: Inactive
+                - generic [ref=e120]:
+                  - generic [ref=e121] [cursor=pointer]: Room Type *
+                  - button "Dropdown" [ref=e123] [cursor=pointer]:
+                    - textbox "Room Type" [ref=e124]: Meeting room
+                    - generic [ref=e125]: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Artistry private session":
+                        - paragraph: Artistry private session
+                      - option "Auditorium":
+                        - paragraph: Auditorium
+                      - option "Beauty booth":
+                        - paragraph: Beauty booth
+                      - option "Beauty room":
+                        - paragr
+--- attachments:
+error-context.md
+test-failed-1.png
+video.webm
+##### 48712--Is-Part-Of-A-Combined-Room
+--- attachments:

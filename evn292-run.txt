@@ -1,0 +1,117 @@
+﻿
+Running 13 tests using 1 worker
+
+  Γ£ô   1 [ngcom-setup] ΓÇ║ tests\ngcom.setup.ts:16:6 ΓÇ║ NGCOM τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü (10.8s)
+  Γ£ô   2 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:68:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 1. View Search Results Page With Matching Results (5.9s)
+  Γ£ô   3 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:90:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 2. Display Result Count In Available Rooms Header (6.1s)
+  Γ£ô   4 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:102:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 3. Display Room Information On Each Result Card (8.2s)
+  Γ£ô   5 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:130:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 4. Result Cards Show Max Three Per Row (6.7s)
+  Γ£ô   6 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:145:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 5. View No Search Results Page (6.2s)
+  Γ£ô   7 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:161:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 6. Filter Search Results By Facility (11.4s)
+  Γ£ô   8 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:177:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 7. Filter Search Results By Date And Time (10.0s)
+  Γ£ô   9 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:191:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 8. Filter Search Results By Duration (10.3s)
+  Γ£ÿ  10 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:203:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 9. Filter Search Results By Room Type (16.8s)
+  Γ£ô  11 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:221:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 10. Room Type Filter Defaults To All (7.0s)
+  Γ£ÿ  12 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:233:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 11. Clear Applied Filters And Restore Full Result Set (29.9s)
+  Γ£ô  13 [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:269:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 12. Navigate From Room Card To Room Details Page (10.3s)
+
+
+  1) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:203:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 9. Filter Search Results By Room Type 
+
+    Error: Every returned room must be of type "Conference"
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "Conference"
+    Received: "Meeting"
+
+      215 |     if (await results.emptyState.isVisible()) return;
+      216 |     for (const t of shownTypes) {
+    > 217 |       expect(t, `Every returned room must be of type "${type}"`).toBe(type);
+          |                                                                  ^
+      218 |     }
+      219 |   });
+      220 |
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-292.spec.ts:217:66
+
+    attachment #1: room-type-filter (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "selected": "Conference",
+      "before": [
+        "Meridian Hall (Pinnacle)",
+        "Summit Hall (Pinnacle)",
+        "Harmony Meeting Room (Pinnacle)",
+        "Jaya Meeting Room (Pinnacle)",
+        "Gourmet Studio (Pinnacle)",
+        "SuperClass A1 (Pinnacle)",
+        "Combined Harmony & Meridian (Pinnacle)",
+        "Sam...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-292-EVN-292-ABO--b8bb3-Search-Results-By-Room-Type-chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-292-EVN-292-ABO--b8bb3-Search-Results-By-Room-Type-chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-292-EVN-292-ABO--b8bb3-Search-Results-By-Room-Type-chromium-ngcom\error-context.md
+
+  2) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:233:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 11. Clear Applied Filters And Restore Full Result Set 
+
+    Error: Room type should reset to πüÖπü╣πüª
+
+    expect(locator).toHaveText(expected) failed
+
+    Locator:  getByTestId('results-section-tabs').locator('[role="tab"][aria-selected="true"]')
+    Expected: "πüÖπü╣πüª"
+    Received: "Meeting"
+    Timeout:  10000ms
+
+    Call log:
+      - Room type should reset to πüÖπü╣πüª getByTestId('results-section-tabs').locator('[role="tab"][aria-selected="true"]') with timeout 10000ms
+      - waiting for getByTestId('results-section-tabs').locator('[role="tab"][aria-selected="true"]')
+        23 ├ù locator resolved to <div role="tab" tabindex="0" data-pod-name="fwk" aria-selected="true" aria-disabled="false" data-testid="tab-container-test-id" class="tab-container_vOxJJ theme-black_3WbBR pill_1VVOj circle_ovnNc selected_hfplD">ΓÇª</div>
+           - unexpected value "Meeting"
+
+
+      259 |
+      260 |     // Known QA bug: the room type tab stays on the previous type instead of πüÖπü╣πüª
+    > 261 |     await expect(results.selectedRoomTypeTab, 'Room type should reset to πüÖπü╣πüª').toHaveText(EVN292_TEXT.allRoomTypes);
+          |                                                                                ^
+      262 |     expect(results.params().tab).toBe(ROOM_TYPE_TAB_PARAM[EVN292_TEXT.allRoomTypes]);
+      263 |   });
+      264 |
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-292.spec.ts:261:80
+
+    attachment #1: clear-filters (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "defaultFacility": "Amway PJ HQ",
+      "url": "https://ngcom.qa.amway.co.jp/business/events/booking/rooms?facilityId=01a0cd57-6ec2-73ad-9632-66996b8b42b7&durationId=any&tab=meeting-room",
+      "expected": [
+        "hiiiii",
+        "ji",
+        "jin",
+        "jyx"
+      ],
+      "restored": [
+        "hiiiii",
+        "ji",
+        "...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-292-EVN-292-ABO--e7d60-And-Restore-Full-Result-Set-chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-292-EVN-292-ABO--e7d60-And-Restore-Full-Result-Set-chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-292-EVN-292-ABO--e7d60-And-Restore-Full-Result-Set-chromium-ngcom\error-context.md
+
+  2 failed
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:203:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 9. Filter Search Results By Room Type 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-292.spec.ts:233:7 ΓÇ║ EVN-292 [ABO] Search Results Page ΓÇ║ 11. Clear Applied Filters And Restore Full Result Set 
+  11 passed (2.4m)

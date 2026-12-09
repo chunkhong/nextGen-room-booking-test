@@ -1,0 +1,16 @@
+﻿
+Running 4 tests using 1 worker
+
+[admin-setup] Reusing the saved Admin session
+  Γ£ô  1 [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal login and save session state (16.8s)
+  Γ£ô  2 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:186:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 5. Auto-Generate Combined Room Summary From Selected Rooms (39.9s)
+  Γ£ô  3 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:224:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 7. Remove An Adjacent Room And Update Summary (40.4s)
+[saveCombinedRoom] POST HTTP 201 status σ¡ùµ«╡: "status":"active"
+  Γ£ô  4 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:445:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room (52.2s)
+
+  4 passed (2.6m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

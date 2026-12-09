@@ -1,0 +1,401 @@
+﻿##### Admin-Room-Management-1-1--1def7-Permanent-Equipment-To-Room-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+Expected substring: "AUTO Whiteboard"
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last() with timeout 10000ms
+  - waiting for getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+
+```
+
+```yaml
+- img "Amway Logo"
+- separator
+- text:  
+- list:
+  - listitem:
+    - link "Home":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Affiliate Apps":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Booking":
+      - /url: /en-us
+- text: 
+- button "Japan"
+- button "Dropdown":
+  - textbox: English
+  - text: 
+- listbox "Dropdown":
+  - option "English" [selected]:
+    - paragraph: English
+  - option "日本語":
+    - paragraph: 日本語
+- button "Yu Xuan Jin "
+- main:
+  - text:  Room Management
+  - button "Delete"
+  - button "Edit"
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929652006-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name AUTO Whiteboard Add-On Equipment
+  - img "no-record-mode"
+  - text: There’s nothing here, yet It’s just a blank canvas waiting for you to make your mark Room Rate
+  - table:
+    - rowgroup:
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Room Rate Name "
+        - columnheader "Available Days "
+        - columnheader "Time"
+        - columnheader "Min Duration "
+        - columnheader "Price/Slot (JPY) "
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row Expand Row Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row": Weekday
+        - cell "Expand Row":
+          - button "Expand Row": Mon, Tue, Wed, Thu, Fri
+        - cell "Expand Row":
+          - button "Expand Row": 10:00 - 21:00
+        - cell "Expand Row":
+          - button "Expand Row": 30 mins
+        - cell "Expand Row":
+          - button "Expand Row": "1000"
+- alert
+```
+
+
+##### Admin-Room-Management-1-1--2efd8-quipment-With-Price-To-Room-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Add-On Equipment', { exact: true }) }).last()
+Expected substring: "Flipchart TZ"
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toContainText" getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Add-On Equipment', { exact: true }) }).last() with timeout 10000ms
+  - waiting for getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Add-On Equipment', { exact: true }) }).last()
+
+```
+
+```yaml
+- img "Amway Logo"
+- separator
+- text:  
+- list:
+  - listitem:
+    - link "Home":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Affiliate Apps":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Booking":
+      - /url: /en-us
+- text: 
+- button "Japan"
+- button "Dropdown":
+  - textbox: English
+  - text: 
+- listbox "Dropdown":
+  - option "English" [selected]:
+    - paragraph: English
+  - option "日本語":
+    - paragraph: 日本語
+- button "Yu Xuan Jin "
+- main:
+  - text:  Room Management
+  - button "Delete"
+  - button "Edit"
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929675496-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name Add-On Equipment
+  - table:
+    - rowgroup:
+      - row "Add-On Equipment Name  Price (JPY) ":
+        - columnheader "Add-On Equipment Name "
+        - columnheader "Price (JPY) "
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row": Flipchart TZ
+        - cell "Expand Row":
+          - button "Expand Row": "500"
+  - text: Room Rate
+  - table:
+    - rowgroup:
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Room Rate Name "
+        - columnheader "Available Days "
+        - columnheader "Time"
+        - columnheader "Min Duration "
+        - columnheader "Price/Slot (JPY) "
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row Expand Row Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row": Weekday
+        - cell "Expand Row":
+          - button "Expand Row": Mon, Tue, Wed, Thu, Fri
+        - cell "Expand Row":
+          - button "Expand Row": 10:00 - 21:00
+        - cell "Expand Row":
+          - button "Expand Row": 30 mins
+        - cell "Expand Row":
+          - button "Expand Row": "1000"
+- alert
+```
+
+
+##### Admin-Room-Management-1-1--3fac6--Remove-Equipment-From-Room-chromium-admin
+# Error details
+
+```
+Error: expect(locator).not.toContainText(expected) failed
+
+Locator: getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+Expected substring: not "AUTO Whiteboard"
+Timeout: 10000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "not toContainText" getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last() with timeout 10000ms
+  - waiting for getByRole('main').getByTestId('card-container-test').filter({ has: getByTestId('title-card-container-test').getByText('Permanent Equipment', { exact: true }) }).last()
+
+```
+
+```yaml
+- img "Amway Logo"
+- separator
+- text:  
+- list:
+  - listitem:
+    - link "Home":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Affiliate Apps":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Booking":
+      - /url: /en-us
+- text: 
+- button "Japan"
+- button "Dropdown":
+  - textbox: English
+  - text: 
+- listbox "Dropdown":
+  - option "English" [selected]:
+    - paragraph: English
+  - option "日本語":
+    - paragraph: 日本語
+- button "Yu Xuan Jin "
+- main:
+  - text:  Room Management
+  - button "Delete"
+  - button "Edit"
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929700579-1 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name Add-On Equipment
+  - img "no-record-mode"
+  - text: There’s nothing here, yet It’s just a blank canvas waiting for you to make your mark Room Rate
+  - table:
+    - rowgroup:
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Room Rate Name "
+        - columnheader "Available Days "
+        - columnheader "Time"
+        - columnheader "Min Duration "
+        - columnheader "Price/Slot (JPY) "
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row Expand Row Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row": Weekday
+        - cell "Expand Row":
+          - button "Expand Row": Mon, Tue, Wed, Thu, Fri
+        - cell "Expand Row":
+          - button "Expand Row": 10:00 - 21:00
+        - cell "Expand Row":
+          - button "Expand Row": 30 mins
+        - cell "Expand Row":
+          - button "Expand Row": "1000"
+- alert
+```
+
+
+##### Admin-Room-Management-1-1--c9499-ize-Format-And-Count-Limits-chromium-admin
+# Error details
+
+```
+Error: expect(received).toHaveLength(expected)
+
+Expected length: 4
+Received length: 0
+Received array:  []
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - img "Amway Logo" [ref=e7]
+      - separator [ref=e8]
+      - generic [ref=e9]:
+        - generic [ref=e10]: 
+        - generic [ref=e14]: 
+    - generic [ref=e18]:
+      - generic [ref=e21]:
+        - list [ref=e23]:
+          - listitem [ref=e24]:
+            - link "Home" [ref=e25] [cursor=pointer]:
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Affiliate Apps":
+              - /url: /en-us
+          - listitem:
+            - text: /
+            - link "Booking":
+              - /url: /en-us
+        - generic [ref=e26]: 
+        - button "Japan" [ref=e27]
+        - generic [ref=e30]:
+          - button "Dropdown" [ref=e31] [cursor=pointer]:
+            - textbox [ref=e32]: English
+            - generic [ref=e33]: 
+          - generic:
+            - listbox "Dropdown":
+              - option "English" [selected]:
+                - paragraph: English
+              - option "日本語":
+                - paragraph: 日本語
+        - button "Yu Xuan Jin " [ref=e34]:
+          - generic [ref=e35]: Yu Xuan Jin
+          - generic [ref=e36]: 
+      - main [ref=e37]:
+        - generic [ref=e39]:
+          - generic [ref=e40]:
+            - generic [ref=e42]:
+              - generic [ref=e43] [cursor=pointer]: 
+              - generic [ref=e44]: Add Room
+            - generic [ref=e46]:
+              - button "Cancel" [ref=e47] [cursor=pointer]
+              - button "Save" [ref=e50] [cursor=pointer]
+          - generic [ref=e53]:
+            - generic [ref=e54]: Room Information
+            - generic [ref=e58]:
+              - generic [ref=e59]:
+                - generic [ref=e60]:
+                  - generic [ref=e61]: Room Name *
+                  - textbox "Room Name *" [ref=e64]:
+                    - /placeholder: Room Name & Floor
+                    - text: AUTO-ROOM-RM-1790929628994-3
+                - generic [ref=e65]:
+                  - generic [ref=e66]: Room Description *
+                  - textbox "Room Description" [ref=e69]: Created by Playwright Room Management
+                  - generic "message" [ref=e70]: Maximum 250 characters
+                - generic [ref=e72]:
+                  - generic [ref=e73] [cursor=pointer]: Facility *
+                  - button "Dropdown" [ref=e75] [cursor=pointer]:
+                    - textbox "Facility" [ref=e76]: PJ8 Tower
+                    - generic [ref=e77]: 
+                  - generic:
+                    - listbox "Dropdown":
+                      - option "Amway PJ HQ":
+                        - paragraph: Amway PJ HQ
+                      - option "Amway Plaza Nagoya":
+                        - paragraph: Amway Plaza Nagoya
+                      - option "Amway Plaza Osaka":
+                        - paragraph: Amway Plaza Osaka
+                      - option "Amway Plaza Tokyo":
+                        - paragraph: Amway Plaza Tokyo
+                      - option "Amway Tokyo Experience Center 2026":
+                        - paragraph: Amway Tokyo Experience Center 2026
+                      - option "AUTO-EVN64-FIXTURE":
+                        - paragraph: AUTO-EVN64-FIXTURE
+                      - option "jin":
+                        - paragraph: jin
+                      - option "Menara Axis PJ":
+                        - paragraph: Menara Axis PJ
+                      - option "Pinnacle Petaling Jaya":
+                        - paragraph: Pinnacle Petaling Jaya
+                      - option "PJ8 Tower" [selected]:
+                        - paragraph: PJ8 Tower
+                - generic [ref=e78]:
+                  - generic [ref=e79]: Room Thumbnail(s)
+                  - generic [ref=e80]: "Upload clear JPG or PNG images under 5MB. Images display in upload order; the first is the default for Room cards. Recommended size: 1002px by 400px."
+                  - generic [ref=e81]:
+                    - button "Drag & Drop to Upload" [disabled] [ref=e82]:
+                      - generic [ref=e83]: 
+                      - article [ref=e84]:
+                        - generic [ref=e85]: Drag & Drop to Upload
+                        - generic [ref=e86]: Or
+                        - generic [ref=e87]: Choose Image from Local Computer
+                    - generic [ref=e88]: Up
+##### Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin
+# Error details
+
+```
+Error: expect(locator).toContainText(expected) failed
+
+Locator: getByRole('main')
+Expected substring: "Conference"
+Received string:    "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1790929743836-2Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-On EquipmentThere’s nothing here, yetIt’s just a blank canvas waiting for you to make your markRoom RateRoom Rate NameAvailable DaysTimeMin DurationPrice/Slot (JPY)WeekdayMon, Tue, Wed, Thu, Fri10:00 - 21:0030 mins1000"
+Timeout: 10000ms
+
+Call log:
+  - Expect "toContainText" getByRole('main') with timeout 10000ms
+  - waiting for getByRole('main')
+    23 × locator resolved to <main id="main-content" class="Layout_content__pYDp6 ">…</main>
+       - unexpected value "Room ManagementDeleteEditRoom InformationRoom DetailsRoom NameAUTO-ROOM-RM-1790929743836-2Room StatusActiveFacilityPJ8 TowerRoom TypeMeeting roomMaximum Capacity10Square Footage100Room LayoutTheaterCleaning & Maintenance Duration30 minsRoom DescriptionCreated by Playwright Room ManagementSpecial RemarksRoom Thumbnail(s)Permanent EquipmentEquipment NameAUTO WhiteboardAdd-On EquipmentThere’s nothing here, yetIt’s just a blank canvas waiting for you to make your markRoom RateRoom Rate NameAvailable DaysTimeMin DurationPrice/Slot (JPY)WeekdayMon, Tue, Wed, Thu, Fri10:00 - 21:0030 mins1000"
+
+```
+
+```yaml
+- main:
+  - text:  Room Management
+  - button "Delete"
+  - button "Edit"
+  - text: Room Information Room Details Room Name AUTO-ROOM-RM-1790929743836-2 Room Status Active Facility PJ8 Tower Room Type Meeting room Maximum Capacity 10 Square Footage 100 Room Layout Theater Cleaning & Maintenance Duration 30 mins Room Description Created by Playwright Room Management Special Remarks Room Thumbnail(s) Permanent Equipment Equipment Name AUTO Whiteboard Add-On Equipment
+  - img "no-record-mode"
+  - text: There’s nothing here, yet It’s just a blank canvas waiting for you to make your mark Room Rate
+  - table:
+    - rowgroup:
+      - row "Room Rate Name  Available Days  Time Min Duration  Price/Slot (JPY) ":
+        - columnheader "Room Rate Name "
+        - columnheader "Available Days "
+        - columnheader "Time"
+        - columnheader "Min Duration "
+        - columnheader "Price/Slot (JPY) "
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row Expand Row Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row": Weekday
+        - cell "Expand Row":
+          - button "Expand Row": Mon, Tue, Wed, Thu, Fri
+        - cell "Expand Row":
+          - button "Expand Row": 10:00 - 21:00
+        - cell "Expand Row":
+          - button "Expand Row": 30 mins
+        - cell "Expand Row":
+          - button "Expand Row": "1000"
+```
+
+

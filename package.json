@@ -7,7 +7,11 @@
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:ui": "playwright test --ui",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "demo:equipment": "playwright test tests/EVN-141.spec.ts --project=chromium-admin --headed --workers=1 --retries=0 --reporter=list,html",
+    "demo:facility": "playwright test tests/EVN-64.spec.ts --project=chromium-admin --headed --workers=1 --retries=0 --reporter=list,html",
+    "demo:room": "playwright test tests/Admin-Room-Management.spec.ts --project=chromium-admin --headed --workers=1 --retries=0 --reporter=list,html",
+    "demo:combine": "playwright test tests/Admin-Combine-Room-Management.spec.ts --project=chromium-admin --headed --workers=1 --retries=0 --reporter=list,html"
   },
   "devDependencies": {
     "@playwright/test": "^1.47.0",

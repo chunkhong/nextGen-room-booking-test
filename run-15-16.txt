@@ -1,0 +1,94 @@
+﻿
+Running 3 tests using 1 worker
+
+[1/3] [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] σñìτö¿σ╖▓Σ┐¥σ¡ÿτÜä Admin τÖ╗σ╜òµÇü
+
+[2/3] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration
+  1) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+
+    Error: Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-ROOM-CMB-1791358259774-1
+
+    Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-ROOM-CMB-1791358259774-1
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+    Call Log:
+    - Timeout 60000ms exceeded while waiting on the predicate
+
+       at helpers\room.helpers.ts:407
+
+      405 |         timeout: PAGE_READY_TIMEOUT,
+      406 |       })
+    > 407 |       .toBeTruthy();
+          |        ^
+      408 |   }
+      409 |   created.roomIds.push(roomId!);
+      410 |   return { id: roomId!, name: roomName };
+        at saveNewRoom (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:407:8)
+        at createRoomViaUi (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:422:16)
+        at createComponentRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:514:16)
+        at createComponentRooms (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:527:16)
+        at createCombinedRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:548:28)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:417:22
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-b178d-Combined-Room-Configuration-chromium-admin\error-context.md
+
+
+[3/3] [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:436:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room
+  2) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:436:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+
+    Error: Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-ROOM-CMB-1791358332479-1
+
+    Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-ROOM-CMB-1791358332479-1
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+    Call Log:
+    - Timeout 60000ms exceeded while waiting on the predicate
+
+       at helpers\room.helpers.ts:407
+
+      405 |   }
+      406 |   if (!roomId) {
+    > 407 |     await expect
+          |        ^
+      408 |       .poll(async () => (roomId = await findRoomIdByName(page, roomName)), {
+      409 |         message: `Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP ${res.status()},Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ ${roomName}`,
+      410 |         timeout: PAGE_READY_TIMEOUT,
+        at saveNewRoom (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:407:8)
+        at createRoomViaUi (C:\Users\User\test\playwright-tests\tests\helpers\room.helpers.ts:422:16)
+        at createComponentRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:514:16)
+        at createComponentRooms (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:527:16)
+        at createCombinedRoom (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:548:28)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:437:22
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-c12a9-e-An-Inactive-Combined-Room-chromium-admin\error-context.md
+
+
+  2 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:416:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 15. Edit Existing Combined Room Configuration 
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:436:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 16. Activate An Inactive Combined Room 
+  1 passed (2.8m)
+EXIT: 1

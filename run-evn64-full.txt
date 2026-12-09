@@ -1,0 +1,61 @@
+﻿
+Running 16 tests using 1 worker
+
+[1/16] [admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] ΓÇ║ tests\admin.setup.ts:24:6 ΓÇ║ Admin Portal τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[admin-setup] σñìτö¿σ╖▓Σ┐¥σ¡ÿτÜä Admin τÖ╗σ╜òµÇü
+
+[2/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:105:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 1. Search And Reset Facility Listing
+[3/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:120:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 2. Create New Facility With Valid Required And Optional Details
+[4/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:159:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 3. Prevent Creating Facility With Duplicate Name
+[5/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:189:9 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ Facility Photo Upload ΓÇ║ 4. Upload Facility Photos Within Size Format And Count Limits
+[6/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:221:9 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ Facility Photo Upload ΓÇ║ 5. Reject Facility Photos Exceeding Size Format Or Count Limits
+[7/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:248:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 6. Add Operating Hours To Facility
+[8/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:263:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 7. Prevent Operating Hours With End Time Earlier Than Start Time
+[9/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:291:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 8. Prevent Overlapping Operating Hours
+[10/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:305:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 9. Edit Existing Operating Hours
+[11/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:327:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 10. Delete Existing Operating Hours
+[12/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:346:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 11. Edit Existing Facility And Sync To ABO Portal
+[13/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:376:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 12. Deactivate Facility Without Active Bookings Or Rooms
+[14/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:392:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 13. Prevent Facility Deactivation When Active Bookings Or Rooms Exist
+  1) [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:392:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 13. Prevent Facility Deactivation When Active Bookings Or Rooms Exist 
+
+    Error: Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-EVN64-ROOM-1791540944950-2
+
+    Room Σ┐¥σ¡ÿΦ┐öσ¢₧ HTTP 400,Σ╕öµ£¬Φâ╜σ£¿σêùΦí¿Σ╕¡µë╛σê░ AUTO-EVN64-ROOM-1791540944950-2
+
+    expect(received).toBeTruthy()
+
+    Received: undefined
+
+    Call Log:
+    - Timeout 60000ms exceeded while waiting on the predicate
+
+      868 |         timeout: PAGE_READY_TIMEOUT,
+      869 |       })
+    > 870 |       .toBeTruthy();
+          |        ^
+      871 |   }
+      872 |   created.roomIds.push(roomId!);
+      873 |   return { id: roomId!, name: roomName };
+        at createActiveRoomInFacility (C:\Users\User\test\playwright-tests\tests\EVN-64.spec.ts:870:8)
+        at C:\Users\User\test\playwright-tests\tests\EVN-64.spec.ts:394:18
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\EVN-64-EVN-64-Admin-Create-d2e35-ive-Bookings-Or-Rooms-Exist-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\EVN-64-EVN-64-Admin-Create-d2e35-ive-Bookings-Or-Rooms-Exist-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\EVN-64-EVN-64-Admin-Create-d2e35-ive-Bookings-Or-Rooms-Exist-chromium-admin\error-context.md
+
+
+[15/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:421:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 14. Activate Previously Inactive Facility
+[16/16] [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:441:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 15. Facility Status Change Reflects In ABO Portal
+  1 failed
+    [chromium-admin] ΓÇ║ tests\EVN-64.spec.ts:392:7 ΓÇ║ EVN-64 Admin Create and Manage Facilities ΓÇ║ 13. Prevent Facility Deactivation When Active Bookings Or Rooms Exist 
+  2 skipped
+  13 passed (4.3m)
+EXIT: 1

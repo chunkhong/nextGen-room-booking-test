@@ -1,0 +1,97 @@
+
+Running 2 tests using 1 worker
+
+[1/2] [ngcom-setup] › tests\ngcom.setup.ts:17:6 › NGCOM 登录并保存登录状态
+[2/2] [chromium-ngcom] › tests\NGCOM-EVN-PAYMENT.spec.ts:248:7 › ABO Payment - Payment Method (TC1-TC10) › Test Case 5: Handle Payment Method With Unavailable Payment Gateway
+[chromium-ngcom] › tests\NGCOM-EVN-PAYMENT.spec.ts:248:7 › ABO Payment - Payment Method (TC1-TC10) › Test Case 5: Handle Payment Method With Unavailable Payment Gateway
+[PAYMENT] test room: {"source":"existing ABO room: Amway Plaza Tokyo / Virence Audi Pack A 平日 (01a21147-8d21-7e00-b544-795a5f735b38)"}
+
+[PAYMENT] TC5: 予約ID V1796745011288 / 注文ID 990033557 / https://ngcom.qa.amway.co.jp/business/events/booking/checkout/01a25659-1e71-7c7e-a6e6-4435af52c52e
+
+[PAYMENT] CLEANUP NEEDED: unpaid pending 予約ID V1796745011288 / 注文ID 990033557 (TC5, payStatus "") stays on QA (the ABO cannot cancel pending bookings)
+
+[PAYMENT] Bookings created in this run:
+{"tc":"TC5","bookingNumber":"V1796745011288","orderNumber":"990033557","orderUuid":"01a25659-1e71-7c7e-a6e6-4435af52c52e","paid":false}
+
+  1) [chromium-ngcom] › tests\NGCOM-EVN-PAYMENT.spec.ts:248:7 › ABO Payment - Payment Method (TC1-TC10) › Test Case 5: Handle Payment Method With Unavailable Payment Gateway 
+
+    Test timeout of 480000ms exceeded.
+
+    Error: apiRequestContext.post: read ECONNRESET
+    Call log:
+      - → POST https://ngcom.qa.amway.co.jp/api/compaymentas/v1/payment-details?refType=ORDER&projection=DETAILED&reconcilePayment=false
+        - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.8010.12 Safari/537.36
+        - accept: */*
+        - accept-encoding: gzip,deflate,br
+        - x-amway-channel: WEB
+        - x-amway-tenant: 070
+        - x-amway-country: jp
+        - x-amway-vertical: DEFAULT
+        - accept-language: ja-jp
+        - content-type: application/json
+        - content-length: 23
+        - cookie: dtCookie=v_4_srv_19_sn_A5B78D302AD308A51203420D6A380936_perc_100000_ol_0_mul_1_app-3A94d993f3e50c2be3_0_rcs-3Acss_0; X-Amway-Country=jp; NEXT_LOCALE=ja; utag_main__sn=1; session=-_NWaqlyv-kOfKvTnNdEvdZygur29T1Bq4jMlDserB4; _gcl_au=1.1.495967099.1796744947; _clck=smhd7m%5E2%5Egbt%5E0%5E2533; _fbp=fb.2.1796744947530.5668978205468862; user-info=id%3D136840644%3Btype%3DBUSINESS_OWNER%3BaboNum%3D823476%3BlastName%3D%E7%BE%8E%E7%BE%8E%E6%99%BA%3BuserName%3D%E7%BE%8E%E7%BE%8E%E6%99%BA%3BpartyId%3D136840644%3BcurrentAward%3D0_PERCENT%3BhighestAward%3D0_PERCENT%3BaccountExpirationDate%3D2028-12-30T15%3A00%3A00Z%3BuplineSponsorAccount%3D9685098%3BrenewalStatus%3DALREADY_RENEWED%3BrenewalLifecycle%3DCOMPLETED%3BcurrentAwardLevel%3D0%3BprimaryProfile%3Dtrue%3BaccountCountry%3DJP%3B; _hp2_props.2415289545=%7B%22currentUserProfile%22%3A%22abo%22%2C%22siteCountry%22%3A%22jp%22%2C%22currencyCode%22%3A%22JPY%22%2C%22siteLanguage%22%3A%22ja%22%7D; _hp2_id.2415289545=%7B%22userId%22%3A%228725380445109121%22%2C%22pageviewId%22%3A%227262313284689699%22%2C%22sessionId%22%3A%225745140805794892%22%2C%22identity%22%3A%227000000823476%22%2C%22trackerVersion%22%3A%224.0%22%2C%22identityField%22%3Anull%2C%22isIdentified%22%3A1%7D; QSI_HistorySession=https%3A%2F%2Fngcom.qa.amway.co.jp%2Fja%2Flogin%3FredirectUri%3Dhttps%253A%252F%252Fngcom.qa.amway.co.jp%252Fapi%252Fcomgluuoidc%252Fv1%252Fauth%26clientId%3Dd5b11831-fcb7-423c-912d-09e49cfc7296%26response_type%3Dcode%26state%3DeyJyZWRpcmVjdFVyaSI6Imh0dHBzOi8vbmdjb20ucWEuYW13YXkuY28uanAvYnVzaW5lc3MvZXZlbnRzIiwiaGVhZGVycyI6eyJYLUFtd2F5LUNoYW5uZWwiOiJXRUIiLCJYLUFtd2F5LVRlbmFudCI6IjA3MCIsIlgtQW13YXktQ291bnRyeSI6ImpwIiwiQWNjZXB0LUxhbmd1YWdlIjoiamEtanAifSwiYW13YXlMYW5nIjoiamEifQ%253D%253D%26jansKey%3D07c557b3-2996-4266-8e4b-6a632205f735%26exp_at%3D1796748540%26nonce%3Da1b05315-87da-5d68-9c34-2a395df507b2~1796744947551%7Chttps%3A%2F%2Fngcom.qa.amway.co.jp%2Fbusiness%2Fevents%2Fbooking%2Frooms%2F01a21147-8d21-7e00-b544-795a5f735b38~1796745008259%7Chttps%3A%2F%2Fngcom.qa.amway.co.jp%2Fbusiness%2Fevents%2Fbooking%2Fcheckout%2F01a25659-1e71-7c7e-a6e6-4435af52c52e~1796745014249; _ask_scokey=2e636372-d65c-4dd4-be18-b36e72f52117
+
+
+       at helpers\paymentFlow.ts:90
+
+      88 |   /** POST /compaymentas/v1/payment-details (same call the checkout page makes) */
+      89 |   async records(orderNumber: string): Promise<PaymentRecord[]> {
+    > 90 |     const res = await this.page.request.post(
+         |                                         ^
+      91 |       `${this.origin}/api/compaymentas/v1/payment-details?refType=ORDER&projection=DETAILED&reconcilePayment=false`,
+      92 |       { headers: { ...API_HEADERS, 'content-type': 'application/json' }, data: { refId: [orderNumber] } }
+      93 |     );
+        at PaymentApi.records (C:\Users\User\test\playwright-tests\tests\helpers\paymentFlow.ts:90:41)
+        at PaymentApi.summary (C:\Users\User\test\playwright-tests\tests\helpers\paymentFlow.ts:116:28)
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-PAYMENT.spec.ts:273:34
+
+    Tearing down "context" exceeded the test timeout of 480000ms.
+
+    attachment #1: PAYMENT test room (text/plain) ──────────────────────────────────────────────────
+    {
+      "source": "existing ABO room: Amway Plaza Tokyo / Virence Audi Pack A 平日 (01a21147-8d21-7e00-b544-795a5f735b38)"
+    }
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: Created pending booking (TC5) (text/plain) ──────────────────────────────────────
+    {
+      "bookingNumber": "V1796745011288",
+      "orderNumber": "990033557",
+      "orderUuid": "01a25659-1e71-7c7e-a6e6-4435af52c52e",
+      "url": "https://ngcom.qa.amway.co.jp/business/events/booking/checkout/01a25659-1e71-7c7e-a6e6-4435af52c52e",
+      "total": 4000
+    }
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #3: 設定する (新しいクレジットカード) requests (text/plain) ────────────────────────────────────────
+    [
+      "POST /api/combookingas/v1/checkouts/a3601420-e42e-5d22-9a32-339535fb44a3/payments"
+    ]
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #4: TC5 page after gateway failure (text/plain) ─────────────────────────────────────
+    {
+      "shown": false,
+      "shownAfterSec": null,
+      "text": "",
+      "blocked": [
+        "https://pay3.veritrans.co.jp/pop/v1/javascripts/pop.js"
+      ],
+      "main": "- main:\n  - heading \"チェックアウト\" [level=1]\n  - text: お支払方法\n  - link \"お支払方法の変更\":\n    - link \"お支払方法の変更\":\n      - /url: \"\"\n  - text: \"新しいカード...
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #5: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\NGCOM-EVN-PAYMENT-ABO-Paym-bcf81-Unavailable-Payment-Gateway-chromium-ngcom\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\NGCOM-EVN-PAYMENT-ABO-Paym-bcf81-Unavailable-Payment-Gateway-chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-PAYMENT-ABO-Paym-bcf81-Unavailable-Payment-Gateway-chromium-ngcom\error-context.md
+
+
+  Slow test file: [chromium-ngcom] › tests\NGCOM-EVN-PAYMENT.spec.ts (9.4h)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium-ngcom] › tests\NGCOM-EVN-PAYMENT.spec.ts:248:7 › ABO Payment - Payment Method (TC1-TC10) › Test Case 5: Handle Payment Method With Unavailable Payment Gateway 
+  1 passed (9.4h)

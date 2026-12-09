@@ -1,0 +1,4 @@
+﻿[PAYMENT] CLEANUP NEEDED: unpaid pending 予約ID V1796745011288 / 注文ID 990033557 (TC5, payStatus "") stays on QA (the ABO cannot cancel pending bookings)
+Error: apiRequestContext.post: read ECONNRESET
+1 failed
+1 passed (9.4h)

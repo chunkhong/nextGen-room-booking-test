@@ -1,0 +1,6 @@
+﻿[Running command: powershell -ExecutionPolicy Bypass -File .\demo-facility.ps1 -Grep "2. Create New Facility" -SlowMo 1000]
+The command's output could not be captured through shell integration. Here is the current terminal's content, which may include the command's output:
+
+PS C:\Users\User\test\playwright-tests> powershell -ExecutionPolicy Bypass -File .\demo-facility.ps1 -Grep "2. Create New Facility" -SlowMo 1000
+=== EVN-64 Facility demo (slowMo: 1000 ms per step) ===
+[Command completion could not be observed; the command may still be running]

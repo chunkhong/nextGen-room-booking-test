@@ -1,0 +1,154 @@
+﻿```yaml
+- img "Amway Logo"
+- separator
+- text:  
+- list:
+  - listitem:
+    - link "Home":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Affiliate Apps":
+      - /url: /en-us
+  - listitem:
+    - text: /
+    - link "Booking":
+      - /url: /en-us
+- text: 
+- button "Japan"
+- button "Dropdown":
+  - textbox: English
+  - text: 
+- listbox "Dropdown":
+  - option "English" [selected]:
+    - paragraph: English
+  - option "日本語":
+    - paragraph: 日本語
+- button "Yu Xuan Jin "
+- main:
+  - text: Room Booking
+  - button " Refresh"
+  - button "Add New Room"
+  - tablist:
+    - tab "Bookings"
+    - tab "Rooms" [selected]
+    - tab "Facilities"
+    - tab "Add-On Equipment"
+    - tab "Settings"
+  - textbox "Search by room name": AUTO-ROOM-RM-1790929810905-1
+  - button "Search"
+  - button "Reset"
+  - table:
+    - rowgroup:
+      - row "Room  Facility  Type  Maximum Capacity  Square Footage  Room Status  Actions":
+        - columnheader "Room "
+        - columnheader "Facility "
+        - columnheader "Type "
+        - columnheader "Maximum Capacity "
+        - columnheader "Square Footage "
+        - columnheader "Room Status "
+        - columnheader "Actions"
+    - rowgroup:
+      - row
+      - row "Expand Row Expand Row Expand Row Expand Row Expand Row Expand Row Expand Row":
+        - cell "Expand Row":
+          - button "Expand Row":
+            - img "AUTO-ROOM-RM-1790929810905-1"
+            - text: AUTO-ROOM-RM-1790929810905-1
+        - cell "Expand Row":
+          - button "Expand Row": PJ8 Tower
+        - cell "Expand Row":
+          - button "Expand Row": Meeting room
+        - cell "Expand Row":
+          - button "Expand Row": "10"
+        - cell "Expand Row":
+          - button "Expand Row": 100 sqft
+        - cell "Expand Row":
+          - button "Expand Row": Active
+        - cell "Expand Row":
+          - button "Expand Row":
+            - button "... Edit Deactivate Combine Room Delete":
+              - text: ...
+              - list:
+                - listitem: Edit
+                - separator
+                - listitem: Deactivate
+                - separator
+                - listitem: Combine Room
+                - separator
+                - listitem: Delete
+  - text: 1-1 of 1
+  - button "Previous Page" [disabled]: 
+  - button "Next Page": 
+  - dialog:
+    - text: Deactivate Room Are you sure you want to deactivate this room?
+    - button "Cancel"
+    - button "Confirm"
+- alert
+```
+
+# Test source
+
+```ts
+  461 |     r.request().method() === method && new URL(r.url()).pathname.endsWith(`/combookingas/v1${path}`);
+  462 | }
+  463 | 
+  464 | /** 对指定 Room 的任意写操作(状态修改 / 编辑保存的 HTTP 方法未在需求中定义,不限定 PATCH/PUT) */
+  465 | function isRoomMutation(id: string) {
+  466 |   return (r: Response) =>
+  467 |     r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith(`/combookingas/v1/resources/${id}`);
+  468 | }
+  469 | 
+  470 | function escapeRegExp(s: string): string {
+  471 |   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  472 | }
+  473 | 
+  474 | async function getRoom(page: Page, id: string): Promise<RoomData> {
+  475 |   const res = await page.request.get(`${API_BASE}/resources/${id}`, { headers: API_HEADERS });
+  476 |   if (res.status() !== 200) throw new Error(`查询 Room ${id} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  477 |   return (await res.json()).data;
+  478 | }
+  479 | 
+  480 | async function listRooms(page: Page): Promise<RoomData[]> {
+  481 |   const res = await page.request.get(`${API_BASE}/resources?limit=100`, { headers: API_HEADERS });
+  482 |   if (!res.ok()) return [];
+  483 |   return (await res.json()).data?.resources ?? [];
+  484 | }
+  485 | 
+  486 | /** 按 Room 名称查找 resourceId(Room 保存接口偶尔返回 504,但后端实际已创建) */
+  487 | async function findRoomIdByName(page: Page, roomName: string, type: RoomData['type'] = 'single-room'): Promise<string | undefined> {
+  488 |   return (await listRooms(page)).find((r) => r.type === type && r.venueNames?.includes(roomName))?.resourceId;
+  489 | }
+  490 | 
+  491 | /** 自定义下拉: 点击 textbox 打开 -> 选择 option -> 校验回显 */
+  492 | async function selectOption(root: Page | Locator, textboxName: string, option: string): Promise<void> {
+  493 |   const textbox = root.getByRole('textbox', { name: textboxName, exact: true });
+  494 |   await textbox.click();
+  495 |   await root.getByRole('option', { name: option, exact: true }).click();
+  496 |   await expect(textbox).toHaveValue(option);
+  497 | }
+  498 | 
+  499 | // ---------------------------------------------------------------------------
+  500 | // 辅助函数: Room Listing
+  501 | // ---------------------------------------------------------------------------
+  502 | 
+  503 | async function gotoRoomList(page: Page): Promise<void> {
+  504 |   const pagination = page.getByText(/^\d+-\d+ of \d+$/);
+  505 |   // 首次进入时页面偶尔长时间停在 "Loading...",最多重新加载 2 次(与 EVN-64 gotoFacilityList 一致)
+  506 |   for (let attempt = 1; attempt <= 3; attempt++) {
+  507 |     if (attempt === 1) await page.goto(ROOM_LIST_URL, { waitUntil: 'domcontentloaded' });
+  508 |     else await page.reload({ waitUntil: 'domcontentloaded' });
+  509 |     if (await expect(pagination).toBeVisible({ timeout: PAGE_READY_TIMEOUT / 2 }).then(() => true).catch(() => false)) break;
+  510 |   }
+  511 |   await expect(page.getByRole('button', { name: 'Add New Room' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  512 |   await expect(pagination).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  513 | }
+  514 | 
+  515 | function searchBox(page: Page): Locator {
+  516 |   return page.getByRole('textbox', { name: 'Search by room name' });
+  517 | }
+  518 | 
+  519 | async function submitSearch(page: Page, keyword: string): Promise<void> {
+  520 |   await searchBox(page).fill(keyword);
+  521 |   const response = page.waitForResponse(isApi('GET', '/resources'), { timeout: PAGE_READY_TIMEOUT }).catch(() => null);
+  522 |   await page.getByRole('butto

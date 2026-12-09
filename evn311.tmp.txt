@@ -1,0 +1,394 @@
+﻿
+Running 14 tests using 1 worker
+
+[1/14] [ngcom-setup] ΓÇ║ tests\ngcom.setup.ts:17:6 ΓÇ║ NGCOM τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü
+[2/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:106:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 1: µƒÑτ£ïσ╖▓µ£ëΘóäΦ«óτÜäΘóäΦ«óΣ╕ÄΦ«óσìòΦ»ªµâà (View Booking and Order Details of an Existing Booking)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:106:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 1: µƒÑτ£ïσ╖▓µ£ëΘóäΦ«óτÜäΘóäΦ«óΣ╕ÄΦ«óσìòΦ»ªµâà (View Booking and Order Details of an Existing Booking)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+[3/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:164:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 2: µƒÑτ£ïΘóäΦ«óΦ«░σ╜òτÜäµö»Σ╗ÿµû╣σ╝Å (View the Payment Method of a Booking)
+  1) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:164:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 2: µƒÑτ£ïΘóäΦ«óΦ«░σ╜òτÜäµö»Σ╗ÿµû╣σ╝Å (View the Payment Method of a Booking) 
+
+    Error: Expected Fail: "Payment method section will be hidden until further notice. Commented in Figma" (EVN-311 table). Requirement: the most recent payment method is shown with the card details masked. On QA the section (booking-detail-payment-method) is not rendered once the booking has loaded.
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      173 |     await expectNoWrites(aborted);
+      174 |     // Requirement: the most recent payment method with the card details masked (Figma: "Credit Card 4111-11**-****-**11 VISA")
+    > 175 |     expect(shown, EVN311_BLOCKED.paymentMethod).toBe(true);
+          |                                                 ^
+      176 |     expect(text, 'the card number must be masked').toMatch(/[\d*]{4}[-\s]?[\d*]{2}\*{2}[-\s]?\*{4}[-\s]?\*{2}\d{2}/);
+      177 |     expect(text, 'no full 16-digit card number may be shown').not.toMatch(/\b\d{16}\b|\b\d{4}[-\s]\d{4}[-\s]\d{4}[-\s]\d{4}\b/);
+      178 |   });
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:175:49
+
+    attachment #1: test-booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)",
+      "booking": {
+        "bookingId": "01a207ca-9501-72a2-a197-2e7ac808d7b5",
+        "bookNumber": "V1795427046657",
+        "bookStatus": "booked",
+        "session": {
+          "bookingSessionId": "01a207ca-9501-72a2-a197-2e7b8873cdd4",
+          "bookingId":...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: payment-method-section (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "shown": false,
+      "text": "(not rendered)"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: aborted-write-requests (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    []
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #4: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a1838-ayment-Method-of-a-Booking--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #5: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a1838-ayment-Method-of-a-Booking--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--a1838-ayment-Method-of-a-Booking--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--a1838-ayment-Method-of-a-Booking--chromium-ngcom\error-context.md
+
+
+[4/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:180:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 3: Θ¬îΦ»üΦ«óσìòµæÿΦªüµÇ╗Θó¥Σ╕Äσ«₧ΘÖàµëúµ¼╛ΘçæΘó¥Σ╕ÇΦç┤ (Order Summary Total Matches the Amount Charged)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:180:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 3: Θ¬îΦ»üΦ«óσìòµæÿΦªüµÇ╗Θó¥Σ╕Äσ«₧ΘÖàµëúµ¼╛ΘçæΘó¥Σ╕ÇΦç┤ (Order Summary Total Matches the Amount Charged)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+[5/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:220:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 4: ΘÇÜΦ┐çσÅ»τö¿µ╕áΘüôσêåΣ║½ΘóäΦ«ó (Share a Booking Through the Available Channels)
+  2) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:220:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 4: ΘÇÜΦ┐çσÅ»τö¿µ╕áΘüôσêåΣ║½ΘóäΦ«ó (Share a Booking Through the Available Channels) 
+
+    Error: NOT READY: the Booking Details page on QA has no share entry (no σà▒µ£ë / πé╖πéºπéó / Share control, 2026-10-28). The share channels and the shared-link format are needed before this can be automated.
+
+      228 |     if (count === 0) {
+      229 |       test.info().annotations.push({ type: 'Final result: Not Ready', description: EVN311_BLOCKED.share });
+    > 230 |       throw new Error(EVN311_BLOCKED.share);
+          |             ^
+      231 |     }
+      232 |     // a share control now exists: the channels and link format must be confirmed before writing assertions
+      233 |     throw new Error(`A share control is now on the page (${count}). Confirm the channels and the shared-link format, then implement TC4.`);
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:230:13
+
+    attachment #1: test-booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)",
+      "booking": {
+        "bookingId": "01a207ca-9501-72a2-a197-2e7ac808d7b5",
+        "bookNumber": "V1795427046657",
+        "bookStatus": "booked",
+        "session": {
+          "bookingSessionId": "01a207ca-9501-72a2-a197-2e7b8873cdd4",
+          "bookingId":...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: page-buttons (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    [
+      "πâ½πâ╝πâáΣ║êτ┤ä",
+      "πé½πâ¼πâ│πâÇπâ╝πü½Φ┐╜σèá",
+      "Θâ¿σ▒ïπü«Φ⌐│τ┤░",
+      "µû╜Φ¿¡πü«Φ⌐│τ┤░",
+      "Φ½ïµ▒éµ¢╕",
+      "Σ║êτ┤äπéÆπé¡πâúπâ│πé╗πâ½"
+    ]
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: aborted-write-requests (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    []
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #4: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--61a31-ugh-the-Available-Channels--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #5: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--61a31-ugh-the-Available-Channels--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--61a31-ugh-the-Available-Channels--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--61a31-ugh-the-Available-Channels--chromium-ngcom\error-context.md
+
+
+[6/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:236:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 5: ΘÖÉσê╢σ»╣σ╖▓σêåΣ║½ΘóäΦ«óΘô╛µÄÑτÜäΦ«┐Θù«µ¥âΘÖÉ (Restrict Access to a Shared Booking Link)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:236:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 5: ΘÖÉσê╢σ»╣σ╖▓σêåΣ║½ΘóäΦ«óΘô╛µÄÑτÜäΦ«┐Θù«µ¥âΘÖÉ (Restrict Access to a Shared Booking Link)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+  3) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:236:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 5: ΘÖÉσê╢σ»╣σ╖▓σêåΣ║½ΘóäΦ«óΘô╛µÄÑτÜäΦ«┐Θù«µ¥âΘÖÉ (Restrict Access to a Shared Booking Link) 
+
+    Error: NOT READY: depends on TC4 (no share feature, so no shared booking link exists). Only the direct detail URL could be checked, which is not the "shared link" of the scenario.
+
+      238 |     // Depends on TC4: without a share feature there is no shared link to open. Not faked with the plain detail URL.
+      239 |     test.info().annotations.push({ type: 'Final result: Not Ready', description: EVN311_BLOCKED.sharedLink });
+    > 240 |     throw new Error(EVN311_BLOCKED.sharedLink);
+          |           ^
+      241 |   });
+      242 |
+      243 |   test('Test Case 6: ΘÖÉσê╢Φ«┐Θù«σ▒₧Σ║Äσà╢Σ╗û ABO τÜäΘóäΦ«ó (Restrict Access to a Booking of Another ABO)', async ({ page, browser }) => {
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:240:11
+
+    attachment #1: EVN-311 own booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--14e0a-s-to-a-Shared-Booking-Link--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--14e0a-s-to-a-Shared-Booking-Link--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--14e0a-s-to-a-Shared-Booking-Link--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--14e0a-s-to-a-Shared-Booking-Link--chromium-ngcom\error-context.md
+
+
+[7/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:243:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 6: ΘÖÉσê╢Φ«┐Θù«σ▒₧Σ║Äσà╢Σ╗û ABO τÜäΘóäΦ«ó (Restrict Access to a Booking of Another ABO)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:243:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 6: ΘÖÉσê╢Φ«┐Θù«σ▒₧Σ║Äσà╢Σ╗û ABO τÜäΘóäΦ«ó (Restrict Access to a Booking of Another ABO)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+[8/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:277:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 7: Σ╗ÄµíîΘ¥óτ½»µ╡ÅΦºêσÖ¿µ╖╗σèáΘóäΦ«óσê░µùÑσÄå (Add a Booking to the Calendar From a Desktop Browser)
+[9/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:302:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 8: Σ╗Äτº╗σè¿τ½»Φ«╛σñçµ╖╗σèáΘóäΦ«óσê░µùÑσÄå (Add a Booking to the Calendar From a Mobile Device)
+  4) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:302:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 8: Σ╗Äτº╗σè¿τ½»Φ«╛σñçµ╖╗σèáΘóäΦ«óσê░µùÑσÄå (Add a Booking to the Calendar From a Mobile Device) 
+
+    Error: BLOCKED: receiving the event in a phone's native calendar app cannot be verified by Playwright (browser only). Needs a manual test on a real device, or a confirmed acceptance criterion that can be checked in a browser.
+
+      303 |     original('tc8');
+      304 |     test.info().annotations.push({ type: 'Final result: Blocked', description: EVN311_BLOCKED.mobileCalendar });
+    > 305 |     throw new Error(EVN311_BLOCKED.mobileCalendar);
+          |           ^
+      306 |   });
+      307 |
+      308 |
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:305:11
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--ee72b-endar-From-a-Mobile-Device--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--ee72b-endar-From-a-Mobile-Device--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--ee72b-endar-From-a-Mobile-Device--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--ee72b-endar-From-a-Mobile-Device--chromium-ngcom\error-context.md
+
+
+[10/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:313:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 9: ΘÇÜΦ┐çσ┐½µì╖Θô╛µÄÑΦ╖│Φ╜¼Φç│µê┐Θù┤σÆîΦ«╛µû╜Φ»ªµâà (Go to the Room and Facility Details via Quick Access Links)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:313:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 9: ΘÇÜΦ┐çσ┐½µì╖Θô╛µÄÑΦ╖│Φ╜¼Φç│µê┐Θù┤σÆîΦ«╛µû╜Φ»ªµâà (Go to the Room and Facility Details via Quick Access Links)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+[11/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:333:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 10: Σ╗Äσ┐½µì╖Θô╛µÄÑµëôσ╝ÇσÅæτÑ¿ (Open the Invoice From the Quick Access Links)
+  5) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:333:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 10: Σ╗Äσ┐½µì╖Θô╛µÄÑµëôσ╝ÇσÅæτÑ¿ (Open the Invoice From the Quick Access Links) 
+
+    Error: invoice document request: {"code":"combookingas-efs-failed","detail":"Upstream request failed.","timestamp":"2026-12-03T09:06:18.828Z","title":"Bad Request","type":"about:blank"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 200
+    Received: 400
+
+      356 |     const body = res.ok() ? '' : (await res.text().catch(() => '')).slice(0, 500);
+      357 |     await attach('invoice-response', { status: res.status(), url: res.url(), contentType: res.headers()['content-type'], body });
+    > 358 |     expect(res.status(), `invoice document request: ${body}`).toBe(200);
+          |                                                               ^
+      359 |     expect(res.headers()['content-type']).toContain('application/pdf');
+      360 |
+      361 |     const file = await download;
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:358:63
+
+    Error: page.waitForEvent: Test ended.
+    =========================== logs ===========================
+    waiting for event "download"
+    ============================================================
+
+      351 |       { timeout: 30000 }
+      352 |     );
+    > 353 |     const download = page.waitForEvent('download', { timeout: 30000 });
+          |                           ^
+      354 |     await detail.menuItem('invoice').click();
+      355 |     const res = await invoiceResponse;
+      356 |     const body = res.ok() ? '' : (await res.text().catch(() => '')).slice(0, 500);
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:353:27
+
+    attachment #1: test-booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)",
+      "booking": {
+        "bookingId": "01a207ca-9501-72a2-a197-2e7ac808d7b5",
+        "bookNumber": "V1795427046657",
+        "bookStatus": "booked",
+        "session": {
+          "bookingSessionId": "01a207ca-9501-72a2-a197-2e7b8873cdd4",
+          "bookingId":...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: test-booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "bookNumber": "V1795427046657",
+      "order": {
+        "orderId": "01a207ca-92f0-7d1a-9230-db4f2f67f356",
+        "ngcCheckoutId": "d40f3ffd-311c-5a5d-9901-f70c166ee029",
+        "bookingId": "01a207ca-9501-72a2-a197-2e7ac808d7b5",
+        "ngcOrderId": "990032658",
+        "ngcOrderStatus": "created",
+        "payStatus...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: invoice-response (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "status": 400,
+      "url": "https://ngcom.qa.amway.co.jp/api/combookingas/v1/orders/01a207ca-92f0-7d1a-9230-db4f2f67f356/documents/ODY0MTkwNjkwMDA?type=invoice",
+      "contentType": "application/json; charset=utf-8",
+      "body": "{\"code\":\"combookingas-efs-failed\",\"detail\":\"Upstream request failed...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #4: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--dd870-rom-the-Quick-Access-Links--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--dd870-rom-the-Quick-Access-Links--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--dd870-rom-the-Quick-Access-Links--chromium-ngcom\error-context.md
+
+    attachment #7: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--dd870-rom-the-Quick-Access-Links--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+
+[12/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:369:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 11: Σ╗ÄΓÇ£µƒÑτ£ïσ£░σ¢╛ΓÇ¥Θô╛µÄÑµëôσ╝ÇΦ«╛µû╜Σ╜ìτ╜« (Open the Facility Location From the "View Map" Link)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:369:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 11: Σ╗ÄΓÇ£µƒÑτ£ïσ£░σ¢╛ΓÇ¥Θô╛µÄÑµëôσ╝ÇΦ«╛µû╜Σ╜ìτ╜« (Open the Facility Location From the "View Map" Link)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+  6) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:369:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 11: Σ╗ÄΓÇ£µƒÑτ£ïσ£░σ¢╛ΓÇ¥Θô╛µÄÑµëôσ╝ÇΦ«╛µû╜Σ╜ìτ╜« (Open the Facility Location From the "View Map" Link) 
+
+    Error: NOT READY / PENDING CONFIRMATION: πÇîσ£░σ¢│πéÆΦªïπéïπÇì opens the room search results of the facility (/booking/rooms?facilityId=..., heading µñ£τ┤óτ╡Éµ₧£), not a map (2026-10-28). The expected map behaviour must be confirmed.
+
+    expect(received).toMatch(expected)
+
+    Expected pattern: /google\.[^/]+\/maps|maps\.google|\/map(s)?([/?#]|$)/i
+    Received string:  "https://ngcom.qa.amway.co.jp/business/events/booking/my-bookings/01a207ca-9501-72a2-a197-2e7ac808d7b5"
+
+      378 |     test.info().annotations.push({ type: 'Final result: Not Ready', description: EVN311_BLOCKED.viewMap });
+      379 |     // Expected: a map of the facility location (Google Maps or a map view), not the room search results
+    > 380 |     expect(page.url(), EVN311_BLOCKED.viewMap).toMatch(/google\.[^/]+\/maps|maps\.google|\/map(s)?([/?#]|$)/i);
+          |                                                ^
+      381 |   });
+      382 |
+      383 |   test('Test Case 12: σñäτÉåτ¢«µáçΦ«░σ╜òΣ╕ìσÅ»τö¿µù╢τÜäσ┐½µì╖Θô╛µÄÑ (Handle Quick Access Links When the Target Record Is Unavailable)', async () => {
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:380:48
+
+    attachment #1: EVN-311 own booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: test-booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)",
+      "booking": {
+        "bookingId": "01a207ca-9501-72a2-a197-2e7ac808d7b5",
+        "bookNumber": "V1795427046657",
+        "bookStatus": "booked",
+        "session": {
+          "bookingSessionId": "01a207ca-9501-72a2-a197-2e7b8873cdd4",
+          "bookingId":...
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: view-map-target (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "url": "https://ngcom.qa.amway.co.jp/business/events/booking/my-bookings/01a207ca-9501-72a2-a197-2e7ac808d7b5",
+      "heading": "Σ║êτ┤äπâ╗µ│¿µûçΦ⌐│τ┤░"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #4: aborted-write-requests (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    []
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #5: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #6: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\test-failed-2.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #7: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #8: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\video-1.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--a11df-ion-From-the-View-Map-Link--chromium-ngcom\error-context.md
+
+
+[13/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:383:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 12: σñäτÉåτ¢«µáçΦ«░σ╜òΣ╕ìσÅ»τö¿µù╢τÜäσ┐½µì╖Θô╛µÄÑ (Handle Quick Access Links When the Target Record Is Unavailable)
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:383:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 12: σñäτÉåτ¢«µáçΦ«░σ╜òΣ╕ìσÅ»τö¿µù╢τÜäσ┐½µì╖Θô╛µÄÑ (Handle Quick Access Links When the Target Record Is Unavailable)
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+  7) [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:383:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 12: σñäτÉåτ¢«µáçΦ«░σ╜òΣ╕ìσÅ»τö¿µù╢τÜäσ┐½µì╖Θô╛µÄÑ (Handle Quick Access Links When the Target Record Is Unavailable) 
+
+    Error: BLOCKED (NEEDS SAFE TEST DATA): needs an own booking whose room or facility has been deleted / deactivated. None exists for ABO 103361 on QA (all rooms / facilities of the bookings return HTTP 200). Set EVN311_UNAVAILABLE_TARGET_BOOKING_ID and confirm the expected message.
+
+      384 |     original('tc12');
+      385 |     // Needs a booking whose room / facility was deleted or deactivated; none is known on QA -> fails with the reason
+    > 386 |     if (!EVN311_DATA.unavailableTargetBookingId) throw new Error(EVN311_BLOCKED.unavailableTarget);
+          |                                                        ^
+      387 |     // A booking was provided: the expected message is still not defined, so the behaviour is recorded, not judged.
+      388 |     await detail.goto(NGCOM_ORIGIN, EVN311_DATA.unavailableTargetBookingId);
+      389 |     test.info().annotations.push({ type: 'Final result: Pending Confirmation', description: EVN311_BLOCKED.unavailableTarget });
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-EVN-311.spec.ts:386:56
+
+    attachment #1: EVN-311 own booking (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "source": "existing booking V1795427046657 (with add-on)"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--66244-rget-Record-Is-Unavailable--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-EVN-311-EVN-311-ABO--66244-rget-Record-Is-Unavailable--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--66244-rget-Record-Is-Unavailable--chromium-ngcom\error-context.md
+
+    Error Context: test-results\NGCOM-EVN-311-EVN-311-ABO--66244-rget-Record-Is-Unavailable--chromium-ngcom\error-context.md
+
+
+[14/14] [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:398:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 13: τé╣σç╗ΓÇ£σÅûµ╢êΘóäτ║ªΓÇ¥σ╣╢τé╣σç╗ΓÇ£σÅûµ╢êΘóäΦ«óΓÇ¥ (Click "Cancel Reservation" and Click "Cancel Booking")
+[chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:398:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 13: τé╣σç╗ΓÇ£σÅûµ╢êΘóäτ║ªΓÇ¥σ╣╢τé╣σç╗ΓÇ£σÅûµ╢êΘóäΦ«óΓÇ¥ (Click "Cancel Reservation" and Click "Cancel Booking")
+[EVN-311] own booking: {"source":"existing booking V1795427046657 (with add-on)"}
+
+  7 failed
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:164:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 2: µƒÑτ£ïΘóäΦ«óΦ«░σ╜òτÜäµö»Σ╗ÿµû╣σ╝Å (View the Payment Method of a Booking) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:220:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 4: ΘÇÜΦ┐çσÅ»τö¿µ╕áΘüôσêåΣ║½ΘóäΦ«ó (Share a Booking Through the Available Channels) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:236:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 5: ΘÖÉσê╢σ»╣σ╖▓σêåΣ║½ΘóäΦ«óΘô╛µÄÑτÜäΦ«┐Θù«µ¥âΘÖÉ (Restrict Access to a Shared Booking Link) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:302:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 8: Σ╗Äτº╗σè¿τ½»Φ«╛σñçµ╖╗σèáΘóäΦ«óσê░µùÑσÄå (Add a Booking to the Calendar From a Mobile Device) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:333:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 10: Σ╗Äσ┐½µì╖Θô╛µÄÑµëôσ╝ÇσÅæτÑ¿ (Open the Invoice From the Quick Access Links) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:369:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 11: Σ╗ÄΓÇ£µƒÑτ£ïσ£░σ¢╛ΓÇ¥Θô╛µÄÑµëôσ╝ÇΦ«╛µû╜Σ╜ìτ╜« (Open the Facility Location From the "View Map" Link) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-EVN-311.spec.ts:383:7 ΓÇ║ EVN-311 [ABO] Booking Details Page ΓÇ║ Test Case 12: σñäτÉåτ¢«µáçΦ«░σ╜òΣ╕ìσÅ»τö¿µù╢τÜäσ┐½µì╖Θô╛µÄÑ (Handle Quick Access Links When the Target Record Is Unavailable) 
+  7 passed (3.6m)
+
+[36m  Serving HTML report at http://localhost:50089. Press Ctrl+C to quit.[39m

@@ -1,0 +1,10 @@
+﻿Admin-Room-Management-1-1--1def7-Permanent-Equipment-To-Room-chromium-admin
+Admin-Room-Management-1-1--2efd8-quipment-With-Price-To-Room-chromium-admin
+Admin-Room-Management-1-1--3fac6--Remove-Equipment-From-Room-chromium-admin
+Admin-Room-Management-1-1--48712--Is-Part-Of-A-Combined-Room-chromium-admin
+Admin-Room-Management-1-1--55948-Not-Part-Of-A-Combined-Room-chromium-admin
+Admin-Room-Management-1-1--6d1a3-2-Activate-An-Inactive-Room-chromium-admin
+Admin-Room-Management-1-1--c48f4-Active-Combined-Room-Exists-chromium-admin
+Admin-Room-Management-1-1--c9499-ize-Format-And-Count-Limits-chromium-admin
+Admin-Room-Management-1-1--d64dd-Existing-Room-Configuration-chromium-admin
+Admin-Room-Management-1-1--f19a9--View-Existing-Room-Details-chromium-admin

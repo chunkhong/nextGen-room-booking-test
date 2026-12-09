@@ -1,0 +1,155 @@
+﻿
+Running 15 tests using 1 worker
+
+  Γ£ô   1 [ngcom-setup] ΓÇ║ tests\ngcom.setup.ts:16:6 ΓÇ║ NGCOM τÖ╗σ╜òσ╣╢Σ┐¥σ¡ÿτÖ╗σ╜òτè╢µÇü (7.2s)
+  Γ£ÿ   2 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:139:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 1: Book Room opens the calendar on the 7th day from today (or the previously selected date) (19.8s)
+  Γ£ô   3 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:157:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 2: past dates and dates when the room is unavailable are disabled (8.7s)
+  Γ£ô   4 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:186:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 3: dates inside the booking window can be selected, dates beyond it cannot (9.9s)
+  Γ£ô   5 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:209:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 4: one available slot shows the correct total (8.3s)
+  Γ£ô   6 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:223:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 5: consecutive slots update the total in real time (7.0s)
+  Γ£ô   7 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:245:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 6: non-consecutive slots cannot be selected together (8.2s)
+  Γ£ÿ   8 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:268:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 7: Step 2 Booking Purpose (max 100), Room Layout and Notes (max 250) (20.2s)
+  Γ£ÿ   9 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:297:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 8: Attendees +/- buttons, default = room capacity, upper / lower bounds (17.4s)
+  Γ£ô  10 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:324:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 9: set Advance and Day-Of ticket prices (17.5s)
+  -  11 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:357:8 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 10: ticket price over 1,000 yen shows the Meeting Plan warning with links, Checkout stays enabled
+  Γ£ô  12 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:407:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 11: optional add-ons update the counter and the summary total (7.1s)
+  Γ£ô  13 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:438:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 12: Checkout is disabled until the mandatory fields are filled (8.3s)
+  Γ£ô  14 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:463:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 13: slot taken by someone else at Checkout shows "no longer available" (mocked 409) (7.0s)
+  Γ£ô  15 [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:500:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 14: closing the modal on Step 1 or Step 2 creates no booking and keeps no form data (12.4s)
+
+
+  1) [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:139:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 1: Book Room opens the calendar on the 7th day from today (or the previously selected date) 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('booking-flow-modal-calendar').getByRole('button', { pressed: true })
+    Expected: "27 10µ£ê 2026"
+    Received: "20 10µ£ê 2026"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('booking-flow-modal-calendar').getByRole('button', { pressed: true }) with timeout 10000ms
+      - waiting for getByTestId('booking-flow-modal-calendar').getByRole('button', { pressed: true })
+        4 ├ù locator resolved to <button tabindex="0" type="button" aria-pressed="true" aria-disabled="false" aria-label="20 10µ£ê 2026" class="base-date-cell_NtKl- selectable-cell_PyRjQ  selected-cell_5QkI3 ">ΓÇª</button>
+          - unexpected value "20 10µ£ê 2026"
+        - found locator('#__tealiumGDPRecModal #cp-modal'), intercepting action to run the handler
+        - locator handler has finished, waiting for locator('#__tealiumGDPRecModal #cp-modal') to be hidden
+        - interception handler has finished, continuing
+        19 ├ù locator resolved to <button tabindex="0" type="button" aria-pressed="true" aria-disabled="false" aria-label="20 10µ£ê 2026" class="base-date-cell_NtKl- selectable-cell_PyRjQ  selected-cell_5QkI3 ">ΓÇª</button>
+           - unexpected value "20 10µ£ê 2026"
+
+
+      143 |
+      144 |     // Bug: QA actual default is today (e.g. 14 10µ£ê 2026), not the 7th day from today
+    > 145 |     await expect(booking.selectedDay).toHaveAttribute('aria-label', pickerDayLabel(expected));
+          |                                       ^
+      146 |     await expect(booking.footerDate).toHaveText(footerDateLabel(expected));
+      147 |
+      148 |     // "or the previously selected date": choose another date, close, reopen -> the same date is kept
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-booking-flow.spec.ts:145:39
+
+    attachment #1: Default date (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "today": "2026-10-20",
+      "expected": "2026-10-27"
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-3c1aa-e-previously-selected-date--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-3c1aa-e-previously-selected-date--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-booking-flow-EVN-396-3c1aa-e-previously-selected-date--chromium-ngcom\error-context.md
+
+  2) [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:268:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 7: Step 2 Booking Purpose (max 100), Room Layout and Notes (max 250) 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByTestId('booking-flow-modal-panel-addBookingDetails-purpose')
+    Expected: "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP"
+    Received: "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveValue" getByTestId('booking-flow-modal-panel-addBookingDetails-purpose') with timeout 10000ms
+      - waiting for getByTestId('booking-flow-modal-panel-addBookingDetails-purpose')
+        23 ├ù locator resolved to <input placeholder="" data-pod-name="fwk" class="float-input-field_vLJ5W " name="booking-flow-modal-panel-addBookingDetails-purpose" data-testid="booking-flow-modal-panel-addBookingDetails-purpose" id="float-input-field-booking-flow-modal-panel-addBookingDetails-purpose" value="PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP"/>
+           - unexpected value "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP"
+
+
+      281 |     await booking.purposeInput.fill('');
+      282 |     await booking.purposeInput.pressSequentially('P'.repeat(maxPurpose + 5));
+    > 283 |     await expect(booking.purposeInput).toHaveValue('P'.repeat(maxPurpose));
+          |                                        ^
+      284 |     await booking.notesInput.fill('');
+      285 |     await booking.notesInput.pressSequentially('N'.repeat(maxNotes + 5));
+      286 |     await expect(booking.notesInput).toHaveValue('N'.repeat(maxNotes));
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-booking-flow.spec.ts:283:40
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-481ae-m-Layout-and-Notes-max-250--chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-481ae-m-Layout-and-Notes-max-250--chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-booking-flow-EVN-396-481ae-m-Layout-and-Notes-max-250--chromium-ngcom\error-context.md
+
+  3) [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:297:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 8: Attendees +/- buttons, default = room capacity, upper / lower bounds 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByTestId('booking-flow-modal-panel-addBookingDetails-counters-attendees-value')
+    Expected: "20"
+    Received: "0"
+    Timeout:  10000ms
+
+    Call log:
+      - Expect "toHaveValue" getByTestId('booking-flow-modal-panel-addBookingDetails-counters-attendees-value') with timeout 10000ms
+      - waiting for getByTestId('booking-flow-modal-panel-addBookingDetails-counters-attendees-value')
+        2 ├ù locator resolved to <input min="0" value="0" max="9999" type="text" name="quantity" data-pod-name="fwk" inputmode="numeric" id="_r_1_-attendees" autocomplete="false" data-testid="booking-flow-modal-panel-addBookingDetails-counters-attendees-value"/>
+          - unexpected value "0"
+        - found locator('#__tealiumGDPRecModal #cp-modal'), intercepting action to run the handler
+        - locator handler has finished, waiting for locator('#__tealiumGDPRecModal #cp-modal') to be hidden
+        - interception handler has finished, continuing
+        21 ├ù locator resolved to <input min="0" value="0" max="9999" type="text" name="quantity" data-pod-name="fwk" inputmode="numeric" id="_r_1_-attendees" autocomplete="false" data-testid="booking-flow-modal-panel-addBookingDetails-counters-attendees-value"/>
+           - unexpected value "0"
+
+
+      302 |
+      303 |     // Bug: QA actual default is 0 instead of max capacity
+    > 304 |     await expect(booking.counterValue('attendees')).toHaveValue(String(capacity));
+          |                                                     ^
+      305 |
+      306 |     // lower bound: "-" never goes below the minimum
+      307 |     const low = await booking.step('attendees', 'minus', capacity + 2);
+        at C:\Users\User\test\playwright-tests\tests\NGCOM-booking-flow.spec.ts:304:53
+
+    attachment #1: Room capacity (text/plain) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    {
+      "room": "Jaya Meeting Room (Pinnacle)",
+      "maximumCapacity": 20
+    }
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-d8538-capacity-upper-lower-bounds-chromium-ngcom\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #3: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\NGCOM-booking-flow-EVN-396-d8538-capacity-upper-lower-bounds-chromium-ngcom\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\NGCOM-booking-flow-EVN-396-d8538-capacity-upper-lower-bounds-chromium-ngcom\error-context.md
+
+  3 failed
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:139:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 1: Book Room opens the calendar on the 7th day from today (or the previously selected date) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:268:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 7: Step 2 Booking Purpose (max 100), Room Layout and Notes (max 250) 
+    [chromium-ngcom] ΓÇ║ tests\NGCOM-booking-flow.spec.ts:297:7 ΓÇ║ EVN-396 [ABO] Booking Flow & Checkout ΓÇ║ Test Case 8: Attendees +/- buttons, default = room capacity, upper / lower bounds 
+  1 skipped
+  11 passed (2.7m)

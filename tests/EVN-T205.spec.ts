@@ -31,7 +31,7 @@ import { loginAndNavigate } from '../utils/login';
 
 const FACILITY_BOOKING_URL =
   process.env.FACILITY_BOOKING_URL ||
-  'https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking?tab=facilities';
+  'https://admin-qa.jp-preprod.ngcom.amway.net/en-us/affiliate/booking?tab=facilities';
 
 // 测试数据集中管理,便于维护与复用
 const facilityData = {

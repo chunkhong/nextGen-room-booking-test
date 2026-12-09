@@ -1,0 +1,50 @@
+﻿tsc exit: 0
+
+Running 1 test using 1 worker
+
+  Γ£ÿ  1 [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:324:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 12. Remove Equipment From Combined Room (1.6m)
+
+
+  1) [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:324:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 12. Remove Equipment From Combined Room 
+
+    Error: expect(page).toHaveURL(expected) failed
+
+    Expected pattern: /\/rooms\/combine\/edit\/01a11481-447e-7c2f-89cf-af34854e137e/
+    Received string:  "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking/rooms/edit/01a11481-447e-7c2f-89cf-af34854e137e"
+    Timeout: 60000ms
+
+    Call log:
+      - Expect "toHaveURL" with timeout 60000ms
+        3 ├ù locator resolved to <html lang="en">ΓÇª</html>
+          - unexpected value "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking/rooms/01a11481-447e-7c2f-89cf-af34854e137e"
+        117 ├ù locator resolved to <html lang="en">ΓÇª</html>
+            - unexpected value "https://admin-qa.jp-preprod.amway.net/en-us/affiliate/booking/rooms/edit/01a11481-447e-7c2f-89cf-af34854e137e"
+
+
+      462 |   await gotoRoomDetail(page, id);
+      463 |   await page.getByRole('main').getByRole('button', { name: 'Edit' }).click();
+    > 464 |   await expect(page).toHaveURL(new RegExp(`/rooms/combine/edit/${id}`), { timeout: PAGE_READY_TIMEOUT });
+          |                      ^
+      465 |   await expect(page.getByRole('main').getByRole('button', { name: 'Save' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+      466 |   // τ¡ëτ╝ûΦ╛æΘí╡µèèτÄ░µ£ëµò░µì«σèáΦ╜╜σç║µ¥Ñ(τ╗äσÉêµê┐Θù┤τÜä Summary σî║σ¥ù)
+      467 |   await expect(combinedSummarySection(page)).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+        at gotoCombinedRoomEdit (C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:464:22)
+        at C:\Users\User\test\playwright-tests\tests\Admin-Combine-Room-Management.spec.ts:328:5
+
+    attachment #1: screenshot (image/png) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-5bcde-quipment-From-Combined-Room-chromium-admin\test-failed-1.png
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    attachment #2: video (video/webm) ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+    test-results\Admin-Combine-Room-Managem-5bcde-quipment-From-Combined-Room-chromium-admin\video.webm
+    ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+
+    Error Context: test-results\Admin-Combine-Room-Managem-5bcde-quipment-From-Combined-Room-chromium-admin\error-context.md
+
+  1 failed
+    [chromium-admin] ΓÇ║ tests\Admin-Combine-Room-Management.spec.ts:324:7 ΓÇ║ Admin Combine Room Management (EVN-281 / EVN-279) ΓÇ║ 12. Remove Equipment From Combined Room 
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m
