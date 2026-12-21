@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
-import { listRooms, roomNames, escapeRegExp } from './helpers/room.helpers';
+import { listRooms, roomNames, escapeRegExp, RoomData, ADMIN_ORIGIN, CreatedData, createRoomViaUi } from './helpers/room.helpers';
+import { AdminFacilityApi } from './helpers/facilityApi';
 import {
   BookingSession,
   SessionPage,
@@ -41,7 +42,7 @@ import {
 } from './helpers/bookingList';
 import { EVN426_DATA, EVN426_TEXT, EVN426_BLOCKED } from './data/evn426.data';
 import { API_BASE, API_HEADERS, NGCOM_BOOKING_URL, withAboPortal } from './helpers/room.helpers';
-import { reportCleanupNeeded } from './helpers/cleanup';
+import { reportCleanupNeeded, cleanupResources } from './helpers/cleanup';
 import { createPaidBooking, cancelOwnBooking } from './helpers/aboBooking';
 import { AboBasePage } from './pages/AboBasePage';
 
@@ -58,11 +59,73 @@ import { AboBasePage } from './pages/AboBasePage';
  * QA data:
  *   - Read-only tests (TC1-TC5, TC9, TC12): every non-GET /api/ request is aborted and the test asserts none happened.
  *   - TC8 / TC10 (always run, no switch): each creates ONE free Internal Use booking (Booking Purpose
- *     "AUTO-EVN426-...") on EVN426_DATA.facilityName / roomName; only POST /bookings and writes on that booking
+ *     "AUTO-EVN426-...") on a room resolved at runtime (resolveBookingRoom: active room of an active facility with a
+ *     weekday Room Rate; EVN426_FACILITY / EVN426_ROOM are preferences only); only POST /bookings and writes on that booking
  *     are let through. afterEach cancels whatever is still active; failures are reported as "CLEANUP NEEDED".
  *   - TC6 / TC7 need the "Another ABO" option (not on QA) -> skipped at runtime as BLOCKED.
  *   - Never automated: Place Order confirmation (TC7), refunds (TC11).
  */
+
+/** A room the booking tests can use (resolved at runtime, nothing hard-coded) */
+interface BookingRoom {
+  facility: string;
+  room: string;
+  roomId: string;
+}
+
+/** Active facilities (Admin API, all pages) */
+async function activeFacilityNames(page: Page): Promise<Map<string, string>> {
+  const byName = new Map<string, string>();
+  let next: string | undefined;
+  for (let i = 0; i < 20; i++) {
+    const res = await page.request.get(`${API_BASE}/facilities?status=active&limit=100${next ? `&next=${encodeURIComponent(next)}` : ''}`, { headers: API_HEADERS });
+    if (!res.ok()) throw new Error(`GET /facilities failed: HTTP ${res.status()}`);
+    const body = await res.json();
+    const rows: { facilityId: string; name: string; status: string }[] = body.data?.facilities ?? [];
+    for (const f of rows) if (f.status === 'active') byName.set(f.name, f.facilityId);
+    next = body.pagination?.next || undefined;
+    if (!next || rows.length === 0) break;
+  }
+  return byName;
+}
+
+/** Number of weekday Room Rate plans of a room (a room without rates has no bookable start time) */
+async function weekdayRatePlans(page: Page, roomId: string): Promise<number> {
+  const res = await page.request.get(`${API_BASE}/resources/${roomId}/rate-plans`, { headers: API_HEADERS });
+  if (!res.ok()) return 0;
+  const plans: { applies?: { type?: string } }[] = (await res.json()).data?.ratePlans ?? [];
+  return plans.filter((p) => p.applies?.type === 'weekdays').length;
+}
+
+/**
+ * Usable single rooms: active, in an active facility, with at least one weekday Room Rate. The preferred
+ * facility / room (env) come first, then the API order. `exclude` keeps rooms apart (TC11 must not use the TC8 room).
+ */
+async function usableRooms(page: Page, exclude: string[] = [], prefer = { facility: '', room: '' }): Promise<BookingRoom[]> {
+  const facilities = await activeFacilityNames(page);
+  const rooms = (await listRooms(page)).filter(
+    (r) => r.status === 'active' && r.type === 'single-room' && !!r.facility?.name && facilities.has(r.facility.name) && !exclude.includes(r.resourceId)
+  );
+  const rank = (r: RoomData) => (r.facility?.name === prefer.facility ? 0 : 2) + (roomNames(r).includes(prefer.room) ? 0 : 1);
+  const out: BookingRoom[] = [];
+  for (const r of [...rooms].sort((a, b) => rank(a) - rank(b))) {
+    if ((await weekdayRatePlans(page, r.resourceId)) === 0) continue;
+    out.push({ facility: r.facility!.name, room: roomNames(r)[0], roomId: r.resourceId });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/** TC1 / TC8 / TC10 / TC12 room (EVN426_FACILITY / EVN426_ROOM are preferences only) */
+async function resolveBookingRoom(page: Page): Promise<BookingRoom> {
+  const [room] = await usableRooms(page, [], { facility: EVN426_DATA.facilityName, room: EVN426_DATA.roomName });
+  if (!room) throw new Error('No active room with a weekday Room Rate in an active facility on QA');
+  if (EVN426_DATA.roomName && room.room !== EVN426_DATA.roomName) {
+    test.info().annotations.push({ type: 'data', description: `EVN426_ROOM "${EVN426_DATA.roomName}" is not usable, used "${room.room}"` });
+  }
+  await attach('booking-room', room);
+  return room;
+}
 
 test.describe('EVN-426 [Admin] Room Booking List View', () => {
   test.describe.configure({ timeout: 5 * 60 * 1000 });
@@ -71,6 +134,9 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   let toCleanUp: BookingSession[] = [];
   /** TC11: paid ABO test bookings (by 予約ID) to cancel on the ABO Portal if the Admin cancel did not happen */
   let paidToCleanUp: string[] = [];
+  /** TC5: temporary rooms / facilities created because QA had fewer than 2 facilities with active rooms */
+  let tempRooms: CreatedData = { roomIds: [], combinedIds: [] };
+  let tempFacilityIds: { id: string; name: string }[] = [];
 
   test.beforeAll(async ({ browser }, testInfo) => {
     // Leftovers of an interrupted run: active Internal Use bookings created by TC8 / TC10 (purpose "AUTO-EVN426-...").
@@ -79,12 +145,15 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
     const context = await browser.newContext(testInfo.project.use);
     const page = await context.newPage();
     try {
+      // the leftover check needs the test room; when none is usable the check is skipped (each test reports why)
+      const target = await resolveBookingRoom(page).catch(() => undefined);
       const candidates = (await listBookingSessions(page)).bookingSessions.filter(
         (s) =>
+          !!target &&
           s.status !== 'cancelled' &&
           s.booking.subject.type === 'internal' &&
-          s.facility.name === EVN426_DATA.facilityName &&
-          s.resource.name === EVN426_DATA.roomName
+          s.facility.name === target.facility &&
+          s.resource.name === target.room
       );
       for (const s of candidates) {
         const res = await page.request.get(`${API_BASE}/bookings/${s.bookingId}`, { headers: API_HEADERS });
@@ -103,6 +172,8 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   test.beforeEach(() => {
     toCleanUp = [];
     paidToCleanUp = [];
+    tempRooms = { roomIds: [], combinedIds: [] };
+    tempFacilityIds = [];
   });
 
   /** Cancel one booking through the Booking Information panel and verify; never throws (reports CLEANUP NEEDED) */
@@ -128,6 +199,19 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   }
 
   test.afterEach(async ({ page, browser }) => {
+    // TC5: temporary rooms first (deleted, verified), then their temporary facilities (QA cannot delete facilities:
+    // retire() tries DELETE, then deactivates). Never fails the test; problems are reported as CLEANUP NEEDED.
+    if (tempRooms.roomIds.length || tempFacilityIds.length) {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await cleanupResources('EVN-426', page.request, API_BASE, API_HEADERS,
+        tempRooms.roomIds.map((id) => ({ path: `/resources/${id}`, label: `temporary Room ${id}` })));
+      const api = new AdminFacilityApi(page.request, ADMIN_ORIGIN);
+      for (const f of tempFacilityIds) {
+        const r = await api.retire(f.id);
+        if (!r.ok) reportCleanupNeeded('EVN-426', `temporary Facility ${f.name} (${f.id}): ${r.detail}`);
+        else console.log(`[EVN-426] temporary Facility ${f.name}: ${r.detail}`);
+      }
+    }
     // TC11: a paid test booking that is still active is cancelled as the ABO (the way MyBookings / Room 15 clean up)
     for (const bookingNumber of paidToCleanUp) {
       const s = await findSession(page, bookingNumber).catch(() => undefined);
@@ -189,11 +273,16 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   }
 
   async function expectRowsOnly(page: Page, expected: BookingSession[], texts: string[]): Promise<void> {
-    await expect(bookingRows(page)).toHaveCount(Math.min(expected.length, 50));
+    const shown = Math.min(expected.length, 50);
+    await expect(bookingRows(page)).toHaveCount(shown);
     for (const row of await bookingRows(page).allInnerTexts()) {
       for (const t of texts) expect(row, `every row should match the filter "${t}"`).toContain(t);
     }
-    await expect(pagination(page)).toHaveText(new RegExp(`of ${expected.length}$`));
+    // Pagination label (confirmed with the team as the intended design): while a next page exists the label shows
+    // "rows so far + 1" ("1-50 of 51", next page "51-100 of 101"), not the real total; only the last page shows the
+    // real total. So page 1 shows "1-50 of 51" when there are more than 50 matches, else "1-n of n".
+    const label = expected.length > shown ? `1-${shown} of ${shown + 1}` : `1-${shown} of ${expected.length}`;
+    await expect(pagination(page), `pagination for ${expected.length} matching bookings`).toHaveText(label);
   }
 
   // -------------------------------------------------------------------------
@@ -205,16 +294,17 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
     const all = await listBookingSessions(page);
     expect(all.total, `more than ${BOOKING_LIST_LIMIT} bookings: raise BOOKING_LIST_LIMIT in tests/helpers/bookingList.ts`).toBeLessThanOrEqual(BOOKING_LIST_LIMIT);
     expect(all.bookingSessions.length, 'the API list should contain every booking').toBe(all.total);
-    const facility = EVN426_DATA.facilityName;
+    const target = await resolveBookingRoom(page);
+    const facility = target.facility;
     let sessions = all.bookingSessions;
     const internalOn = (list: BookingSession[]) => list.filter((s) => s.facility.name === facility && s.booking.subject.type === 'internal');
     if (internalOn(sessions).length === 0) {
-      // QA 2026-11-17: no Internal Use booking on the facility. Create ONE free Internal Use booking as test data
+      // no Internal Use booking on the facility: create ONE free Internal Use booking as test data
       // (only POST /bookings is let through; cancelled again in afterEach), then re-read the expected lists.
       const createGuard = await guardWrites(page, isCreateBooking);
       await gotoBookings(page);
       const { session } = await createInternalBooking(
-        page, facility, EVN426_DATA.roomName, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC1-${Date.now()}`, EVN426_DATA.windowDays
+        page, facility, target.room, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC1-${Date.now()}`, EVN426_DATA.windowDays
       );
       toCleanUp.push(session);
       console.log(`[EVN-426] TC1 created ${session.bookingNumber} as filter test data`);
@@ -242,28 +332,12 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
     await searchWithFilters(page);
     await expectRowsOnly(page, combined, [facility, EVN426_TEXT.internalUse]);
 
-    // Known bug: "+ Filters" -> Booking Time -> its dropdown has no data (QA 2026-11-17: the option is missing entirely)
-    await test.step('Booking Time filter offers time values', async () => {
-      await page.getByRole('main').getByRole('button', { name: 'Filters', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Filters' });
-      await expect(dialog).toBeVisible();
-      const option = dialog.getByTestId(EVN426_TEXT.filterOptionTestId.bookingTime);
-      const offered = (await option.count()) > 0;
-      await attach('booking-time-filter', offered ? 'option offered' : `option missing; dialog: ${(await dialog.innerText()).replace(/\s+/g, ' ')}`);
-      if (!offered) {
-        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-        expect(offered, 'BUG: the Filters dialog has no "Booking Time" option').toBe(true);
-        return;
-      }
-      await option.check({ force: true });
-      await page.getByTestId(EVN426_TEXT.filterApplyTestId).click();
-      await expect(dialog).toBeHidden();
-      const box = page.getByRole('main').getByRole('textbox', { name: EVN426_TEXT.filterControl.bookingTime, exact: true });
-      await expect(box, 'the Booking Time dropdown should appear in the toolbar').toBeVisible();
-      await box.click();
-      const values = page.getByRole('main').getByRole('option').filter({ hasText: /\d{1,2}:\d{2}/ });
-      await expect(values.first(), 'BUG: the Booking Time dropdown has no data').toBeVisible();
-    });
+    // "Booking Time" was removed / hidden on purpose by the frontend (confirmed with the team): not offered any more
+    await page.getByRole('main').getByRole('button', { name: 'Filters', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog, 'the Filters dialog no longer offers "Booking Time"').not.toContainText('Booking Time');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expectNoWrites(guard);
   });
 
@@ -382,12 +456,15 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   // -------------------------------------------------------------------------
 
   test('Test Case 5: Restrict the Room Selection to the Chosen Facility', async ({ page }) => {
+    // Expected rooms come from GET /resources (active single / combined rooms of each facility). Two different
+    // facilities with active rooms are taken from the API; missing ones are created first (writes only during setup).
+    const { facility, other } = await ensureTwoFacilitiesWithRooms(page);
     const guard = await guardWrites(page);
-    // Expected rooms come from GET /resources (active single / combined rooms of each facility)
     const rooms = (await listRooms(page)).filter((r) => r.status === 'active');
-    const namesOf = (facility: string) => rooms.filter((r) => r.facility?.name === facility).flatMap((r) => roomNames(r));
-    const facility = EVN426_DATA.facilityName;
-    const other = EVN426_DATA.otherFacilityName;
+    // the page collapses repeated spaces in names (API "Virence  Audi Pack A 土日祝" is shown as "Virence Audi Pack A 土日祝"),
+    // so names from the API and from the page are compared with whitespace normalised
+    const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+    const namesOf = (name: string) => rooms.filter((r) => r.facility?.name === name).flatMap((r) => roomNames(r)).map(norm);
     const expected = namesOf(facility);
     const otherRooms = namesOf(other).filter((n) => !expected.includes(n));
     await attach('rooms-from-api', { [facility]: expected, [other]: otherRooms });
@@ -398,14 +475,14 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
     const drawer = await openAddBooking(page);
     await expect(roomBox(drawer), 'Room is disabled until a Facility is chosen').toBeDisabled();
 
-    const shown = await roomOptionsFor(drawer, facility);
+    const shown = (await roomOptionsFor(drawer, facility)).map(norm);
     await attach('room-options-shown', shown);
     expect(shown.length).toBeGreaterThan(0);
     for (const name of shown) expect(expected, `"${name}" is not a room of ${facility}`).toContain(name);
     for (const name of otherRooms) expect(shown, `room of ${other} must not be offered`).not.toContain(name);
 
     // switching the facility replaces the list
-    const shownOther = await roomOptionsFor(drawer, other);
+    const shownOther = (await roomOptionsFor(drawer, other)).map(norm);
     for (const name of shownOther) expect(namesOf(other), `"${name}" is not a room of ${other}`).toContain(name);
     for (const name of expected.filter((n) => !namesOf(other).includes(n))) {
       expect(shownOther, `room of ${facility} must not be offered for ${other}`).not.toContain(name);
@@ -415,12 +492,59 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   });
 
 
-  /** Open the drawer for the test facility / room and return the Booking For options (nothing is saved) */
-  async function bookingForOptions(page: Page) {
+  /**
+   * TC5: two different active facilities that each have active rooms ("create only what is missing"):
+   *   - >= 2 such facilities in GET /resources: the first two (only facilities the Add Booking dropdown offers);
+   *   - 1: it is kept, one temporary Facility + one active Room are created as the other one;
+   *   - 0: two temporary Facilities, each with one active Room.
+   * Temporary data is named `${EVN426_DATA.tempPrefix}-{timestamp}-{n}` and registered for afterEach cleanup right
+   * after creation. Rooms are created through the Admin Add Room page (createRoomViaUi, same flow as Room Management).
+   */
+  async function ensureTwoFacilitiesWithRooms(page: Page): Promise<{ facility: string; other: string }> {
+    const active = await activeFacilityNames(page);
+    const withRooms: string[] = [];
+    for (const r of (await listRooms(page)).filter((x) => x.status === 'active')) {
+      const name = r.facility?.name;
+      if (name && active.has(name) && !withRooms.includes(name)) withRooms.push(name);
+    }
+    // only facilities the Add Booking drawer offers can be tested
     await gotoBookings(page);
     const drawer = await openAddBooking(page);
-    await chooseOption(drawer, facilityBox(drawer), EVN426_DATA.facilityName);
-    await chooseOption(drawer, roomBox(drawer), EVN426_DATA.roomName);
+    const offered = await openOptions(drawer, facilityBox(drawer));
+    await drawer.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+    const chosen = withRooms.filter((n) => offered.includes(n)).slice(0, 2);
+    const api = new AdminFacilityApi(page.request, ADMIN_ORIGIN);
+    const t = EVN426_DATA.tempFacility;
+    while (chosen.length < 2) {
+      const name = `${EVN426_DATA.tempPrefix}-${Date.now()}-${chosen.length + 1}`;
+      const res = await api.create({
+        name,
+        description: t.description,
+        contactNo: t.contactNo,
+        address: { ...t.address },
+        operationHours: t.operationHours.map((h) => ({ ...h, days: [...h.days] })),
+        facilityMap: t.facilityMap,
+      });
+      if (!res.ok) throw new Error(`creating temporary Facility ${name} failed: ${res.detail}`);
+      tempFacilityIds.push({ id: res.facilityId, name });
+      await expect
+        .poll(async () => (await activeFacilityNames(page)).has(name), { message: `temporary Facility ${name} should be active`, timeout: 60000 })
+        .toBe(true);
+      const room = await createRoomViaUi(page, tempRooms, { facilityName: name, nameLabel: 'EVN426' });
+      expect(room.facilityName, `the temporary room must be created in ${name}`).toBe(name);
+      chosen.push(name);
+    }
+    await attach('tc5-facilities', { withActiveRooms: withRooms, offeredByDrawer: offered, chosen, created: tempFacilityIds });
+    return { facility: chosen[0], other: chosen[1] };
+  }
+
+  /** Open the drawer for the test facility / room and return the Booking For options (nothing is saved) */
+  async function bookingForOptions(page: Page) {
+    const target = await resolveBookingRoom(page);
+    await gotoBookings(page);
+    const drawer = await openAddBooking(page);
+    await chooseOption(drawer, facilityBox(drawer), target.facility);
+    await chooseOption(drawer, roomBox(drawer), target.room);
     const options = await openOptions(drawer, bookingForBox(drawer));
     await attach('booking-for-options', options);
     return { drawer, options };
@@ -456,11 +580,12 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   });
 
   test('Test Case 8: Create an Internal Use Booking', async ({ page }) => {
+    const target = await resolveBookingRoom(page);
     const guard = await guardWrites(page, isCreateBooking);
     await gotoBookings(page);
     const purpose = `${EVN426_DATA.purposePrefix}-TC8-${Date.now()}`;
     const { session, selection } = await createInternalBooking(
-      page, EVN426_DATA.facilityName, EVN426_DATA.roomName, EVN426_DATA.daysAhead, purpose, EVN426_DATA.windowDays
+      page, target.facility, target.room, EVN426_DATA.daysAhead, purpose, EVN426_DATA.windowDays
     );
     toCleanUp.push(session);
     console.log(`[EVN-426] TC8 created ${session.bookingNumber} (${JSON.stringify(selection)})`);
@@ -511,10 +636,11 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
 
   test('Test Case 10: Cancel a Booking from the Booking Information Panel', async ({ page }) => {
     // Only a booking created by this test is cancelled (never an existing user booking)
+    const target = await resolveBookingRoom(page);
     const guard = await guardWrites(page, isCreateBooking);
     await gotoBookings(page);
     const { session } = await createInternalBooking(
-      page, EVN426_DATA.facilityName, EVN426_DATA.roomName, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC10-${Date.now()}`, EVN426_DATA.windowDays
+      page, target.facility, target.room, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC10-${Date.now()}`, EVN426_DATA.windowDays
     );
     toCleanUp.push(session);
     console.log(`[EVN-426] TC10 created ${session.bookingNumber}`);
@@ -547,10 +673,13 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
     // 2) In the Admin Portal cancel exactly that booking with "Cancel Booking" (only writes on it are let through).
     // 3) Check in the Booking Information panel that it is cancelled and the refund amount is shown.
     test.setTimeout(10 * 60 * 1000);
-    const rooms = (await listRooms(page)).filter((r) => r.status === 'active' && r.type === 'single-room');
-    const room = rooms.find((r) => r.facility?.name === EVN426_DATA.facilityName && roomNames(r).includes(EVN426_DATA.paidRoomName));
-    expect(room, `active room "${EVN426_DATA.paidRoomName}" in ${EVN426_DATA.facilityName}`).toBeTruthy();
-    const roomRef = { id: room!.resourceId, name: EVN426_DATA.paidRoomName };
+    // a usable room other than the Internal Use test room (so the paid booking never blocks TC8 / TC10 slots);
+    // EVN426_PAID_ROOM is a preference only
+    const internal = await resolveBookingRoom(page);
+    const [paid] = await usableRooms(page, [internal.roomId], { facility: EVN426_DATA.facilityName, room: EVN426_DATA.paidRoomName });
+    expect(paid, 'a second active room with a weekday Room Rate (other than the Internal Use test room) is needed').toBeTruthy();
+    await attach('paid-room', paid);
+    const roomRef = { id: paid!.roomId, name: paid!.room };
 
     // 1) paid ABO test booking (registered for cleanup before paying)
     let bookingNumber = '';
@@ -643,10 +772,11 @@ test.describe('EVN-426 [Admin] Room Booking List View', () => {
   test('Test Case 12: Prevent Cancellation of an Already Cancelled or Completed Booking', async ({ page }) => {
     // QA 2026-11-17 has no cancelled booking: create one free Internal Use booking, cancel it, then check that the
     // cancelled booking can no longer be cancelled ("Completed" has no status of its own on QA; not assumed).
+    const target = await resolveBookingRoom(page);
     const createGuard = await guardWrites(page, isCreateBooking);
     await gotoBookings(page);
     const { session } = await createInternalBooking(
-      page, EVN426_DATA.facilityName, EVN426_DATA.roomName, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC12-${Date.now()}`, EVN426_DATA.windowDays
+      page, target.facility, target.room, EVN426_DATA.daysAhead, `${EVN426_DATA.purposePrefix}-TC12-${Date.now()}`, EVN426_DATA.windowDays
     );
     toCleanUp.push(session);
     console.log(`[EVN-426] TC12 created ${session.bookingNumber}`);

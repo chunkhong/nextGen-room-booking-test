@@ -10,15 +10,26 @@ export const EVN426_DATA = {
   /** Prefix of the Booking Purpose of every booking created by automation (for recognition / cleanup) */
   purposePrefix: 'AUTO-EVN426',
   /**
-   * Facility / Room for the write tests (TC1 / TC8 / TC10 / TC12) and TC5.
-   * QA 2026-11-17 (read-only probe): "PJ8 Tower" is inactive (no longer in the Add Booking Facility dropdown); the
-   * dropdown only offers "Amway Plaza Tokyo" and "TechPark Tower". Active rooms of Amway Plaza Tokyo: Virence Room A,
-   * Training Room Test 1 / 2, Meeting Room Test 1 (+ one combined room). A test room is used for the Internal Use bookings.
+   * Facility / Room of the write tests (TC1 / TC8 / TC10 / TC12) and TC11: NOT hard-coded any more (2026-12-18: the
+   * former "Meeting Room Test 1" / "Training Room Test 1" no longer exist on QA, so TC8 / TC12 timed out choosing them).
+   * They are resolved at runtime (resolveBookingRooms in tests/EVN-426.spec.ts): an active room of an active facility
+   * with a weekday Room Rate. The env vars below are only preferences; when they do not match a usable room the first
+   * usable room is taken (recorded as a "data" annotation).
    */
-  facilityName: process.env.EVN426_FACILITY || 'Amway Plaza Tokyo',
-  roomName: process.env.EVN426_ROOM || 'Meeting Room Test 1',
-  /** TC5: second facility to compare against (confirmed 2026-11-17: active room "Tech Park Room 1") */
-  otherFacilityName: process.env.EVN426_OTHER_FACILITY || 'TechPark Tower',
+  facilityName: process.env.EVN426_FACILITY || '',
+  roomName: process.env.EVN426_ROOM || '',
+  /**
+   * TC5: two different facilities that both have active rooms, taken from GET /resources at runtime. Missing ones are
+   * created as temporary Facilities + active Rooms (names start with tempPrefix) and removed again in afterEach.
+   */
+  tempPrefix: 'AUTO-EVN426-FAC',
+  tempFacility: {
+    description: 'Temporary Facility created by Playwright EVN-426 Test Case 5',
+    contactNo: '+81 312345678',
+    address: { line1: '1-1 Marunouchi', city: 'Chiyoda-ku', state: 'Tokyo', postalCode: '100-0001', country: 'JPN' },
+    operationHours: [{ days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '09:00', endTime: '22:00' }],
+    facilityMap: '35.681236, 139.767125',
+  },
   /**
    * TC7 / TC8 / TC10: the booking date is the first bookable day in [today + daysAhead, today + daysAhead + windowDays]
    * (30-60 days ahead by default, like EVN-479, so near-term QA slots are not taken)
@@ -29,10 +40,11 @@ export const EVN426_DATA = {
   anotherAboNumber: process.env.EVN426_ABO_NUMBER || '',
   /**
    * TC11 (real payment + refund, approved 2026-11-17): room booked and paid by the ABO test account
-   * (NGCOM_USERNAME) on the ABO Portal, then cancelled from the Admin panel. Not the TC8/TC10 Internal Use room,
-   * so the paid test booking never blocks those slots.
+   * (NGCOM_USERNAME) on the ABO Portal, then cancelled from the Admin panel. A different usable room than the
+   * TC8/TC10 Internal Use room is picked at runtime (env EVN426_PAID_ROOM = preference only), so the paid test
+   * booking never blocks those slots.
    */
-  paidRoomName: process.env.EVN426_PAID_ROOM || 'Training Room Test 1',
+  paidRoomName: process.env.EVN426_PAID_ROOM || '',
   /** First bookable day on or after today + offset (far enough ahead for a full / partial refund) */
   paidOffsetDays: Number(process.env.EVN426_PAID_OFFSET || 35),
   cvv: process.env.NGCOM_TEST_CARD_CVV || '123',
@@ -44,9 +56,8 @@ export const EVN426_TEXT = {
   searchBox: 'Search by ABO #, ABO Name or Booking ID',
   noResults: 'No Results Available',
   /**
-   * Confirmed options of the "+ Filters" dialog (Confluence / earlier QA), in this order.
-   * QA 2026-11-17: "Booking Time" is missing from the dialog. Known bug (reported): when it is offered, its dropdown
-   * has no data. TC1 checks both, so the test fails until the bug is fixed.
+   * Options of the "+ Filters" dialog, in this order (confirmed on QA 2026-12-18).
+   * "Booking Time" was removed / hidden on purpose by the frontend (confirmed with the team), so it is not expected.
    */
   filterOptions: [
     'Booking Creator',
@@ -54,7 +65,6 @@ export const EVN426_TEXT = {
     'Room',
     'Booking For',
     'Booking Date',
-    'Booking Time',
     'Payment Status',
     'Date Created',
     'Booking Status',
@@ -63,8 +73,6 @@ export const EVN426_TEXT = {
   filterOptionTestId: {
     facility: 'booking-filter-option-facilityIds',
     bookingFor: 'booking-filter-option-bookingFor',
-    /** Assumed (same pattern; not on QA 2026-11-17, the option is missing) */
-    bookingTime: process.env.EVN426_FILTER_BOOKING_TIME_TESTID || 'booking-filter-option-bookingTime',
   },
   filterApplyTestId: 'booking-filter-apply',
   /**
@@ -75,8 +83,6 @@ export const EVN426_TEXT = {
   filterControl: {
     facility: process.env.EVN426_FILTER_FACILITY_LABEL || 'Facilities',
     bookingFor: process.env.EVN426_FILTER_BOOKING_FOR_LABEL || 'Booking For',
-    /** From the bug screenshot: dropdown "Booking Time" next to "Booking Date" in the toolbar */
-    bookingTime: process.env.EVN426_FILTER_BOOKING_TIME_LABEL || 'Booking Time',
   },
   /** Confirmed Booking Information side panel */
   infoTitle: 'Booking Information',
@@ -102,10 +108,11 @@ export const EVN426_TEXT = {
   viewToggleTestId: 'booking-view-toggle-list',
   bookingPurpose: 'Booking Purpose *',
   /**
-   * Summary of an Internal Use booking (confirmed 2026-10-27: "0.5 hours x ¥24,000 + add-ons = FREE ¥12,000";
-   * the text is split over several elements, so spacing is matched loosely)
+   * Summary of an Internal Use booking. English (2026-10-27: "0.5 hours x ¥24,000 + add-ons = FREE ¥12,000") or
+   * Japanese (2026-12-21 on the English UI: "0.5時間 x 200 円 + アドオン = FREE 100 円"). The text is split over several
+   * elements, so spacing is matched loosely.
    */
-  internalSummary: /hours\s*x\s*.*\+\s*add-ons\s*=\s*FREE/,
+  internalSummary: /(hours|時間)\s*x\s*.*\+\s*(add-ons|アドオン)\s*=\s*FREE/,
   /** Figma only (not on QA): Booking For option, ABO field and checkout button for another ABO */
   anotherAbo: process.env.EVN426_ANOTHER_ABO_LABEL || 'Another ABO',
   aboNumberField: process.env.EVN426_ABO_NUMBER_LABEL || 'ABO Number *',

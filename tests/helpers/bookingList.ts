@@ -65,11 +65,26 @@ export const BOOKING_LIST_LIMIT = 500;
  * Read the WHOLE booking list through the same API the page uses (cookies from storageState).
  * Paging (confirmed on QA 2026-10-30): the response has `pagination.next` (an opaque cursor string) while more rows
  * exist; it is sent back as the query parameter `next` to get the following page. Other names (cursor / pageToken /
- * after) are ignored by the backend and return page 1 again.
- * Stops when `next` is missing, a page is empty, or `maxRows` rows are collected; throws if the pages do not add up
- * to `total` (incomplete list) or if a page repeats rows (cursor not honoured).
+ * after) are ignored by the backend and return page 1 again. Max page size is 100 (limit=200 returns 400).
+ * Stops when `next` is missing, a page is empty, or `maxRows` rows are collected; throws if a page repeats rows
+ * (cursor not honoured) or if the pages still do not add up to `total` after a few re-reads.
+ * Re-read (2026-12-21): right after a booking is created / cancelled, one read returned total - 1 rows (360 of 361,
+ * TC8 / TC12) while a read seconds later returned every row (363 of 363) - the list and its total are not updated
+ * at the same moment. So an incomplete read is retried (up to 4 times, 2 s apart) instead of failing at once.
  */
 export async function listBookingSessions(page: Page, searchTerm?: string, maxRows = BOOKING_LIST_LIMIT): Promise<SessionPage> {
+  const attempts: string[] = [];
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const read = await readAllBookingSessions(page, searchTerm, maxRows);
+    if (read.bookingSessions.length >= Math.min(read.total, maxRows)) return read;
+    attempts.push(`${read.bookingSessions.length}/${read.total}`);
+    await page.waitForTimeout(2000);
+  }
+  throw new Error(`GET /booking-sessions pages never added up to the total after ${attempts.length} reads (rows/total: ${attempts.join(', ')}): the list is incomplete`);
+}
+
+/** One full read of every page of GET /booking-sessions (see listBookingSessions) */
+async function readAllBookingSessions(page: Page, searchTerm: string | undefined, maxRows: number): Promise<SessionPage> {
   const base = `limit=${BOOKING_PAGE_LIMIT}${searchTerm ? `&searchTerm=${encodeURIComponent(searchTerm)}` : ''}`;
   const all: BookingSession[] = [];
   const seen = new Set<string>();
@@ -93,9 +108,6 @@ export async function listBookingSessions(page: Page, searchTerm?: string, maxRo
     }
     next = body.pagination?.next || undefined;
     if (!next || rows.length === 0 || all.length >= Math.min(total, maxRows)) break;
-  }
-  if (all.length < Math.min(total, maxRows)) {
-    throw new Error(`GET /booking-sessions returned ${all.length} of ${total} bookings over all pages: the list is incomplete`);
   }
   return { bookingSessions: all, total };
 }
@@ -392,9 +404,22 @@ export async function openOptions(_drawer: Locator, textbox: Locator): Promise<s
   return (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 }
 
+/**
+ * Choose an option of a drawer dropdown. The options are read first, so an option that is not offered fails at once
+ * with the list that IS offered (before: a silent 15 s click timeout, e.g. TC8 / TC12 on 2026-12-18 waited for the
+ * room "Meeting Room Test 1" that no longer exists on QA). Options are role=option (listitem in older builds).
+ */
 export async function chooseOption(_drawer: Locator, textbox: Locator, option: string): Promise<void> {
+  if ((await textbox.inputValue().catch(() => '')) === option) return;
   await textbox.click();
-  await optionByText(textbox, option).click();
+  const options = listboxOf(textbox).getByRole('option').or(listboxOf(textbox).getByRole('listitem'));
+  await expect(options.filter({ hasText: /\S/ }).first(), 'the dropdown shows no option').toBeVisible();
+  const target = options.filter({ hasText: new RegExp(`^\\s*${escapeRegExp(option)}\\s*$`) }).first();
+  if ((await target.count()) === 0) {
+    const offered = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    throw new Error(`Option "${option}" is not offered. Offered: ${offered.join(' | ') || '(none)'}`);
+  }
+  await target.click();
   await expect(textbox).toHaveValue(option);
 }
 
@@ -539,12 +564,14 @@ export async function createInternalBooking(
   const drawer = await openAddBooking(page);
   await chooseOption(drawer, facilityBox(drawer), facility);
   await chooseOption(drawer, roomBox(drawer), room);
-  // Room Layout * (required since 2026-11-17) is pre-filled from the room; pick the first layout if it stayed empty
-  const layout = drawer.getByTestId(EVN426_TEXT.drawerRoomLayoutTestId);
-  if ((await layout.count()) > 0 && (await layout.inputValue()) === '') {
+  // Room Layout * (required): pre-filled from the room on older builds; since 2026-12-21 it stays empty (e.g. for
+  // Virence-Room-A-1) and Add Booking stays disabled. The testid is gone on the current build, so the field is found by
+  // the testid OR its textbox name, and the first layout the room offers is chosen when it is empty.
+  const layout = drawer.getByTestId(EVN426_TEXT.drawerRoomLayoutTestId).or(drawer.getByRole('textbox', { name: 'Room Layout', exact: true })).first();
+  if ((await layout.count()) > 0 && (await layout.isEnabled()) && (await layout.inputValue()) === '') {
     await layout.click();
     await listboxOf(layout).getByRole('option').filter({ hasText: /\S/ }).first().click();
-    await expect(layout).not.toHaveValue('');
+    await expect(layout, 'Room Layout should be filled').not.toHaveValue('');
   }
   const when = await pickDateAndTime(drawer, daysAhead, windowDays);
   await chooseOption(drawer, bookingForBox(drawer), EVN426_TEXT.internalUse);
