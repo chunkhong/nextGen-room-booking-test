@@ -30,7 +30,6 @@ import { BookingRoom, resolveBookingRoom, cleanupBookingRoom } from './helpers/e
  *     the manual test, QA 2026-12-23). With a room that is not bookable from today + 7 the default date fails first.
  *   - Test Case 7: Notes accepted more than 250 characters (no limit). Booking Purpose now has maxlength="250".
  *   - Test Case 8: Attendees defaults to 0, not the room capacity, and + goes above the capacity.
- *   - Test Case 10: the 企画書 / 収支報告書 links are placeholders (href="#", no target="_blank").
  * Test Case 10 asserts the Japanese warning text the ja-jp portal shows (set EVN396_LOCALE=en for the English text).
  */
 
@@ -409,8 +408,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     await expect(booking.ticketWarning).toBeHidden();
   });
 
-  // Temporarily skipped TC10 to optimize test run duration.
-  test.skip('Test Case 10: ticket price over 1,000 yen shows the Meeting Plan warning with links, Checkout stays enabled', async () => {
+  test('Test Case 10: ticket price over 1,000 yen shows the Meeting Plan warning with links, Checkout stays enabled', async () => {
     const { booking } = ctx;
     await goToStep2(booking);
     await booking.fillMandatory(EVN396_DATA.purpose, EVN396_DATA.attendees);
@@ -437,10 +435,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     for (const name of [EVN396_TEXT.planningDocument, EVN396_TEXT.financialReport]) {
       const link = booking.ticketWarningLink(name);
       await expect(link, `${name} link`).toBeVisible();
-      // Bug: QA actual links are placeholders (href="#", no target="_blank"), so the templates do not open.
-      // Soft assertions so the non-blocking checks below (Checkout stays enabled) still run.
-      await expect.soft(link, `${name} should link to a template (not "#")`).toHaveAttribute('href', /^(?!#?$)\S+/);
-      await expect.soft(link, `${name} should open in a new tab`).toHaveAttribute('target', '_blank');
+      // Only the display is checked: the links do not need to open a template or a new tab (confirmed by product, 2026-12-30)
     }
 
     // reminder only: Checkout is still enabled

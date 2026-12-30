@@ -90,7 +90,7 @@ export const EVN396_TEXT = {
   /**
    * Test Case 10: ticket price warning.
    * The requirement gives the English text; the ABO Portal runs in ja-jp, so the page shows the Japanese
-   * translation (confirmed on QA at 1,001 yen). The test asserts the text of the locale under test.
+   * translation (confirmed on QA 2026-12-30 at 1,001 yen: "1,000 円", "JPY 1,000" before). The test asserts the text of the locale under test.
    * English (requirement): "Participation fees over 1,000 yen require you submit a Meeting Plan.
    *   Please fill out and submit a meeting Planning Document and Financial Report."
    */
@@ -98,7 +98,7 @@ export const EVN396_TEXT = {
     process.env.EVN396_LOCALE === 'en'
       ? 'Participation fees over 1,000 yen require you submit a Meeting Plan. ' +
         'Please fill out and submit a meeting Planning Document and Financial Report.'
-      : '参加費がJPY 1,000を超える場合は、ミーティングプランの提出が必要です。企画書と収支報告書に記入して提出してください。',
+      : '参加費が1,000 円を超える場合は、ミーティングプランの提出が必要です。企画書と収支報告書に記入して提出してください。',
   /** Link texts: English "Planning Document" / "Financial Report" = Japanese 企画書 / 収支報告書 */
   planningDocument: process.env.EVN396_LOCALE === 'en' ? 'Planning Document' : '企画書',
   financialReport: process.env.EVN396_LOCALE === 'en' ? 'Financial Report' : '収支報告書',
