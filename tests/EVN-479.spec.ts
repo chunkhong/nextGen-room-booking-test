@@ -28,9 +28,28 @@ import {
   createClosure,
   deleteClosureApi,
   openClosureInfo,
+  ClosureTarget,
+  TargetOptions,
+  CreatedClosureData,
+  emptyClosureData,
+  resolveClosureTarget,
+  cleanupClosureData,
 } from './helpers/closures';
-import { listBookingSessions } from './helpers/bookingList';
-import { listRooms, API_BASE, API_HEADERS } from './helpers/room.helpers';
+import {
+  listBookingSessions,
+  BookingSession,
+  createInternalBooking,
+  isCreateBooking,
+  isCancelOf,
+  gotoBookings,
+  searchBookings,
+  openBookingInfo,
+  cancelFromPanel,
+  expectSessionStatus,
+  findSession,
+  guardWrites as guardBookingWrites,
+} from './helpers/bookingList';
+import { listRooms, API_BASE, API_HEADERS, getAllPages } from './helpers/room.helpers';
 import { reportCleanupNeeded } from './helpers/cleanup';
 import { EVN479_DATA, EVN479_TEXT, EVN479_BLOCKED } from './data/evn479.data';
 
@@ -41,9 +60,13 @@ import { EVN479_DATA, EVN479_TEXT, EVN479_BLOCKED } from './data/evn479.data';
  * Selectors / APIs: confirmed in a read-only probe of QA on 2026-10-27, see tests/helpers/closures.ts.
  *
  * QA data:
- *   - TC1 / TC2 / TC7 are read-only. Every non-GET /api/ request is aborted (TC7 only lets the drawer's own
- *     POST /closures/validates through; Save is never clicked) and the test asserts no write was attempted.
- *   - TC3-TC6 / TC8 (always run, no switch) create ONE closure each on EVN479_DATA.facilityName, on a future
+ *   - TC1 / TC2 are read-only. TC7 is read-only on closures: every non-GET /api/ request is aborted (it only lets the
+ *     drawer's own POST /closures/validates through; Save is never clicked) and the test asserts no write was attempted.
+ *     TC7 uses an existing future "booked" session; only when QA has none it creates ONE free Internal Use booking
+ *     (createInternalBooking, purpose "AUTO-EVN479-TC7-BOOKING-...") on a runtime-resolved room, cancelled in afterEach.
+ *   - TC3-TC6 / TC8 (always run, no switch) create ONE closure each on a facility / room resolved at runtime
+ *     (resolveClosureTarget: an existing active facility with enough active, bookable rooms - TC4 needs >= 2 - or a
+ *     temporary "Auto-Closure-..." facility + rooms created for the test and removed in afterEach), on a future
  *     day with no booking and no closure, with a unique reason "AUTO-EVN479-...". Only validate / POST /closures /
  *     DELETE /closures/{id} are let through. afterEach deletes it; failures are reported as "CLEANUP NEEDED".
  *   - TC4 closes the WHOLE facility for one day: ABO users cannot book any room of it that day until cleanup.
@@ -55,29 +78,28 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
 
   /** Closures created by the current test that still have to be deleted */
   let toCleanUp: Closure[] = [];
+  /** Temporary facility / rooms created by resolveClosureTarget in the current test */
+  let tempData: CreatedClosureData = emptyClosureData();
+  /** TC7: Internal Use booking created because QA had no future booked session (cancelled in afterEach) */
+  let bookingsToCancel: BookingSession[] = [];
 
   test.beforeAll(async ({ request }) => {
     // Leftovers of an interrupted run: closures whose reason starts with AUTO-EVN479- (TC4 closes a whole facility,
     // so a leftover would block bookings for other QA users). Deleted through the API and re-checked; reported if still there.
+    // All pages of GET /closures are read (getAllPages), not only the first 100.
     try {
-      const res = await request.get(`${API_BASE}/closures?limit=100`, { headers: API_HEADERS });
-      if (!res.ok()) {
-        console.log(`[EVN-479] leftover check skipped: GET /closures -> HTTP ${res.status()}`);
-        return;
-      }
-      const leftovers: Closure[] = ((await res.json()).data?.closures ?? []).filter((c: Closure) =>
-        (c.reason ?? '').startsWith(`${EVN479_DATA.reasonPrefix}-`)
-      );
+      const all = await getAllPages<Closure>(request, '/closures', 'closures');
+      const leftovers = all.filter((c) => (c.reason ?? '').startsWith(`${EVN479_DATA.reasonPrefix}-`));
       if (leftovers.length === 0) return;
       console.log(`[EVN-479] removing ${leftovers.length} leftover closure(s)`);
       // Verified the same way as afterEach (GET /closures/{id} is not confirmed): DELETE, then look the reason up in the list
       for (const c of leftovers) {
         const del = await request.delete(`${API_BASE}/closures/${c.closureId}`, { headers: API_HEADERS });
-        const after = await request.get(`${API_BASE}/closures?limit=100`, { headers: API_HEADERS });
-        const still = after.ok() && ((await after.json()).data?.closures ?? []).some((x: Closure) => x.closureId === c.closureId);
+        const after = await getAllPages<Closure>(request, '/closures', 'closures').catch(() => undefined);
+        const still = !!after && after.some((x) => x.closureId === c.closureId);
         const label = `closure "${c.reason}" (${c.facility.name} / ${c.room?.name ?? 'whole facility'} ${c.startDate}~${c.endDate})`;
-        if (after.ok() && !still) console.log(`[EVN-479] leftover deleted: ${label} (DELETE -> HTTP ${del.status()})`);
-        else reportCleanupNeeded('EVN-479', `leftover ${label} not deleted: DELETE -> HTTP ${del.status()}, list -> HTTP ${after.status()}`);
+        if (after && !still) console.log(`[EVN-479] leftover deleted: ${label} (DELETE -> HTTP ${del.status()})`);
+        else reportCleanupNeeded('EVN-479', `leftover ${label} not deleted: DELETE -> HTTP ${del.status()}, list ${after ? 'still has it' : 'could not be read'}`);
       }
     } catch (e) {
       console.log(`[EVN-479] leftover check failed: ${String(e).slice(0, 200)}`);
@@ -86,9 +108,31 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
 
   test.beforeEach(() => {
     toCleanUp = [];
+    tempData = emptyClosureData();
+    bookingsToCancel = [];
   });
 
   test.afterEach(async ({ page }) => {
+    // the write guard of the test must not block the cleanup requests
+    await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+    // TC7: cancel the Internal Use booking it created (Booking Information panel, only writes on THIS booking), verified
+    for (const s of bookingsToCancel) {
+      try {
+        const current = await findSession(page, s.bookingNumber);
+        if (current && current.status !== 'cancelled') {
+          await guardBookingWrites(page, isCancelOf(s.bookingId));
+          await gotoBookings(page);
+          await searchBookings(page, s.bookingNumber);
+          await cancelFromPanel(page, await openBookingInfo(page, current));
+          await expectSessionStatus(page, s.bookingNumber, 'cancelled');
+        }
+        console.log(`[EVN-479] cleanup: booking ${s.bookingNumber} cancelled`);
+      } catch (e) {
+        reportCleanupNeeded('EVN-479', `TC7 booking ${s.bookingNumber} (${s.facility.name} / ${s.resource.name} ${s.bookingDate} ${s.bookingStart}) not cancelled: ${String(e).slice(0, 300)}`);
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
+      }
+    }
     for (const c of toCleanUp) {
       const ok = await deleteClosureApi(page, c).catch(() => false);
       const gone = ok && !(await findClosureByReason(page, c.reason ?? '').catch(() => undefined));
@@ -100,10 +144,17 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
       test.info().annotations.push({ type: 'CLEANUP NEEDED', description: msg });
       console.log(`[EVN-479] CLEANUP NEEDED: ${msg}`);
     }
+    // temporary facility / rooms last (closures on them are gone now)
+    await cleanupClosureData(page, tempData);
   });
 
   function reason(tc: string): string {
     return `${EVN479_DATA.reasonPrefix}-${tc}-${Date.now()}`;
+  }
+
+  /** Facility + rooms of the test (no hard-coded names): see resolveClosureTarget */
+  function target(page: Page, opts: TargetOptions = {}): Promise<ClosureTarget> {
+    return resolveClosureTarget(page, opts, tempData);
   }
 
   async function expectNoWrites(guard: WriteGuard): Promise<void> {
@@ -116,9 +167,9 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
     return guardWrites(page, (m, p) => isValidate(m, p) || isCreateClosure(m, p) || (m === 'DELETE' && /\/closures\/[^/]+$/.test(p)));
   }
 
-  async function freeDayFor(page: Page, resourceIds: string[], length = 1): Promise<string> {
+  async function freeDayFor(page: Page, facility: string, resourceIds: string[], length = 1): Promise<string> {
     const day = await findFreeRange(
-      page, EVN479_DATA.facilityName, resourceIds, EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, length
+      page, facility, resourceIds, EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, length
     );
     expect(day, EVN479_BLOCKED.noFreeDate).toBeTruthy();
     return day!;
@@ -142,11 +193,12 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
     // QA 2026-11-18: the closure list is empty. Then ONE room closure is created as test data (afterEach deletes it).
     let all = await listClosures(page);
     if (all.length === 0) {
+      const t = await target(page);
+      const room = t.rooms[0];
       const createGuard = await writeGuard(page);
-      const id = await roomId(page, EVN479_DATA.facilityName, EVN479_DATA.roomName);
-      const day = await freeDayFor(page, [id]);
+      const day = await freeDayFor(page, t.facility, [room.id]);
       await gotoClosures(page);
-      const c = await createClosure(page, { facility: EVN479_DATA.facilityName, room: EVN479_DATA.roomName, startDate: day, reason: reason('TC1') });
+      const c = await createClosure(page, { facility: t.facility, room: room.name, startDate: day, reason: reason('TC1') });
       await afterCreate(page, createGuard, c);
       await page.unrouteAll({ behavior: 'wait' });
     }
@@ -215,12 +267,13 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
   // -------------------------------------------------------------------------
 
   test('Test Case 3: Create a Full Day Closure for a Single Room', async ({ page }) => {
+    const t = await target(page);
+    const { id, name } = t.rooms[0];
     const guard = await writeGuard(page);
-    const id = await roomId(page, EVN479_DATA.facilityName, EVN479_DATA.roomName);
-    const day = await freeDayFor(page, [id]);
+    const day = await freeDayFor(page, t.facility, [id]);
     await gotoClosures(page);
 
-    const c = await createClosure(page, { facility: EVN479_DATA.facilityName, room: EVN479_DATA.roomName, startDate: day, reason: reason('TC3') });
+    const c = await createClosure(page, { facility: t.facility, room: name, startDate: day, reason: reason('TC3') });
     await afterCreate(page, guard, c);
     expect(c.room?.resourceId, 'closure is bound to the chosen room').toBe(id);
     expect([c.startDate, c.endDate, c.allDay]).toEqual([day, day, true]);
@@ -228,12 +281,14 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
   });
 
   test('Test Case 4: Create a Closure for an Entire Facility', async ({ page }) => {
+    // a facility with >= 2 active, bookable rooms (existing one preferred, otherwise a temporary one is created)
+    const t = await target(page, { minRooms: 2 });
     const guard = await writeGuard(page);
-    const rooms = await activeRoomsOf(page, EVN479_DATA.facilityName);
+    const rooms = await activeRoomsOf(page, t.facility);
     const ids = rooms.map((r) => r.resourceId);
     expect(ids.length, 'the test facility needs at least 2 active rooms').toBeGreaterThanOrEqual(2);
     // rooms without any slot that day (no room rate) cannot be booked anyway: they are ignored for the date choice
-    const day = await findFreeRange(page, EVN479_DATA.facilityName, ids, EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, 1, true, 2);
+    const day = await findFreeRange(page, t.facility, ids, EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, 1, true, 2);
     expect(day, EVN479_BLOCKED.noFreeDate).toBeTruthy();
     // the rooms that ARE bookable that day before the closure are the ones that must become blocked
     const bookableBefore: typeof rooms = [];
@@ -246,7 +301,7 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
     expect(bookableBefore.length, 'at least 2 rooms are bookable before the closure').toBeGreaterThanOrEqual(2);
     await gotoClosures(page);
 
-    const c = await createClosure(page, { facility: EVN479_DATA.facilityName, startDate: day!, reason: reason('TC4') });
+    const c = await createClosure(page, { facility: t.facility, startDate: day!, reason: reason('TC4') });
     await afterCreate(page, guard, c);
     expect(c.room, 'Room left empty = whole facility').toBeNull();
     // every room of the facility that was bookable that day is now blocked
@@ -257,15 +312,18 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
 
 
   test('Test Case 5: Create a Closure Over a Date Range', async ({ page }) => {
-    const guard = await writeGuard(page);
-    const id = await roomId(page, EVN479_DATA.facilityName, EVN479_DATA.roomName);
     const length = EVN479_DATA.rangeDays;
-    const start = await freeDayFor(page, [id], length);
+    // a room that really has `length` consecutive free days (otherwise a temporary room is created for it)
+    const t = await target(page, { freeDays: length });
+    const { id, name } = t.rooms[0];
+    const guard = await writeGuard(page);
+    expect(t.freeStart, EVN479_BLOCKED.noFreeDate).toBeTruthy();
+    const start = t.freeStart!;
     const end = addDays(start, length - 1);
     await gotoClosures(page);
 
     const c = await createClosure(page, {
-      facility: EVN479_DATA.facilityName, room: EVN479_DATA.roomName, startDate: start, endDate: end, reason: reason('TC5'),
+      facility: t.facility, room: name, startDate: start, endDate: end, reason: reason('TC5'),
     });
     await afterCreate(page, guard, c);
     expect([c.startDate, c.endDate]).toEqual([start, end]);
@@ -276,9 +334,10 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
   });
 
   test('Test Case 6: Create a Partial Day Closure With a Start and End Time', async ({ page }) => {
+    const t = await target(page);
+    const { id, name } = t.rooms[0];
     const guard = await writeGuard(page);
-    const id = await roomId(page, EVN479_DATA.facilityName, EVN479_DATA.roomName);
-    const day = await freeDayFor(page, [id]);
+    const day = await freeDayFor(page, t.facility, [id]);
     // the time range comes from the room's real bookable slots that day (slots before, inside and after it)
     const bookable = (await getSlots(page, id, day)).filter((s) => s.bookable).map((s) => s.startTime);
     expect(bookable.length, `too few bookable slots on ${day} for a partial closure`).toBeGreaterThanOrEqual(4);
@@ -286,7 +345,7 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
     await gotoClosures(page);
 
     const c = await createClosure(page, {
-      facility: EVN479_DATA.facilityName, room: EVN479_DATA.roomName, startDate: day, time, reason: reason('TC6'),
+      facility: t.facility, room: name, startDate: day, time, reason: reason('TC6'),
     });
     await afterCreate(page, guard, c);
     expect([c.allDay, c.startTime, c.endTime], 'saved time range').toEqual([false, time.start, time.end]);
@@ -306,15 +365,30 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
   // -------------------------------------------------------------------------
 
   test('Test Case 7: Warn When the Closure Period Has Active Bookings', async ({ page }) => {
-    const guard = await guardWrites(page, isValidate);
-    // a future "booked" session on an active room, taken from the API
+    // a future "booked" session on an active room, taken from the API; when QA has none, ONE free Internal Use
+    // booking is created (createInternalBooking, EVN-426 flow) on a room resolved at runtime and cancelled in afterEach
     const tomorrow = todayPlus(1);
     const activeIds = new Set((await listRooms(page)).filter((r) => r.status === 'active').map((r) => r.resourceId));
-    const booked = (await listBookingSessions(page)).bookingSessions.find(
+    let booked = (await listBookingSessions(page)).bookingSessions.find(
       (s) => s.status === 'booked' && s.bookingDate >= tomorrow && activeIds.has(s.resource.resourceId)
     );
+    if (!booked) {
+      const t = await target(page);
+      const createGuard = await guardBookingWrites(page, isCreateBooking);
+      await gotoBookings(page);
+      const { session } = await createInternalBooking(
+        page, t.facility, t.rooms[0].name, EVN479_DATA.daysAhead, `${EVN479_DATA.reasonPrefix}-TC7-BOOKING-${Date.now()}`, EVN479_DATA.searchWindowDays
+      );
+      bookingsToCancel.push(session);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      expect(createGuard.aborted, 'only POST /bookings may be sent while creating the TC7 booking').toEqual([]);
+      booked = session;
+      test.info().annotations.push({ type: 'data', description: `no future booked session on QA: created Internal Use booking ${session.bookingNumber}` });
+    }
     expect(booked, EVN479_BLOCKED.noBookedSession).toBeTruthy();
     await attach('booked-session', booked);
+
+    const guard = await guardWrites(page, isValidate);
 
     await gotoClosures(page);
     const drawer = await openAddClosure(page);
@@ -339,11 +413,12 @@ test.describe('EVN-479 [Admin] Closures Backlog', () => {
   // -------------------------------------------------------------------------
 
   test('Test Case 8: Reopen a Closed Slot From the Closure Information Panel', async ({ page }) => {
+    const t = await target(page);
+    const { id, name } = t.rooms[0];
     const guard = await writeGuard(page);
-    const id = await roomId(page, EVN479_DATA.facilityName, EVN479_DATA.roomName);
-    const day = await freeDayFor(page, [id]);
+    const day = await freeDayFor(page, t.facility, [id]);
     await gotoClosures(page);
-    const c = await createClosure(page, { facility: EVN479_DATA.facilityName, room: EVN479_DATA.roomName, startDate: day, reason: reason('TC8') });
+    const c = await createClosure(page, { facility: t.facility, room: name, startDate: day, reason: reason('TC8') });
     await afterCreate(page, guard, c);
     await expectBlocked(page, id, day);
 

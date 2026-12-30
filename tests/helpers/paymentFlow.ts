@@ -61,18 +61,18 @@ export async function attach(name: string, body: unknown): Promise<void> {
 export function describeCase(c: PaymentCase): void {
   const a = test.info().annotations;
   a.push({ type: 'TC', description: `TC${c.id} ${c.original}` });
-  a.push({ type: '类型', description: c.type });
-  a.push({ type: '场景描述', description: c.scenario });
-  a.push({ type: '前置条件', description: c.precondition });
-  a.push({ type: '测试数据', description: c.data });
-  a.push({ type: '预期结果', description: c.expected });
-  if (c.bug) a.push({ type: '相关 Bug', description: c.bug });
-  if (c.note) a.push({ type: '原始备注', description: c.note });
+  a.push({ type: 'Type', description: c.type });
+  a.push({ type: 'Scenario', description: c.scenario });
+  a.push({ type: 'Precondition', description: c.precondition });
+  a.push({ type: 'Test data', description: c.data });
+  a.push({ type: 'Expected result', description: c.expected });
+  if (c.bug) a.push({ type: 'Related bug', description: c.bug });
+  if (c.note) a.push({ type: 'Original note', description: c.note });
 }
 
 /** Actual result (annotation + console), written by every test before its final assertions */
 export function actual(tc: number, text: string): void {
-  test.info().annotations.push({ type: '实际执行结果', description: text });
+  test.info().annotations.push({ type: 'Actual result', description: text });
   console.log(`[PAYMENT] TC${tc}: ${text}`);
 }
 
@@ -527,6 +527,8 @@ export async function cleanupCreated(page: Page, origin: string, created: Create
       if (r.cancelled) console.log(`[PAYMENT] cleanup: cancelled PAID 予約ID ${b.bookingNumber} (${b.tc}) ${r.detail}`);
       else reportCleanupNeeded('PAYMENT', `PAID 予約ID ${b.bookingNumber} / 注文ID ${b.orderNumber} (${b.tc}) not cancelled: ${r.detail}`);
     } else {
+      // TODO(backend): cancel pending bookings here once there is a confirmed way. The repository has none: GET
+      // /bookings/{id}/cancellation answers cancellable:false and no Admin request for pending bookings is confirmed.
       reportCleanupNeeded(
         'PAYMENT',
         `unpaid pending 予約ID ${b.bookingNumber} / 注文ID ${b.orderNumber} (${b.tc}, payStatus "${status}") stays on QA ` +

@@ -1,16 +1,17 @@
-import { test, expect, Page, Locator, Browser, Response } from '@playwright/test';
+import { test, expect, Page, Locator, Browser, Response, APIRequestContext } from '@playwright/test';
 import * as fs from 'fs';
 import { ngcomLoginAndNavigate, switchToTab, NGCOM_AUTH_FILE } from '../../utils/ngcomLogin';
 import { ROOM_DATA, RATE_DAYS, ROOM_UPLOAD_LIMITS, ACTIVE_BOOKING } from '../data/room.data';
 import { BookingDetailApi } from './bookingDetailApi';
 import { cancelOwnBooking, createPaidBooking } from './aboBooking';
 import { AboBasePage } from '../pages/AboBasePage';
-import { reportCleanupNeeded } from './cleanup';
+import { reportCleanupNeeded, cleanupResources } from './cleanup';
+import { FacilityApi, AdminFacilityApi } from './facilityApi';
 
 /**
- * Admin Room / Combine Room 共用的 helper(从 tests/Admin-Room-Management.spec.ts 抽出,逻辑未改动)。
- * 使用方: tests/Admin-Room-Management.spec.ts、tests/Admin-Combine-Room-Management.spec.ts
- * 选择器均来自对 QA 环境页面的只读探测,详见各函数注释。
+ * Helpers shared by Admin Room / Combine Room (extracted from tests/Admin-Room-Management.spec.ts, logic unchanged).
+ * Used by: tests/Admin-Room-Management.spec.ts, tests/Admin-Combine-Room-Management.spec.ts
+ * All selectors come from read-only probes of the QA environment pages; see the comment of each function.
  */
 
 export const ADMIN_ORIGIN = new URL(
@@ -26,7 +27,7 @@ export const API_BASE = `${ADMIN_ORIGIN}/api/combookingas/v1`;
 export const NGCOM_BOOKING_URL =
   process.env.NGCOM_BOOKING_URL || 'https://ngcom.qa.amway.co.jp/business/events/booking';
 
-// Admin Portal 前端调用 combookingas API 时携带的固定业务头(非凭据,认证由 storageState 的 cookie 提供)
+// Fixed business headers sent by the Admin Portal frontend to the combookingas API (not credentials; authentication comes from the storageState cookies)
 export const API_HEADERS = {
   'x-amway-channel': 'WEB',
   'x-amway-tenant': '070',
@@ -49,33 +50,33 @@ export interface RoomData {
   resourceId: string;
   type: 'single-room' | 'combined-room';
   status: 'active' | 'inactive';
-  /** 已确认: GET /resources 返回 facilityId 与 facility.name */
+  /** Confirmed: GET /resources returns facilityId and facility.name */
   facilityId: string;
   facility?: { name: string };
   /**
-   * 旧域名(admin-qa.jp-preprod.amway.net)返回的组成房间名称列表。
-   * 2026-10-19 起新域名(admin-qa.jp-preprod.ngcom.amway.net)不再返回该字段,改为
-   * `name`(本 Room 名称)+ `venueIds`(组成 venue 的 ID)。请通过 roomNames() 读取名称,不要直接访问。
+   * Component room names returned by the old domain (admin-qa.jp-preprod.amway.net).
+   * Since 2026-10-19 the new domain (admin-qa.jp-preprod.ngcom.amway.net) no longer returns this field and returns
+   * `name` (this Room's name) + `venueIds` (IDs of the component venues) instead. Read the names with roomNames(), not directly.
    */
   venueNames?: string[];
-  /** 新域名返回: Room 名称(Combined Room 为组合后的名称) */
+  /** New domain: Room name (the combined name for a Combined Room) */
   name?: string;
-  /** 新域名返回: 组成 venue 的 ID;单个 Room 为 1 个,Combined Room 为各组成 Room 的 venue ID */
+  /** New domain: IDs of the component venues; 1 for a single Room, the venue IDs of each component Room for a Combined Room */
   venueIds?: string[];
   maximumCapacity: number;
   floorArea: number;
   images: { uploadId: string; imageUrl: string }[];
 }
 
-/** Room 的名称(兼容新旧接口): 新接口取 name,旧接口取 venueNames */
+/** Name(s) of a Room (old and new API): name on the new API, venueNames on the old one */
 export function roomNames(r: Pick<RoomData, 'name' | 'venueNames'>): string[] {
   return [r.name, ...(r.venueNames ?? [])].filter((n): n is string => !!n);
 }
 
 /**
- * Combined Room 的组成 Room 名称(兼容新旧接口)。
- * 旧接口: venueNames 直接就是组成 Room 名称。
- * 新接口: 只有 venueIds,通过 venueIds 与单个 Room 的 venueIds 匹配,换算成单个 Room 的名称。
+ * Component Room names of a Combined Room (old and new API).
+ * Old API: venueNames are the component Room names.
+ * New API: only venueIds; they are matched with the venueIds of single Rooms and mapped to those Room names.
  */
 export function componentRoomNames(combined: RoomData, all: RoomData[]): string[] {
   if (combined.venueNames?.length) return combined.venueNames;
@@ -86,61 +87,71 @@ export function componentRoomNames(combined: RoomData, all: RoomData[]): string[
 }
 
 export interface CreatedData {
-  /** 单个 Room;afterEach 中最后删除 */
+  /** Single Rooms; deleted last in afterEach */
   roomIds: string[];
-  /** Combined Room;afterEach 中最先删除(解除对单个 Room 的占用) */
+  /** Combined Rooms; deleted first in afterEach (releases the single Rooms) */
   combinedIds: string[];
-  /** Test Case 15 / 18: 在 ABO Portal 为这些测试 Room 创建了预订;afterEach 先取消预订,再删除 Room */
+  /** Test Case 15 / 18: bookings created for these test Rooms on the ABO Portal; afterEach cancels them before deleting the Rooms */
   aboBookingRoomIds?: string[];
+  /** Temporary Facilities created by resolveAboFacility; retired (DELETE, else deactivated) by cleanupCreatedFacilities */
+  facilities?: { id: string; name: string }[];
+  /** Temporary Add-On Equipment created by ensureAddOnFacility; deleted (after the Rooms) by cleanupCreatedEquipment */
+  equipmentIds?: string[];
 }
 
 export interface RoomOptions {
   status?: 'Active' | 'Inactive';
   facilityName?: string;
-  /** 默认 ROOM_DATA.room.capacity / squareFootage;Combine Room 用例需要各 Room 取不同值以校验合计 */
+  /** Defaults ROOM_DATA.room.capacity / squareFootage; the Combine Room tests need different values per Room to check the totals */
   capacity?: number;
   squareFootage?: number;
-  /** 名称标签,默认 'RM'(最终名称为 AUTO-ROOM-{label}-{时间戳}-{序号}) */
+  /** Name tag, default 'RM' (final name AUTO-ROOM-{label}-{timestamp}-{index}) */
   nameLabel?: string;
   photos?: UploadFile[];
   permanentEquipment?: string;
-  /** 为 true 时添加一个 Add-On Equipment(设备名取下拉第一项),价格为 ROOM_DATA.addOnPrice */
+  /** When true, add one Add-On Equipment (first item of the dropdown), price ROOM_DATA.addOnPrice */
   addOn?: boolean;
+  /** Add these Add-On Equipment by name (they must belong to facilityName), each with price ROOM_DATA.addOnPrice */
+  addOnNames?: string[];
   rateDays?: readonly RateDay[];
-  /** Room Rate 的开始 / 结束时间,默认 ROOM_DATA.roomRate(10:00 - 21:00) */
+  /** Room Rate start / end time, default ROOM_DATA.roomRate (10:00 - 21:00) */
   rateWindow?: { start: string; end: string };
   /**
-   * Room Type 选项,默认 ROOM_DATA.room.roomType。
-   * 传入 '' 时取下拉中的第一个选项(QA 数据重建后选项会变化,如 2026-11-18 起不再有 "Meeting room")。
+   * Room Type option, default ROOM_DATA.room.roomType.
+   * '' takes the first option of the dropdown (the options change after QA data rebuilds, e.g. no "Meeting room" since 2026-11-18).
    */
   roomType?: string;
 }
 
 export interface CreatedRoom extends RoomRef {
   addOnName?: string;
+  /** Facility / Room Type / Room Layout chosen in the Add Room dropdowns (dynamic, see fillRoomInformation) */
+  facilityName: string;
+  roomType: string;
+  layout: string;
 }
 
 
 // ---------------------------------------------------------------------------
-// 辅助函数: 通用(与 EVN-64 / EVN-141 中的同名私有 helper 写法一致)
+// Helpers: general (same style as the private helpers of the same name in EVN-64 / EVN-141)
 // ---------------------------------------------------------------------------
 
-/** 当前文件内的名称序号(多个 spec 共用同一计数器不影响唯一性,名称中还包含时间戳) */
+/** Name counter of this file (specs sharing it does not break uniqueness, the name also contains a timestamp) */
 let nameSeq = 0;
 
-/** 生成唯一的自动化测试名称,统一前缀便于识别与清理 */
+/** Unique automation test name with a common prefix, to find and clean up */
 export function uniqueName(label: string): string {
   nameSeq += 1;
   return `${ROOM_DATA.prefix}-${label}-${Date.now()}-${nameSeq}`;
 }
 
-/** 匹配 combookingas API 的响应(按方法 + 路径后缀) */
+/** Match a combookingas API response (method + path suffix) */
 export function isApi(method: string, path: string) {
   return (r: Response) =>
     r.request().method() === method && new URL(r.url()).pathname.endsWith(`/combookingas/v1${path}`);
 }
 
-/** 对指定 Room 的任意写操作(状态修改 / 编辑保存的 HTTP 方法未在需求中定义,不限定 PATCH/PUT) */
+/** Any write request to the given Room (the HTTP method of status change / edit save is not in the requirement, so PATCH / PUT are not assumed) */
 export function isRoomMutation(id: string) {
   return (r: Response) =>
     r.request().method() !== 'GET' && new URL(r.url()).pathname.endsWith(`/combookingas/v1/resources/${id}`);
@@ -152,54 +163,147 @@ export function escapeRegExp(s: string): string {
 
 export async function getRoom(page: Page, id: string): Promise<RoomData> {
   const res = await page.request.get(`${API_BASE}/resources/${id}`, { headers: API_HEADERS });
-  if (res.status() !== 200) throw new Error(`查询 Room ${id} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  if (res.status() !== 200) throw new Error(`get Room ${id} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
   return (await res.json()).data;
 }
 
-export async function listRooms(page: Page): Promise<RoomData[]> {
-  const res = await page.request.get(`${API_BASE}/resources?limit=100`, { headers: API_HEADERS });
-  if (!res.ok()) return [];
-  return (await res.json()).data?.resources ?? [];
+/**
+ * Read EVERY page of a combookingas list endpoint (cursor paging, confirmed on QA for /resources, /closures,
+ * /facilities, /equipment and /booking-sessions: the response has `pagination.next` while more rows exist and it is
+ * sent back as the query parameter `next`; max page size 100). Stops when `next` is missing, a page is empty, or after
+ * maxPages. Throws on an HTTP error unless `lenient`, which returns the rows read so far (old listRooms behaviour).
+ */
+export async function getAllPages<T>(
+  request: APIRequestContext,
+  path: string,
+  dataKey: string,
+  opts: { headers?: Record<string, string>; lenient?: boolean; maxPages?: number; base?: string } = {}
+): Promise<T[]> {
+  const all: T[] = [];
+  const sep = path.includes('?') ? '&' : '?';
+  let next: string | undefined;
+  for (let pageNo = 1; pageNo <= (opts.maxPages ?? 50); pageNo++) {
+    const url = `${opts.base ?? API_BASE}${path}${sep}limit=100${next ? `&next=${encodeURIComponent(next)}` : ''}`;
+    const res = await request.get(url, { headers: opts.headers ?? API_HEADERS });
+    if (!res.ok()) {
+      if (opts.lenient) return all;
+      throw new Error(`GET ${path} (page ${pageNo}) failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`);
+    }
+    const body = await res.json();
+    const rows: T[] = body.data?.[dataKey] ?? [];
+    all.push(...rows);
+    next = body.pagination?.next || undefined;
+    if (!next || rows.length === 0) break;
+  }
+  return all;
 }
 
-/** 按 Room 名称查找 resourceId(Room 保存接口偶尔返回 504,但后端实际已创建) */
+/** Every Room / Combined Room (all pages of GET /resources; before 2026-12-22 only the first 100 were read) */
+export async function listRooms(page: Page): Promise<RoomData[]> {
+  return getAllPages<RoomData>(page.request, '/resources', 'resources', { lenient: true });
+}
+
+/** Find the resourceId by Room name (the Room save API sometimes returns 504 although the backend created it) */
 export async function findRoomIdByName(page: Page, roomName: string, type: RoomData['type'] = 'single-room'): Promise<string | undefined> {
   return (await listRooms(page)).find((r) => r.type === type && roomNames(r).includes(roomName))?.resourceId;
 }
 
-/** 自定义下拉: 点击 textbox 打开 -> 选择 option -> 校验回显 */
+/**
+ * Options of the open custom dropdown named `textboxName`.
+ * Options are role=option in the current build and role=listitem in older builds; both are accepted.
+ * Search order:
+ *   1. the dropdown-wrapper-test-id container of this textbox (closed dropdowns keep their options in the DOM, so a wider
+ *      search could hit another dropdown). Note: the filter({ has }) locator is relative to each candidate container,
+ *      so it must not start with main (same rule as addAddOnEquipment), otherwise nothing matches;
+ *   2. page level, for a listbox rendered in a portal outside main: only options inside a visible listbox
+ *      (a bare page-wide listitem would match the breadcrumb, e.g. "Home").
+ */
+function dropdownOptionsOf(page: Page, textboxName: string): { scoped: Locator; pageWide: Locator } {
+  const wrapper = page
+    .getByTestId('dropdown-wrapper-test-id')
+    .filter({ has: page.getByRole('textbox', { name: textboxName, exact: true }) })
+    .first();
+  const listbox = page.locator('[role="listbox"]:visible');
+  return {
+    scoped: wrapper.getByRole('option').or(wrapper.getByRole('listitem')),
+    pageWide: listbox.getByRole('option').or(listbox.getByRole('listitem')),
+  };
+}
+
+/** Wait until the dropdown shows its options; returns the locator that has them (scoped first, page-wide as fallback) */
+async function visibleOptions(page: Page, textboxName: string): Promise<Locator> {
+  const { scoped, pageWide } = dropdownOptionsOf(page, textboxName);
+  const scopedShown = await scoped.first().waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
+  if (scopedShown) return scoped;
+  await expect(pageWide.first(), `dropdown "${textboxName}" shows no option`).toBeVisible();
+  return pageWide;
+}
+
+function exactText(text: string): RegExp {
+  return new RegExp(`^\\s*${escapeRegExp(text)}\\s*$`);
+}
+
+/**
+ * A price inside a longer text, with or without thousands separators: "1000" matches "1000" and "1,000"
+ * (the Room Rate table shows "1,000" since 2026-12-18). Digits right before / after do not count, so 1000 does not match 11000.
+ */
+export function priceText(price: string | number): RegExp {
+  const grouped = Number(price).toLocaleString('en-US').replace(/,/g, ',?');
+  return new RegExp(`(?<![\\d,])${grouped}(?![\\d,]*\\d)`);
+}
+
+/** Custom dropdown: click the textbox to open -> choose the option -> check the shown value */
 export async function selectOption(root: Page | Locator, textboxName: string, option: string): Promise<void> {
   const textbox = root.getByRole('textbox', { name: textboxName, exact: true });
   await textbox.click();
-  await root.getByRole('option', { name: option, exact: true }).click();
+  const page = 'page' in root ? root.page() : root;
+  const options = await visibleOptions(page, textboxName);
+  await options.filter({ hasText: exactText(option) }).first().click();
   await expect(textbox).toHaveValue(option);
 }
 
 /**
- * 自定义下拉: 选择第一个选项并返回其文字。
- * 页面上所有下拉的 option 都在 main 中(收起的也在 DOM 里),因此只在该下拉自己的
- * dropdown-wrapper-test-id 容器内查找(与 addAddOnEquipment 相同的结构,已确认)。
+ * Custom dropdown: choose the first option and return its text.
+ * The options of every dropdown are inside main (closed ones stay in the DOM), so the
+ * dropdown-wrapper-test-id container of this dropdown is searched first (same structure as addAddOnEquipment, confirmed).
  */
 export async function selectFirstOption(page: Page, textboxName: string): Promise<string> {
-  const main = page.getByRole('main');
-  const textbox = main.getByRole('textbox', { name: textboxName, exact: true });
-  const dropdown = main.getByTestId('dropdown-wrapper-test-id').filter({ has: page.getByRole('textbox', { name: textboxName, exact: true }) }).first();
+  const textbox = page.getByRole('main').getByRole('textbox', { name: textboxName, exact: true });
   await textbox.click();
-  const option = dropdown.getByRole('option').first();
-  await expect(option, `dropdown "${textboxName}" has no option`).toBeVisible();
+  const option = (await visibleOptions(page, textboxName)).first();
   const text = (await option.innerText()).trim();
   await option.click();
   await expect(textbox).toHaveValue(text);
   return text;
 }
 
+/**
+ * Custom dropdown: choose `preferred` when the dropdown offers it, otherwise the first option. Returns the chosen text.
+ * Used for values that change with the QA data (Facility, Room Type).
+ */
+export async function selectOptionOrFirst(page: Page, textboxName: string, preferred: string | undefined): Promise<string> {
+  if (!preferred) return selectFirstOption(page, textboxName);
+  const textbox = page.getByRole('main').getByRole('textbox', { name: textboxName, exact: true });
+  await textbox.click();
+  const options = await visibleOptions(page, textboxName);
+  const wanted = options.filter({ hasText: exactText(preferred) }).first();
+  const option = (await wanted.count()) ? wanted : options.first();
+  const text = (await option.innerText()).trim();
+  if (text !== preferred) {
+    test.info().annotations.push({ type: 'data', description: `"${textboxName}" has no option "${preferred}", used "${text}"` });
+  }
+  await option.click();
+  await expect(textbox).toHaveValue(text);
+  return text;
+}
+
 // ---------------------------------------------------------------------------
-// 辅助函数: Room Listing
+// Helpers: Room Listing
 // ---------------------------------------------------------------------------
 
 export async function gotoRoomList(page: Page): Promise<void> {
   const pagination = page.getByText(/^\d+-\d+ of \d+$/);
-  // 首次进入时页面偶尔长时间停在 "Loading...",最多重新加载 2 次(与 EVN-64 gotoFacilityList 一致)
+  // on the first visit the page sometimes stays on "Loading..." for a long time: reload up to 2 times (same as EVN-64 gotoFacilityList)
   for (let attempt = 1; attempt <= 3; attempt++) {
     if (attempt === 1) await page.goto(ROOM_LIST_URL, { waitUntil: 'domcontentloaded' });
     else await page.reload({ waitUntil: 'domcontentloaded' });
@@ -221,7 +325,7 @@ export async function submitSearch(page: Page, keyword: string): Promise<void> {
 }
 
 export async function searchRoom(page: Page, keyword: string): Promise<void> {
-  // 刚创建的 Room 偶尔不会立即出现在搜索结果中("No Results Available",2026-10-07 实测);重新点击 Search 重试
+  // a Room just created sometimes does not appear in the results at once ("No Results Available", seen 2026-10-07): click Search again to retry
   await expect(async () => {
     await submitSearch(page, keyword);
     await expect(roomRow(page, keyword).first()).toBeVisible({ timeout: 10000 });
@@ -234,12 +338,12 @@ export async function searchRoomExpectNone(page: Page, keyword: string): Promise
   await expect(roomRow(page, keyword)).toHaveCount(0);
 }
 
-/** Listing 中的数据行(每行末尾有 "..." 操作按钮;表格中还有空的分隔 row) */
+/** Data rows of the Listing (each row ends with a "..." action button; the table also has empty separator rows) */
 export function dataRows(page: Page): Locator {
   return page.getByRole('row').filter({ has: page.getByRole('button', { name: '...' }) });
 }
 
-/** 单个 Room 的行;Combined Room 行显示为 "+ A + B",用 "+" 排除(AUTO-ROOM 名称中不含 "+") */
+/** Row of a single Room; Combined Room rows read "+ A + B" and are excluded by "+" (AUTO-ROOM names contain no "+") */
 export function roomRow(page: Page, name: string): Locator {
   return dataRows(page).filter({ hasText: name }).filter({ hasNotText: /\+\s*\S/ });
 }
@@ -252,8 +356,8 @@ export async function openRowMenuItem(page: Page, name: string, item: RowMenuIte
 }
 
 /**
- * 点击已展开的 "..." 菜单项。
- * 2026-10-19(新域名)起菜单渲染为 menu > menuitem;保留 listitem 兼容旧结构。
+ * Click an item of the open "..." menu.
+ * Since 2026-10-19 (new domain) the menu is rendered as menu > menuitem; listitem is kept for the old structure.
  */
 export async function clickRowMenuItem(page: Page, item: RowMenuItem): Promise<void> {
   await page
@@ -264,37 +368,37 @@ export async function clickRowMenuItem(page: Page, item: RowMenuItem): Promise<v
 }
 
 /**
- * 确认 "Deactivate Room" / "Activate Room" 弹窗并等待保存成功。
- * 已确认: Deactivate 弹窗文案 "Are you sure you want to deactivate this room?"(Cancel / Confirm);
- * Activate 弹窗按同样规则假设为 "Activate Room" / "...activate this room?"。
+ * Confirm the "Deactivate Room" / "Activate Room" dialog and wait until it is saved.
+ * Confirmed: the Deactivate dialog text is "Are you sure you want to deactivate this room?" (Cancel / Confirm);
+ * the Activate dialog is assumed to follow the same rule: "Activate Room" / "...activate this room?".
  */
 export async function confirmStatusDialog(page: Page, room: RoomRef, action: 'Activate' | 'Deactivate'): Promise<void> {
-  // 弹窗标题 "Activate Room" / "Deactivate Room",直接点 Confirm(大小写敏感,"Activate Room" 不会匹配 "Deactivate Room")
+  // dialog title "Activate Room" / "Deactivate Room", Confirm is clicked directly (case-sensitive: "Activate Room" does not match "Deactivate Room")
   const confirm = page.getByRole('dialog').filter({ hasText: `${action} Room` });
   await expect(confirm.getByRole('button', { name: 'Confirm' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
   const response = page.waitForResponse(isRoomMutation(room.id), { timeout: PAGE_READY_TIMEOUT });
   await confirm.getByRole('button', { name: 'Confirm' }).click();
   const res = await response;
   if (res.status() === 504) {
-    // QA 网关偶发 504(combookingas-gateway-timeout),后端通常已处理;改为轮询 API 确认状态(与 saveRoomEdit 一致)
-    test.info().annotations.push({ type: 'warning', description: `${action} Room ${room.name} 返回 HTTP 504,改为通过 API 确认状态` });
+    // occasional QA gateway 504 (combookingas-gateway-timeout), usually processed by the backend: poll the API for the status instead (same as saveRoomEdit)
+    test.info().annotations.push({ type: 'warning', description: `${action} Room ${room.name} returned HTTP 504, the status is confirmed through the API` });
     const expected = action === 'Activate' ? 'active' : 'inactive';
     await expect
       .poll(async () => (await getRoom(page, room.id)).status, {
-        message: `${action} Room ${room.name} 返回 HTTP 504,且状态未变为 ${expected}`,
+        message: `${action} Room ${room.name} returned HTTP 504 and the status did not become ${expected}`,
         timeout: PAGE_READY_TIMEOUT,
       })
       .toBe(expected);
-    // 弹窗可能因 504 未自动关闭;刷新列表以显示最新状态
+    // the dialog may stay open after the 504; reload the list to show the latest status
     await gotoRoomList(page);
     await searchRoom(page, room.name);
     return;
   }
-  if (!res.ok()) throw new Error(`${action} Room ${room.name} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  if (!res.ok()) throw new Error(`${action} Room ${room.name} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
   await expect(confirm).toBeHidden();
 }
 
-/** 若出现普通确认弹窗(Cancel / Confirm)则点击 Confirm;被阻止时系统可能直接显示 "Unable to ..." 弹窗 */
+/** Click Confirm when a normal confirmation dialog (Cancel / Confirm) appears; when blocked the system may show an "Unable to ..." dialog directly */
 export async function confirmIfAsked(page: Page, title: string): Promise<void> {
   const confirm = page
     .getByRole('dialog')
@@ -307,7 +411,7 @@ export async function confirmIfAsked(page: Page, title: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: Add / Edit Room 表单(字段名与 EVN-141 createActiveRoomUsingEquipment 一致)
+// Helpers: Add / Edit Room form (field names as in EVN-141 createActiveRoomUsingEquipment)
 // ---------------------------------------------------------------------------
 
 export async function openAddRoom(page: Page): Promise<void> {
@@ -333,23 +437,81 @@ export async function gotoRoomDetail(page: Page, id: string): Promise<void> {
   await expect(page.getByRole('main').getByRole('button', { name: 'Edit' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
 }
 
-/** 填写 Room Information(必填项 + 描述);Facility 只能在 Add 页面选择(Edit 页面为 disabled) */
-export async function fillRoomInformation(page: Page, name: string, opts: RoomOptions = {}): Promise<void> {
+/** Facility / Room Type / Room Layout actually chosen in Room Information (they depend on the current QA data) */
+export interface ChosenRoomInfo {
+  facilityName: string;
+  roomType: string;
+  layout: string;
+}
+
+/**
+ * Fill Room Information (required fields + description); Facility can only be chosen on Add (disabled on Edit).
+ * Facility: opts.facilityName, otherwise ROOM_DATA.facilityName (env ROOM_FACILITY_NAME), otherwise the first option
+ * of the dropdown (no fixed Facility: e.g. PJ8 Tower is inactive since 2026-11-17). Room Type: opts.roomType, otherwise
+ * ROOM_DATA.room.roomType when offered, otherwise the first option. Returns what was chosen.
+ */
+export async function fillRoomInformation(page: Page, name: string, opts: RoomOptions = {}): Promise<ChosenRoomInfo> {
   const main = page.getByRole('main');
   const r = ROOM_DATA.room;
   await main.getByRole('textbox', { name: 'Room Name *' }).fill(name);
   await main.getByRole('textbox', { name: 'Room Description' }).fill(r.description);
-  await selectOption(main, 'Facility', opts.facilityName ?? ROOM_DATA.facilityName);
+  const facilityName = await selectOptionOrFirst(page, 'Facility', opts.facilityName || ROOM_DATA.facilityName || undefined);
   await selectOption(main, 'Room Status', opts.status ?? 'Active');
-  if (opts.roomType === '') await selectFirstOption(page, 'Room Type');
-  else await selectOption(main, 'Room Type', opts.roomType ?? r.roomType);
+  const roomType = await selectOptionOrFirst(page, 'Room Type', opts.roomType === '' ? undefined : opts.roomType ?? r.roomType);
   await main.getByRole('textbox', { name: 'Maximum Capacity *' }).fill(String(opts.capacity ?? r.capacity));
-  await main.getByRole('textbox', { name: 'Square Footage *' }).fill(String(opts.squareFootage ?? r.squareFootage));
-  // Room Layout 为多选下拉: checkbox 本身不可见,需点击其 label
-  await main.getByRole('textbox', { name: 'Room Layout' }).click();
-  await page.locator(`label[for="checkbox-${r.layout}-${r.layout}"]`).click();
-  await expect(main.getByRole('textbox', { name: 'Room Layout' })).toHaveValue(r.layout);
-  await main.getByRole('textbox', { name: 'Room Name *' }).click(); // 收起下拉
+  // "Square Footage *" became optional ("Square Footage", default "0") on 2026-12-18: match the label start
+  await main.getByRole('textbox', { name: /^Square Footage/ }).fill(String(opts.squareFootage ?? r.squareFootage));
+  const layout = await selectRoomLayout(page, r.layout);
+  await main.getByRole('textbox', { name: 'Room Name *' }).click(); // close the dropdown
+  return { facilityName, roomType, layout };
+}
+
+/**
+ * Click a styled checkbox the way a user does. The real <input> is hidden behind its icon, and a forced click goes to its
+ * screen position, which hit the next option (Room Layout: Theater -> Classroom) or failed ("outside of the viewport").
+ * So the checkbox is found by role + name, and its visible <label for={id}> is clicked; without a label the click event
+ * is dispatched on the input itself (toggles it without depending on the position).
+ */
+async function clickStyledCheckbox(checkbox: Locator): Promise<void> {
+  const id = await checkbox.getAttribute('id');
+  const label = id ? checkbox.page().locator(`label[for="${id.replace(/"/g, '\\"')}"]`) : undefined;
+  if (label && (await label.count())) await label.first().click();
+  else await checkbox.dispatchEvent('click');
+}
+
+/** Visible text of a styled checkbox option: its label, otherwise the text of the option row */
+async function styledCheckboxText(checkbox: Locator): Promise<string> {
+  const id = await checkbox.getAttribute('id');
+  const label = id ? checkbox.page().locator(`label[for="${id.replace(/"/g, '\\"')}"]`) : undefined;
+  const text = label && (await label.count()) ? await label.first().innerText() : await checkbox.locator('xpath=..').innerText();
+  return text.replace(/[^\p{L}\p{N} &/()-]/gu, '').trim();
+}
+
+/**
+ * Room Layout multi-select: tick `preferred` when offered, otherwise the first layout; returns the layout ticked.
+ * The options changed with the QA data (Conference / Classroom / Theater until 2026-12, Theater / Classroom since
+ * 2026-12-18). Each option is a styled checkbox ("checkbox ' Theater'", the first character is an icon glyph).
+ */
+async function selectRoomLayout(page: Page, preferred: string): Promise<string> {
+  const main = page.getByRole('main');
+  const textbox = main.getByRole('textbox', { name: 'Room Layout', exact: true });
+  await textbox.click();
+  const wrapper = page.getByTestId('dropdown-wrapper-test-id').filter({ has: page.getByRole('textbox', { name: 'Room Layout', exact: true }) }).first();
+  const scope = (await wrapper.count()) ? wrapper : main;
+  const checkboxes = scope.getByRole('checkbox');
+  await expect(checkboxes.first(), 'Room Layout dropdown shows no layout').toBeAttached();
+  // no preference (ROOM_DATA.room.layout = ''): the first layout the room offers
+  const wanted = preferred
+    ? scope.getByRole('checkbox', { name: new RegExp(`^[^\\p{L}]*${escapeRegExp(preferred)}[^\\p{L}]*$`, 'u') })
+    : checkboxes.first();
+  const checkbox = (await wanted.count()) ? wanted.first() : checkboxes.first();
+  const layout = await styledCheckboxText(checkbox);
+  if (preferred && layout !== preferred) {
+    test.info().annotations.push({ type: 'data', description: `"Room Layout" has no option "${preferred}", used "${layout}"` });
+  }
+  await clickStyledCheckbox(checkbox);
+  await expect(textbox).toHaveValue(layout);
+  return layout;
 }
 
 export async function addPermanentEquipment(page: Page, equipmentName: string): Promise<void> {
@@ -359,37 +521,39 @@ export async function addPermanentEquipment(page: Page, equipmentName: string): 
 }
 
 /**
- * 添加一个 Add-On Equipment(设备名取当前 Facility 下拉中的第一项)并填写价格,返回设备名。
- * 只在新增行自己的 listbox 内查找选项:Combine Room 页面上还有 Summary 区的多个下拉(Room Layout / Status /
- * Cleaning),它们的选项在收起动画中仍短暂 :visible,用全局 [role=option]:visible 会点到它们
- * (报 "element is not stable / not visible")。
- * 已确认结构: Equipment Name textbox 外层 button "Dropdown",其后紧跟的兄弟 listbox "Dropdown" 即该行的选项。
+ * Add one Add-On Equipment (`name`, or the first item of the current Facility dropdown), fill its price and return the equipment name.
+ * Options are only searched in the listbox of the new row: the Combine Room page also has several Summary dropdowns (Room Layout / Status /
+ * Cleaning) whose options stay :visible for a moment during the close animation; a global [role=option]:visible would click them
+ * ("element is not stable / not visible").
+ * Confirmed structure: the Equipment Name textbox sits in a button "Dropdown"; the sibling listbox "Dropdown" right after it holds the row options.
  */
-export async function addAddOnEquipment(page: Page, price: string): Promise<string> {
+export async function addAddOnEquipment(page: Page, price: string, name?: string): Promise<string> {
   const main = page.getByRole('main');
   await main.getByRole('button', { name: '+ Add Equipment' }).click();
   const nameBox = main.getByRole('textbox', { name: 'Equipment Name', exact: true }).last();
-  // 该行的下拉容器(data-testid=dropdown-wrapper-test-id)同时包含 textbox 与其 listbox。
-  // 注意: filter({ has }) 的 locator 是相对每个候选容器查找的,不能以 main 开头,否则一个也匹配不上。
+  // the dropdown container of the row (data-testid=dropdown-wrapper-test-id) holds both the textbox and its listbox.
+  // Note: the locator of filter({ has }) is relative to each candidate container; it must not start with main, otherwise nothing matches.
   const dropdown = main
     .getByTestId('dropdown-wrapper-test-id')
     .filter({ has: page.getByRole('textbox', { name: 'Equipment Name', exact: true }) })
     .last();
   await nameBox.click();
-  const option = dropdown.getByRole('option').first();
-  await expect(option, `Facility "${ROOM_DATA.facilityName}" 下没有可选的 Add-On Equipment`).toBeVisible();
+  const options = dropdown.getByRole('option');
+  const option = (name ? options.filter({ hasText: exactText(name) }) : options).first();
+  await expect(option, name ? `Add-On Equipment "${name}" is not offered` : `the chosen Facility has no Add-On Equipment to choose`).toBeVisible();
   const equipmentName = (await option.innerText()).trim();
   await option.click();
   await expect(nameBox).toHaveValue(equipmentName);
-  await main.getByRole('textbox', { name: 'Price (JPY) *' }).last().fill(price);
+  // Price label: "Price (JPY) *", shown in Japanese 「価格 (JPY) *」 on the English UI since 2026-12-18
+  await main.getByRole('textbox', { name: /^(Price|価格)\s*[(（]JPY[)）]/ }).last().fill(price);
   return equipmentName;
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: Room Rate 抽屉
-// 已确认: Available Days 的 checkbox id 为 "checkbox-{index}-{Day}"(0 Monday ... 7 Public Holiday);
-//         开始/结束时间 testid drawer-start-time-results-test-id / drawer-end-time-results-test-id;
-//         Min Duration 选项 testid drawer-min-duration-li-element
+// Helpers: Room Rate drawer
+// Available Days: located by checkbox role + day name (see DAY_NAMES), not by the old ids "checkbox-{index}-{Day}";
+//         start / end time testids drawer-start-time-results-test-id / drawer-end-time-results-test-id;
+//         Min Duration option testid drawer-min-duration-li-element
 // ---------------------------------------------------------------------------
 
 export async function openRoomRateDrawer(page: Page): Promise<Locator> {
@@ -399,17 +563,43 @@ export async function openRoomRateDrawer(page: Page): Promise<Locator> {
   return drawer;
 }
 
-export function dayCheckbox(drawer: Locator, day: RateDay): Locator {
-  return drawer.locator(`input[type="checkbox"][id="checkbox-${RATE_DAYS.indexOf(day)}-${day}"]`);
-}
+/**
+ * Accessible names of the Available Days checkboxes, English or Japanese UI.
+ * Confirmed 2026-12-18: the names look like " Monday" ... " Sunday" and " Holiday": the leading character is an
+ * icon-font glyph, not a space (the last one was "Public Holiday" with id checkbox-7-Public Holiday before).
+ * Any non-letter prefix / suffix is allowed (\p{L} = any letter), so 「祝日」 cannot match the 「日」 of Sunday.
+ * No id / index is used any more.
+ */
+const dayName = (names: string) => new RegExp(`^[^\\p{L}]*(${names})[^\\p{L}]*$`, 'u');
+const DAY_NAMES: Record<RateDay, RegExp> = {
+  Monday: dayName('Monday|Mon|月曜日|月'),
+  Tuesday: dayName('Tuesday|Tue|火曜日|火'),
+  Wednesday: dayName('Wednesday|Wed|水曜日|水'),
+  Thursday: dayName('Thursday|Thu|木曜日|木'),
+  Friday: dayName('Friday|Fri|金曜日|金'),
+  Saturday: dayName('Saturday|Sat|土曜日|土'),
+  Sunday: dayName('Sunday|Sun|日曜日|日'),
+  'Public Holiday': dayName('Public Holidays?|Holidays?|祝日|祝祭日|祝日・休日'),
+};
 
-export function dayLabel(drawer: Locator, day: RateDay): Locator {
-  return drawer.locator(`label[for="checkbox-${RATE_DAYS.indexOf(day)}-${day}"]`);
+/** Checkbox of one day in the Available Days dropdown, located by role + name (English / Japanese) */
+export function dayCheckbox(drawer: Locator, day: RateDay): Locator {
+  return drawer.getByRole('checkbox', { name: DAY_NAMES[day] });
 }
 
 /**
- * 通过抽屉新增一条 Room Rate(名称 / 日期 / 时间 / 最短时长 / 价格),返回所选的最短时长文字(如 "30 mins")。
- * window: 可选的开始 / 结束时间,默认 ROOM_DATA.roomRate 的 10:00 - 21:00(EVN-292 TC5 用 10:00 - 10:30)。
+ * Tick / untick one day (checkbox found by role + name, then its visible label is clicked, see clickStyledCheckbox);
+ * the caller asserts the checked / disabled state afterwards.
+ */
+export async function toggleDay(drawer: Locator, day: RateDay): Promise<void> {
+  const checkbox = dayCheckbox(drawer, day);
+  await expect(checkbox, `Available Days has no "${day}" option`).toHaveCount(1);
+  await clickStyledCheckbox(checkbox);
+}
+
+/**
+ * Add one Room Rate in the drawer (name / days / times / minimum duration / price) and return the chosen minimum duration text (e.g. "30 mins").
+ * window: optional start / end time, default 10:00 - 21:00 of ROOM_DATA.roomRate (EVN-292 TC5 uses 10:00 - 10:30).
  */
 export async function addRoomRate(
   page: Page,
@@ -420,8 +610,8 @@ export async function addRoomRate(
   const drawer = await openRoomRateDrawer(page);
   await drawer.getByRole('textbox', { name: 'Room Rate Name *' }).fill(r.name);
   await drawer.getByRole('textbox', { name: 'Select Available Days' }).click();
-  for (const d of days) await dayLabel(drawer, d).click();
-  await drawer.getByRole('textbox', { name: 'Room Rate Name *' }).click(); // 收起下拉
+  for (const d of days) await toggleDay(drawer, d);
+  await drawer.getByRole('textbox', { name: 'Room Rate Name *' }).click(); // close the dropdown
   await drawer.getByRole('textbox', { name: 'Select a Start Time' }).click();
   await drawer.getByTestId('drawer-start-time-results-test-id').getByRole('option', { name: window.start, exact: true }).click();
   await drawer.getByRole('textbox', { name: 'Select a End Time' }).click();
@@ -438,13 +628,14 @@ export async function addRoomRate(
     minDuration = (await minDurationOption.innerText()).trim();
     await minDurationOption.click();
   }
-  await drawer.getByRole('textbox', { name: 'Price/Slot (JPY) *' }).fill(r.price);
+  // Price label: "Price/Slot (JPY) *", shown in Japanese 「料金／枠（JPY） *」 on the English UI since 2026-12-18
+  await drawer.getByRole('textbox', { name: /^(Price\/Slot \(JPY\)|料金／枠（JPY）)/ }).fill(r.price);
   await drawer.getByRole('button', { name: 'Save' }).click();
   await expect(drawer).toBeHidden();
   return minDuration;
 }
 
-/** Room Rate 表格中的数据行(Add / Edit / 详情页通用;表头含 "Room Rate Name") */
+/** Data rows of the Room Rate table (same on Add / Edit / details; the header contains "Room Rate Name") */
 export function rateRows(page: Page): Locator {
   return page
     .getByRole('main')
@@ -455,10 +646,10 @@ export function rateRows(page: Page): Locator {
 }
 
 /**
- * 详情页中某个区块(Permanent Equipment / Add-On Equipment)的容器。
- * 已确认(详情页 /rooms/{id},没有 testid):
- *   - Permanent Equipment: 标题 "Permanent Equipment" + 标签 "Equipment Name",下面是设备名称文字
- *   - Add-On Equipment: 一个表格,列头 "Add-On Equipment Name" / "Price (JPY)";无数据时不显示表格
+ * Container of a details page section (Permanent Equipment / Add-On Equipment).
+ * Confirmed (details page /rooms/{id}, no testid):
+ *   - Permanent Equipment: title "Permanent Equipment" + label "Equipment Name", followed by the equipment name text
+ *   - Add-On Equipment: a table with the headers "Add-On Equipment Name" / "Price (JPY)"; no table when there is no data
  */
 export function detailSection(page: Page, title: 'Add-On Equipment'): Locator {
   return page
@@ -468,8 +659,8 @@ export function detailSection(page: Page, title: 'Add-On Equipment'): Locator {
 }
 
 /**
- * 详情页 Permanent Equipment 区块的文字:取 "Permanent Equipment" 与 "Add-On Equipment" 两个标题之间的内容。
- * 两个区块在 DOM 中是同一容器下的兄弟节点,没有单独包住 Permanent Equipment 的元素,因此按文字截取。
+ * Text of the Permanent Equipment section of the details page: the content between the titles "Permanent Equipment" and "Add-On Equipment".
+ * Both sections are siblings in the same container with no element around Permanent Equipment alone, so the text is cut out.
  */
 export async function permanentEquipmentText(page: Page): Promise<string> {
   const text = await page.getByRole('main').innerText();
@@ -480,10 +671,10 @@ export async function permanentEquipmentText(page: Page): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: 保存 / 创建测试数据
+// Helpers: save / create test data
 // ---------------------------------------------------------------------------
 
-/** 点击 Add Room 页面的 Save,返回新 Room(网关偶发 504 时按名称确认,与 EVN-141 一致) */
+/** Click Save on the Add Room page and return the new Room (on an occasional gateway 504 it is confirmed by name, same as EVN-141) */
 export async function saveNewRoom(page: Page, created: CreatedData, roomName: string): Promise<RoomRef> {
   const main = page.getByRole('main');
   await expect(main.getByRole('button', { name: 'Save' })).toBeEnabled();
@@ -493,15 +684,15 @@ export async function saveNewRoom(page: Page, created: CreatedData, roomName: st
   const body = await res.text().catch(() => '');
   let roomId: string | undefined = /"resourceId":"([^"]+)"/.exec(body)?.[1];
   if (!roomId && res.status() >= 400 && res.status() < 500) {
-    // 4xx 是后端明确拒绝(不是网关超时),不再按名称轮询 60 秒,直接报出后端返回的原因
+    // a 4xx is an explicit backend rejection (not a gateway timeout): do not poll by name for 60 s, report the backend reason directly
     throw new Error(
-      `Room ${roomName} 保存被拒绝: HTTP ${res.status()} ${body.slice(0, 500)}\n请求体: ${(res.request().postData() ?? '(no body)').slice(0, 2000)}`
+      `saving Room ${roomName} was rejected: HTTP ${res.status()} ${body.slice(0, 500)}\nrequest body: ${(res.request().postData() ?? '(no body)').slice(0, 2000)}`
     );
   }
   if (!roomId) {
     await expect
       .poll(async () => (roomId = await findRoomIdByName(page, roomName)), {
-        message: `Room 保存返回 HTTP ${res.status()},且未能在列表中找到 ${roomName}`,
+        message: `saving the Room returned HTTP ${res.status()} and ${roomName} was not found in the list`,
         timeout: PAGE_READY_TIMEOUT,
       })
       .toBeTruthy();
@@ -510,23 +701,26 @@ export async function saveNewRoom(page: Page, created: CreatedData, roomName: st
   return { id: roomId!, name: roomName };
 }
 
-/** 通过 UI(Add Room 页面)创建测试 Room;Room Rate 为保存的必填项,默认添加 ROOM_DATA.roomRate */
+/** Create a test Room through the UI (Add Room page); Room Rate is required for saving, ROOM_DATA.roomRate is added by default */
 export async function createRoomViaUi(page: Page, created: CreatedData, opts: RoomOptions = {}): Promise<CreatedRoom> {
   const name = uniqueName(opts.nameLabel ?? 'RM');
+  // an Add-On needs a facility that has Active Add-On Equipment: found (or prepared) first when no facility is forced
+  const facilityName = opts.addOn && !opts.facilityName ? await ensureAddOnFacility(page, created) : opts.facilityName;
   await openAddRoom(page);
-  await fillRoomInformation(page, name, opts);
+  const chosen = await fillRoomInformation(page, name, { ...opts, facilityName });
   if (opts.photos?.length) await uploadPhotosAndWait(page, opts.photos);
   if (opts.permanentEquipment) await addPermanentEquipment(page, opts.permanentEquipment);
   const addOnName = opts.addOn ? await addAddOnEquipment(page, ROOM_DATA.addOnPrice) : undefined;
+  for (const n of opts.addOnNames ?? []) await addAddOnEquipment(page, ROOM_DATA.addOnPrice, n);
   await addRoomRate(page, opts.rateDays ?? ROOM_DATA.roomRate.days, opts.rateWindow);
   const room = await saveNewRoom(page, created, name);
-  return { ...room, addOnName };
+  return { ...room, ...chosen, addOnName };
 }
 
 /**
- * 点击 Edit Room 页面的 Save 并等待保存成功。
- * QA 网关偶发 504(combookingas-gateway-timeout),但后端实际已保存;遇到 504 不直接失败,
- * 由调用方随后在详情页断言数据是否真正保存(与 saveNewRoom 的处理一致)。
+ * Click Save on the Edit Room page and wait until it is saved.
+ * An occasional QA gateway 504 (combookingas-gateway-timeout) happens although the backend saved; a 504 does not fail directly,
+ * the caller then asserts on the details page whether the data was really saved (same as saveNewRoom).
  */
 export async function saveRoomEdit(page: Page, id: string): Promise<void> {
   const save = page.getByRole('main').getByRole('button', { name: 'Save' });
@@ -535,31 +729,31 @@ export async function saveRoomEdit(page: Page, id: string): Promise<void> {
   await save.click();
   const res = await response;
   if (res.status() === 504) {
-    test.info().annotations.push({ type: 'warning', description: `保存 Room ${id} 返回 HTTP 504,改为在详情页确认结果` });
+    test.info().annotations.push({ type: 'warning', description: `saving Room ${id} returned HTTP 504, the result is confirmed on the details page` });
     await page.waitForTimeout(2000);
     return;
   }
-  if (!res.ok()) throw new Error(`保存 Room ${id} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+  if (!res.ok()) throw new Error(`saving Room ${id} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
   await expect(page).not.toHaveURL(/\/rooms\/edit\//, { timeout: PAGE_READY_TIMEOUT });
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: Combine Room 页面(/rooms/combine/add/{baseId})
-// 已确认(2026-10-05 QA 只读探测):
-//   - 标题 "Combine Room";按钮 Cancel / Save(必填项完成前 Save 为 disabled)
-//   - Adjacent Rooms: "+ Add Adjacent Room" 每次新增一行;每行 data-testid="adjacent-room-card-{key}",
-//     下拉 textbox "Adjacent Room Name",删除按钮 "Delete adjacent room",
-//     行内文字 "Maximum Capacity: {n} Room Layout: {layout}"
-//   - 下拉候选: 同一 Facility 的 Active 单个 Room;不含 Base Room;其他行已选中的 Room 不再出现
-//   - 选中后出现 "Rooms Combined With"(data-testid=rooms-combined-with-test-id)与
+// Helpers: Combine Room page (/rooms/combine/add/{baseId})
+// Confirmed (read-only QA probe 2026-10-05):
+//   - title "Combine Room"; buttons Cancel / Save (Save is disabled until the required fields are done)
+//   - Adjacent Rooms: "+ Add Adjacent Room" adds one row each time; each row data-testid="adjacent-room-card-{key}",
+//     dropdown textbox "Adjacent Room Name", delete button "Delete adjacent room",
+//     row text "Maximum Capacity: {n} Room Layout: {layout}"
+//   - dropdown candidates: Active single Rooms of the same Facility; not the Base Room; Rooms selected in other rows are not listed again
+//   - after selecting, "Rooms Combined With" (data-testid=rooms-combined-with-test-id) and
 //     "Summary of Combined Rooms"(data-testid=summary-of-combined-rooms-test-id):
-//       Room Name = "Base + A + B",Square Footage = 合计 "{n} sqft",
-//       Maximum Capacity = 合计(input#input-maximum-capacity,可编辑)
+//       Room Name = "Base + A + B", Square Footage = total "{n} sqft",
+//       Maximum Capacity = total (input#input-maximum-capacity, editable)
 // ---------------------------------------------------------------------------
 
 export const COMBINE_ROOM_URL = (baseId: string) => `${ADMIN_ORIGIN}/en-us/affiliate/booking/rooms/combine/add/${baseId}`;
 
-/** 从 Room Listing 的行菜单进入 Combine Room 页面(与用户确认的入口一致) */
+/** Open the Combine Room page from the row menu of Room Listing (same entry as confirmed by the user) */
 export async function openCombineRoomFromList(page: Page, base: RoomRef): Promise<void> {
   await gotoRoomList(page);
   await searchRoom(page, base.name);
@@ -568,12 +762,12 @@ export async function openCombineRoomFromList(page: Page, base: RoomRef): Promis
   await expect(page.getByRole('main').getByRole('button', { name: '+ Add Adjacent Room' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
 }
 
-/** 所有 Adjacent Room 行(按页面顺序) */
+/** All Adjacent Room rows (in page order) */
 export function adjacentRoomCards(page: Page): Locator {
   return page.getByRole('main').locator('[data-testid^="adjacent-room-card-"]');
 }
 
-/** 新增一行 Adjacent Room,返回该行 */
+/** Add one Adjacent Room row and return it */
 export async function addAdjacentRoomRow(page: Page): Promise<Locator> {
   const before = await adjacentRoomCards(page).count();
   await page.getByRole('main').getByRole('button', { name: '+ Add Adjacent Room' }).click();
@@ -582,8 +776,8 @@ export async function addAdjacentRoomRow(page: Page): Promise<Locator> {
 }
 
 /**
- * 展开某一行的 Adjacent Room 下拉,返回该行的候选名称(读取后收起下拉)。
- * 只读取当前行 card 内的 option(每行有自己的 listbox,其他行的 listbox 在 DOM 中隐藏)。
+ * Open the Adjacent Room dropdown of a row and return its candidate names (the dropdown is closed after reading).
+ * Only the options inside the card of this row are read (each row has its own listbox; those of other rows are hidden in the DOM).
  */
 export async function adjacentRoomOptions(page: Page, card: Locator): Promise<string[]> {
   const box = card.getByRole('textbox', { name: 'Adjacent Room Name' });
@@ -591,16 +785,16 @@ export async function adjacentRoomOptions(page: Page, card: Locator): Promise<st
   const options = card.getByRole('option');
   await expect(options.first()).toBeVisible();
   const names = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  await box.click(); // 再次点击收起下拉
+  await box.click(); // click again to close the dropdown
   await expect(options.first()).toBeHidden();
   return names;
 }
 
 /**
- * 在指定行选择一个 Adjacent Room 并校验回显。
- * 注意: 页面上每一行都有自己的下拉 listbox(其他行的下拉在 DOM 中保持隐藏),
- * 因此只在当前行的 card 内查找选项,不能用全局 [role=option]:visible
- * (否则会匹配到正在收起动画中的其他行选项,点击时报 "element is not visible")。
+ * Select an Adjacent Room in the given row and check the shown value.
+ * Note: every row has its own dropdown listbox (the dropdowns of other rows stay hidden in the DOM),
+ * so options are only searched inside the card of this row, not with a global [role=option]:visible
+ * (that would match options of other rows during the close animation and fail with "element is not visible").
  */
 export async function selectAdjacentRoom(page: Page, card: Locator, roomName: string): Promise<void> {
   const box = card.getByRole('textbox', { name: 'Adjacent Room Name' });
@@ -609,7 +803,7 @@ export async function selectAdjacentRoom(page: Page, card: Locator, roomName: st
   await expect(box).toHaveValue(roomName);
 }
 
-/** 新增一行并选择 Adjacent Room,返回该行 */
+/** Add one row, select an Adjacent Room and return the row */
 export async function addAdjacentRoom(page: Page, roomName: string): Promise<Locator> {
   const card = await addAdjacentRoomRow(page);
   await selectAdjacentRoom(page, card, roomName);
@@ -624,7 +818,7 @@ export function combinedSummarySection(page: Page): Locator {
   return page.getByRole('main').getByTestId('summary-of-combined-rooms-test-id');
 }
 
-/** Summary 中的 Maximum Capacity 输入框(已确认 id=input-maximum-capacity) */
+/** Maximum Capacity input of the Summary (confirmed id=input-maximum-capacity) */
 export function combinedCapacityInput(page: Page): Locator {
   return page.getByRole('main').locator('input#input-maximum-capacity');
 }
@@ -636,9 +830,9 @@ export interface CombinedSummary {
 }
 
 /**
- * Summary 中某个字段的 textbox:按 label 文本定位最内层的 [label + textbox] 容器。
- * 2026-10-19 新域名页面快照确认: Summary 字段已从纯文本改为输入框,label 末尾带 " *"
- * (如 "Room Name *"、"Total Square Footage *"),且 Total Square Footage 的 textbox 没有 accessible name。
+ * Textbox of a Summary field: the innermost [label + textbox] container is located by the label text.
+ * Confirmed by the page snapshot of the new domain 2026-10-19: the Summary fields changed from plain text to inputs, the labels end with " *"
+ * (e.g. "Room Name *", "Total Square Footage *"), and the Total Square Footage textbox has no accessible name.
  */
 function summaryFieldInput(section: Locator, label: RegExp): Locator {
   const page = section.page();
@@ -651,7 +845,7 @@ function summaryFieldInput(section: Locator, label: RegExp): Locator {
     .first();
 }
 
-/** 输入框存在则读取其值;不存在(旧页面为纯文本)返回 undefined,由调用方回退到 innerText 解析 */
+/** Read the value when the input exists; when it does not (old page with plain text) return undefined so the caller falls back to innerText */
 async function inputValueIfPresent(input: Locator): Promise<string | undefined> {
   const present = await input
     .waitFor({ state: 'attached', timeout: 5000 })
@@ -660,23 +854,23 @@ async function inputValueIfPresent(input: Locator): Promise<string | undefined> 
   return present ? (await input.inputValue()).trim() : undefined;
 }
 
-/** 读取 Summary of Combined Rooms 中自动生成的名称 / 面积 / 容量(新页面读输入框,旧页面回退到文本解析) */
+/** Read the generated name / area / capacity of Summary of Combined Rooms (inputs on the new page, text on the old page) */
 export async function readCombinedSummary(page: Page): Promise<CombinedSummary> {
   const section = combinedSummarySection(page);
   await expect(section).toBeVisible();
 
-  // Room Name: 新页面为 label "Room Name *" + textbox(accessible name "Room Name & Floor")
+  // Room Name: on the new page label "Room Name *" + textbox (accessible name "Room Name & Floor")
   const nameInput = section
     .getByRole('textbox', { name: 'Room Name & Floor' })
     .or(summaryFieldInput(section, /^\s*Room Name\s*\*?\s*$/))
     .first();
-  // Total Square Footage: 新页面为 label "Total Square Footage *" + disabled textbox,值如 "750 sqft"
+  // Total Square Footage: on the new page label "Total Square Footage *" + disabled textbox, value like "750 sqft"
   const footageInput = summaryFieldInput(section, /^\s*(Total\s+)?Square Footage\s*\*?\s*$/);
 
   const nameValue = await inputValueIfPresent(nameInput);
   const footageValue = await inputValueIfPresent(footageInput);
 
-  // 旧页面(纯文本)兼容: 输入框不存在时按 innerText 解析
+  // old page (plain text): parsed from innerText when the inputs do not exist
   const legacyText = nameValue === undefined || footageValue === undefined
     ? (await section.innerText()).replace(/\s+/g, ' ')
     : '';
@@ -689,10 +883,10 @@ export async function readCombinedSummary(page: Page): Promise<CombinedSummary> 
 }
 
 /**
- * 通过 UI 创建 Combined Room(用户提供的流程 + 设计稿):
+ * Create a Combined Room through the UI (flow given by the user + design):
  * Listing "..." -> Combine Room -> /rooms/combine/add/{baseId} -> + Add Adjacent Room ->
- * 选择 Adjacent Room -> + Add Room Rate -> Save。Combined Room 默认 Active。
- * 注: Combine 页面 Save 前是否还有其他必填项未确认,Room Rate 按 Add Room 的规则添加。
+ * select Adjacent Rooms -> + Add Room Rate -> Save. A Combined Room is Active by default.
+ * Note: other required fields before Save on the Combine page are not confirmed; Room Rate is added with the Add Room rule.
  */
 export async function createCombinedRoomViaUi(page: Page, created: CreatedData, base: RoomRef, adjacent: RoomRef): Promise<RoomRef> {
   await openCombineRoomFromList(page, base);
@@ -701,7 +895,7 @@ export async function createCombinedRoomViaUi(page: Page, created: CreatedData, 
   return saveCombinedRoom(page, created, [base.name, adjacent.name]);
 }
 
-/** 点击 Combine Room 页面的 Save,按名称查找并记录新建的 Combined Room(网关偶发 504 时也能确认) */
+/** Click Save on the Combine Room page, find the new Combined Room by name and record it (also confirmed on an occasional gateway 504) */
 export async function saveCombinedRoom(page: Page, created: CreatedData, expectedNames: string[]): Promise<RoomRef> {
   const main = page.getByRole('main');
   await expect(main.getByRole('button', { name: 'Save' })).toBeEnabled();
@@ -711,22 +905,22 @@ export async function saveCombinedRoom(page: Page, created: CreatedData, expecte
   );
   await main.getByRole('button', { name: 'Save' }).click();
   const res = await response;
-  // 附上创建请求体,便于核对页面上选择的值(如 Summary 中的 Room Status)是否被提交
+  // attach the create request body to check whether the values chosen on the page (e.g. Room Status of the Summary) were submitted
   await test.info().attach('combined-room-create-request', {
     body: `HTTP ${res.status()}\n${res.request().postData() ?? '(no body)'}`,
     contentType: 'text/plain',
   });
   const statusInBody = (res.request().postData() ?? '').match(/"status"\s*:\s*"[^"]*"/g);
-  console.log(`[saveCombinedRoom] POST HTTP ${res.status()} status 字段: ${statusInBody?.join(', ') ?? '(请求体中没有 status)'}`);
-  // 只接受 type=combined-room、组成 Room 完全一致、且不是本用例创建的子房间(单个 Room)的 ID。
-  // 新接口没有 venueNames,组成 Room 通过 venueIds 换算(见 componentRoomNames),因此需要完整的 Room 列表。
+  console.log(`[saveCombinedRoom] POST HTTP ${res.status()} status field: ${statusInBody?.join(', ') ?? '(no status in the request body)'}`);
+  // only accept an ID with type=combined-room, exactly the same component Rooms and not one of the component (single) Rooms of this test.
+  // The new API has no venueNames; component Rooms are mapped through venueIds (see componentRoomNames), so the full Room list is needed.
   const isTargetCombined = (r: RoomData | undefined, all: RoomData[]) => {
     if (!r || r.type !== 'combined-room' || created.roomIds.includes(r.resourceId)) return false;
     const parts = componentRoomNames(r, all);
     return parts.length === expectedNames.length && expectedNames.every((n) => parts.includes(n));
   };
 
-  // 1) 优先使用创建接口返回的 resourceId,并用 GET 校验其确实是该 Combined Room
+  // 1) prefer the resourceId returned by the create API and check with GET that it is this Combined Room
   let combinedId: string | undefined;
   if (res.ok()) {
     const fromResponse: string | undefined = await res
@@ -737,7 +931,7 @@ export async function saveCombinedRoom(page: Page, created: CreatedData, expecte
       combinedId = fromResponse;
     }
   }
-  // 2) 504 等情况: 从列表按组成 Room 查找(同样排除子房间 ID)
+  // 2) on 504 and similar: search the list by component Rooms (component Room IDs excluded as well)
   if (!combinedId) {
     const findCombined = async () => {
       const all = await listRooms(page);
@@ -745,7 +939,7 @@ export async function saveCombinedRoom(page: Page, created: CreatedData, expecte
     };
     await expect
       .poll(async () => (combinedId = await findCombined()), {
-        message: `Combined Room 保存返回 HTTP ${res.status()},且未能找到由 ${expectedNames.join(' + ')} 组成的 Combined Room`,
+        message: `saving the Combined Room returned HTTP ${res.status()} and no Combined Room of ${expectedNames.join(' + ')} was found`,
         timeout: PAGE_READY_TIMEOUT,
       })
       .toBeTruthy();
@@ -755,7 +949,7 @@ export async function saveCombinedRoom(page: Page, created: CreatedData, expecte
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: Room Thumbnail(s) 上传(Test Case 3 / 4;选择器与 EVN-64 Facility 上传组件相同,已确认)
+// Helpers: Room Thumbnail(s) upload (Test Case 3 / 4; same selectors as the EVN-64 Facility upload component, confirmed)
 // ---------------------------------------------------------------------------
 
 export interface UploadFile {
@@ -781,9 +975,9 @@ export async function uploadPhotos(page: Page, files: UploadFile[]): Promise<voi
 }
 
 /**
- * 与手动操作一致: 逐张上传,并等待该照片真正上传到 S3(PUT 成功)后再上传下一张。
- * 一次性同时选择多张时,前端会中断前一个 S3 上传(net::ERR_ABORTED),导致保存后 images 为空。
- * startCount: 上传前已有的照片数(Edit 页面可能已有照片)。
+ * Same as the manual steps: upload one by one and wait until each photo really reaches S3 (PUT succeeded) before the next one.
+ * Selecting several files at once makes the frontend abort the previous S3 upload (net::ERR_ABORTED), so images is empty after saving.
+ * startCount: photos already there before the upload (the Edit page may already have photos).
  */
 export async function uploadPhotosAndWait(page: Page, files: UploadFile[], startCount = 0): Promise<void> {
   for (const [i, photo] of files.entries()) {
@@ -793,13 +987,13 @@ export async function uploadPhotosAndWait(page: Page, files: UploadFile[], start
     );
     await uploadPhotos(page, [photo]);
     const res = await s3Put;
-    expect(res.ok(), `第 ${i + 1} 张照片上传到 S3 失败: HTTP ${res.status()}`).toBeTruthy();
+    expect(res.ok(), `uploading photo ${i + 1} to S3 failed: HTTP ${res.status()}`).toBeTruthy();
     await expect(uploadCounter(page)).toHaveText(uploadCounterText(startCount + i + 1));
   }
   await expect(uploadedThumbnails(page)).toHaveCount(startCount + files.length);
 }
 
-/** 校验上传被拒绝: 计数与缩略图数量保持不变;若配置了错误文案,同时校验提示 */
+/** Check that an upload is rejected: the counter and the thumbnail count stay the same; with a configured error text the message is checked too */
 export async function expectUploadRejected(page: Page, expectedCount: number): Promise<void> {
   await expect(uploadCounter(page)).toHaveText(uploadCounterText(expectedCount));
   await expect(uploadedThumbnails(page)).toHaveCount(expectedCount);
@@ -809,8 +1003,8 @@ export async function expectUploadRejected(page: Page, expectedCount: number): P
 }
 
 /**
- * 用浏览器 canvas 生成页面建议尺寸(1002 x 400)的真实 PNG / JPEG,不依赖额外的库。
- * 每张图颜色不同,便于在截图中区分上传顺序。
+ * Generate real PNG / JPEG images with the size suggested by the page (1002 x 400) with a browser canvas, no extra library.
+ * Each image has a different colour, so the upload order can be seen in screenshots.
  */
 export async function realImage(page: Page, baseName: string, mimeType: string, width = 1002, height = 400): Promise<UploadFile> {
   const dataUrl = await page.evaluate(
@@ -835,7 +1029,7 @@ export async function realImage(page: Page, baseName: string, mimeType: string, 
   return { name: `${baseName}.${mimeType === 'image/png' ? 'png' : 'jpg'}`, mimeType, buffer };
 }
 
-/** 1x1 像素的有效 PNG / JPEG;padToBytes 用于生成超过大小限制的文件(在文件末尾追加填充字节) */
+/** Valid 1x1 pixel PNG / JPEG; padToBytes creates files larger than the size limit (padding bytes appended at the end) */
 export function validImage(baseName: string, mimeType: string, padToBytes = 0): UploadFile {
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -856,32 +1050,211 @@ export function tinyGif(): Buffer {
 }
 
 // ---------------------------------------------------------------------------
-// 辅助函数: Active Booking(Test Case 15 / 18)
+// Helpers: Active Booking (Test Case 15 / 18)
 //
-// 代码库中没有现成的 "创建 / 查找 Active Booking" helper(NGCOM-MyBookings / NGCOM-BookARoom 只读取
-// 页面展示,不创建预订),因此在这里实现。功能尚未部署,以下流程依据用户提供的设计稿:
-//   ABO Portal Room 详情 -> "Book Room"(実際は "予約する")-> Choose Date & Time (1/2) -> Next
+// The code has no existing "create / find Active Booking" helper (NGCOM-MyBookings / NGCOM-BookARoom only read
+// what the pages show and create no bookings), so it is implemented here. The feature is not deployed; the flow follows the design from the user:
+//   ABO Portal Room details -> "Book Room" (actually "予約する") -> Choose Date & Time (1/2) -> Next
 //   -> Add Booking Details (2/2) -> Checkout
-// 弹窗内的选择器 / 文案均为假设(见 tests/data/room.data.ts 的 ACTIVE_BOOKING),部署后需核对。
+// The dialog selectors / texts are assumed (see ACTIVE_BOOKING in tests/data/room.data.ts) and must be checked after deployment.
 // ---------------------------------------------------------------------------
 
 /**
- * 找到/准备一个存在 Active Booking 的 Room:
- *   1) 若配置了 ROOM_WITH_ACTIVE_BOOKING,直接使用该现有 Room(不创建数据);
- *   2) 否则在 Admin 创建一个 Active 的测试 Room,再在 ABO Portal 中为它创建一条 Booking。
+ * Find / prepare a Room with an Active Booking:
+ *   1) with ROOM_WITH_ACTIVE_BOOKING set, use that existing Room (no data is created);
+ *   2) otherwise create an Active test Room in an ABO-bookable Facility (resolveAboFacility, no fixed name) and then a
+ *      Booking for it on the ABO Portal.
  */
 export async function ensureRoomWithActiveBooking(page: Page, browser: Browser, created: CreatedData): Promise<RoomRef> {
   if (ACTIVE_BOOKING.existingRoomName) {
     const id = await findRoomIdByName(page, ACTIVE_BOOKING.existingRoomName);
-    if (!id) throw new Error(`未找到 ROOM_WITH_ACTIVE_BOOKING 指定的 Room: ${ACTIVE_BOOKING.existingRoomName}`);
+    if (!id) throw new Error(`the Room set in ROOM_WITH_ACTIVE_BOOKING was not found: ${ACTIVE_BOOKING.existingRoomName}`);
     return { id, name: ACTIVE_BOOKING.existingRoomName };
   }
+  const facilityName = await resolveAboFacility(page, browser, created);
   const room = await createRoomViaUi(page, created, {
-    facilityName: ACTIVE_BOOKING.aboLocation,
+    facilityName,
     rateDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   });
+  expect(room.facilityName, `the Active Booking test Room must be created in ${facilityName}`).toBe(facilityName);
   await bookRoomOnAbo(page, browser, created, room);
   return room;
+}
+
+/** Active facilities of the Admin API (all pages), name -> id */
+async function adminActiveFacilities(page: Page): Promise<Map<string, string>> {
+  const rows = await getAllPages<{ facilityId: string; name: string; status: string }>(page.request, '/facilities?status=active', 'facilities');
+  return new Map(rows.filter((f) => f.status === 'active').map((f) => [f.name, f.facilityId]));
+}
+
+/** Names offered by the Facility dropdown of the Add Room page (opened and closed, nothing is saved) */
+export async function addRoomFacilityOptions(page: Page): Promise<string[]> {
+  await openAddRoom(page);
+  return dropdownNames(page, 'Facility');
+}
+
+/** Names offered by the Room Type dropdown of the Add Room page for the facility (nothing is saved) */
+export async function addRoomTypeOptions(page: Page, facilityName: string): Promise<string[]> {
+  await openAddRoom(page);
+  await selectOptionOrFirst(page, 'Facility', facilityName);
+  return dropdownNames(page, 'Room Type');
+}
+
+/** Option texts of a dropdown of the Add Room page (opened and closed again) */
+async function dropdownNames(page: Page, textboxName: string): Promise<string[]> {
+  const main = page.getByRole('main');
+  const textbox = main.getByRole('textbox', { name: textboxName, exact: true });
+  await textbox.click();
+  const wrapper = page.getByTestId('dropdown-wrapper-test-id').filter({ has: page.getByRole('textbox', { name: textboxName, exact: true }) }).first();
+  const options = wrapper.getByRole('option').or(wrapper.getByRole('listitem'));
+  await expect(options.first(), `the Add Room ${textboxName} dropdown shows no option`).toBeVisible();
+  const names = (await options.allInnerTexts()).map((s) => s.trim()).filter(Boolean);
+  await textbox.click(); // close
+  return names;
+}
+
+/**
+ * Facility for the "Active Booking" tests (Room TC15 / TC18, Combine TC18 / TC20), resolved at runtime instead of the
+ * former fixed ACTIVE_BOOKING.aboLocation ("Amway Plaza Tokyo"):
+ *   1. facilities that are active for the ABO Portal (GET /facilities?status=active with the ABO session, the list
+ *      the ABO search / booking pages use) AND offered by the Admin Add Room dropdown (so a test Room can be created);
+ *      ROOM_BOOKING_ABO_LOCATION is tried first when it is in that set;
+ *   2. none: a temporary Facility "${ACTIVE_BOOKING.tempFacilityPrefix}-<timestamp>" is created through the Admin API
+ *      (pushed to created.facilities right away, retired by cleanupCreatedFacilities in afterEach) and the test waits
+ *      until the ABO Portal returns it (Admin changes reach ABO with a delay).
+ * The booking itself (bookRoomOnAbo) still needs a working ABO payment on QA.
+ */
+export async function resolveAboFacility(page: Page, browser: Browser, created: CreatedData): Promise<string> {
+  const aboOrigin = new URL(NGCOM_BOOKING_URL).origin;
+  const aboActive = async (): Promise<string[]> => {
+    let names: string[] = [];
+    await withAboPortal(browser, async (abo) => {
+      names = (await new FacilityApi(abo.request, aboOrigin).activeFacilities()).map((f) => f.name);
+    });
+    return names;
+  };
+  const [onAbo, offered] = [await aboActive(), await addRoomFacilityOptions(page)];
+  const usable = onAbo.filter((n) => offered.includes(n));
+  const preferred = ACTIVE_BOOKING.aboLocation;
+  const chosen = preferred && usable.includes(preferred) ? preferred : usable[0];
+  await test.info().attach('abo-facility', {
+    body: JSON.stringify({ preferred: preferred || '(none)', activeOnAbo: onAbo, offeredByAddRoom: offered, chosen: chosen ?? '(create)' }, null, 2),
+    contentType: 'text/plain',
+  });
+  if (chosen) return chosen;
+
+  // no ABO-bookable facility that Admin can add rooms to: temporary facility
+  const t = ACTIVE_BOOKING.tempFacility;
+  const name = `${ACTIVE_BOOKING.tempFacilityPrefix}-${Date.now()}`;
+  const res = await new AdminFacilityApi(page.request, ADMIN_ORIGIN).create({
+    name,
+    description: t.description,
+    contactNo: t.contactNo,
+    address: { ...t.address },
+    operationHours: t.operationHours.map((h) => ({ ...h, days: [...h.days] })),
+    facilityMap: t.facilityMap,
+  });
+  if (!res.ok) throw new Error(`no ABO-bookable facility on QA and creating ${name} failed: ${res.detail}`);
+  (created.facilities ??= []).push({ id: res.facilityId, name });
+  await expect.poll(async () => (await adminActiveFacilities(page)).has(name), { message: `${name} should be active in Admin`, timeout: PAGE_READY_TIMEOUT }).toBe(true);
+  await expect
+    .poll(async () => (await aboActive()).includes(name), { message: `${name} should be visible on the ABO Portal`, timeout: 3 * 60 * 1000, intervals: [5000, 10000] })
+    .toBe(true);
+  return name;
+}
+
+/** afterEach: retire the temporary facilities of `created` (DELETE, else deactivate; QA cannot delete). Never throws. */
+export async function cleanupCreatedFacilities(page: Page, tag: string, created: CreatedData): Promise<void> {
+  const api = new AdminFacilityApi(page.request, ADMIN_ORIGIN);
+  for (const f of created.facilities ?? []) {
+    const r = await api.retire(f.id);
+    if (!r.ok) reportCleanupNeeded(tag, `temporary Facility ${f.name} (${f.id}): ${r.detail}`);
+    else console.log(`[${tag}] temporary Facility ${f.name}: ${r.detail}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Add-On Equipment precondition (TC6 / TC7 of Room Management, TC11 / TC12 of Combine Room)
+// ---------------------------------------------------------------------------
+
+const EQUIPMENT_URL = `${ADMIN_ORIGIN}/en-us/affiliate/booking?tab=equipment`;
+
+interface ApiEquipment {
+  equipmentId: string;
+  name: string;
+  status: string;
+  facility?: { facilityId: string; name: string };
+}
+
+/**
+ * Facility whose Add Room "+ Add Equipment" dropdown has at least one Active Add-On Equipment (no fixed facility, no
+ * assumption that the first facility has equipment):
+ *   1. GET /equipment (all pages): active equipment grouped by facility, limited to facilities the Add Room dropdown
+ *      offers; ROOM_FACILITY_NAME (ROOM_DATA.facilityName) is preferred when it qualifies;
+ *   2. none: ONE temporary Active equipment "AUTO-ROOM-EQ-<timestamp>" is created through the Add New Equipment dialog
+ *      (the UI flow of EVN-141; a direct POST /equipment is rejected with 400 by the backend) in the first offered
+ *      facility, pushed to created.equipmentIds and deleted by cleanupCreatedEquipment in afterEach (after the rooms).
+ */
+export async function ensureAddOnFacility(page: Page, created: CreatedData): Promise<string> {
+  const offered = await addRoomFacilityOptions(page);
+  const equipment = await getAllPages<ApiEquipment>(page.request, '/equipment', 'equipment', { lenient: true });
+  const withAddOn = [...new Set(
+    equipment.filter((e) => e.status === 'active' && e.facility?.name && offered.includes(e.facility.name)).map((e) => e.facility!.name)
+  )];
+  const preferred = ROOM_DATA.facilityName;
+  const chosen = preferred && withAddOn.includes(preferred) ? preferred : withAddOn[0];
+  await test.info().attach('add-on-facility', {
+    body: JSON.stringify({ offeredByAddRoom: offered, withActiveAddOn: withAddOn, chosen: chosen ?? '(create equipment)' }, null, 2),
+    contentType: 'text/plain',
+  });
+  if (chosen) return chosen;
+
+  const facilityName = preferred && offered.includes(preferred) ? preferred : offered[0];
+  if (!facilityName) throw new Error('the Add Room Facility dropdown offers no facility');
+  await createTemporaryEquipment(page, created, facilityName);
+  return facilityName;
+}
+
+/**
+ * Names of `count` Active Add-On Equipment of the facility: existing ones first, the missing ones are created
+ * (AUTO-ROOM-EQ-{label}-..., registered in created.equipmentIds). Throws when the equipment list cannot be read.
+ */
+export async function ensureFacilityEquipment(page: Page, created: CreatedData, facilityName: string, count: number, label: string): Promise<string[]> {
+  const all = await getAllPages<ApiEquipment>(page.request, '/equipment', 'equipment');
+  const active = all.filter((e) => e.status === 'active' && e.facility?.name === facilityName).map((e) => e.name);
+  const names = [...new Set(active)].slice(0, count);
+  while (names.length < count) names.push(await createTemporaryEquipment(page, created, facilityName, `EQ-${label}`));
+  return names;
+}
+
+/** One Active Add-On Equipment in the facility, through the Add New Equipment dialog (EVN-141 flow); registered for cleanup */
+async function createTemporaryEquipment(page: Page, created: CreatedData, facilityName: string, label = 'EQ'): Promise<string> {
+  const name = uniqueName(label);
+  await page.goto(EQUIPMENT_URL, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: 'Add New Equipment' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
+  await page.getByRole('button', { name: 'Add New Equipment' }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Add Equipment' });
+  await selectOption(dialog, 'Select Facility', facilityName);
+  await dialog.getByRole('textbox', { name: 'Qty *' }).fill('5');
+  await dialog.getByRole('textbox', { name: 'Name *' }).fill(name);
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled();
+  const response = page.waitForResponse(isApi('POST', '/equipment'), { timeout: PAGE_READY_TIMEOUT });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  const res = await response;
+  const body = await res.text().catch(() => '');
+  const id = /"equipmentId":"([^"]+)"/.exec(body)?.[1];
+  if (res.status() !== 201 || !id) throw new Error(`creating temporary Add-On Equipment ${name} in ${facilityName} failed: HTTP ${res.status()} ${body.slice(0, 300)}`);
+  (created.equipmentIds ??= []).push(id);
+  await expect(dialog).toBeHidden();
+  console.log(`[Room] temporary Add-On Equipment ${name} (${id}) created in ${facilityName}`);
+  return name;
+}
+
+/** afterEach (after the rooms that use it are deleted): delete the temporary Add-On Equipment (verified). Never throws. */
+export async function cleanupCreatedEquipment(page: Page, tag: string, created: CreatedData): Promise<void> {
+  if (!created.equipmentIds?.length) return;
+  await cleanupResources(tag, page.request, API_BASE, API_HEADERS,
+    created.equipmentIds.map((id) => ({ path: `/equipment/${id}`, label: `temporary Add-On Equipment ${id}` })));
 }
 
 /**
@@ -963,7 +1336,7 @@ export async function cancelAboBookingsForRoom(browser: Browser, roomId: string)
   }
 }
 
-/** 在独立的浏览器上下文中以 ABO 账号打开 ABO Portal(与 EVN-64 withAboPortal 相同) */
+/** Open the ABO Portal with the ABO account in a separate browser context (same as EVN-64 withAboPortal) */
 export async function withAboPortal(browser: Browser, fn: (abo: Page) => Promise<void>): Promise<void> {
   const context = await browser.newContext(fs.existsSync(NGCOM_AUTH_FILE) ? { storageState: NGCOM_AUTH_FILE } : {});
   const abo = await context.newPage();
@@ -976,9 +1349,9 @@ export async function withAboPortal(browser: Browser, fn: (abo: Page) => Promise
 }
 
 /**
- * ABO Portal: 为测试 Room 创建一条已付款(booked)的预订。
- * 不再从「部屋を予約」轮播里找卡片(只显示默认场所的前 10 个房间,新建的 Room 不在其中),
- * 而是按 Room ID 打开房间详情页,复用 EVN-337 / MyBookings 已确认的 createPaidBooking 流程。
+ * ABO Portal: create a paid (booked) booking for the test Room.
+ * The card is no longer searched in the 「部屋を予約」 carousel (it only shows the first 10 rooms of the default location, the new Room is not there);
+ * the room detail page is opened by Room ID and the createPaidBooking flow confirmed by EVN-337 / MyBookings is reused.
  */
 export async function createAboBooking(abo: Page, room: RoomRef): Promise<string> {
   await AboBasePage.dismissConsentOverlay(abo);
@@ -998,13 +1371,13 @@ export async function createAboBooking(abo: Page, room: RoomRef): Promise<string
 }
 
 /**
- * 校验操作因 Active Booking 被阻止:
- *   - 若调用了接口,必须是失败响应(>= 400);
- *   - 页面显示 "Unable to ..." 弹窗(标题按 Combined Room 设计稿假设),说明中提到 booking。
- * 为便于排查,先把接口响应与页面提示附加到报告。
+ * Check that the action is blocked because of an Active Booking:
+ *   - when the API was called, the response must be a failure (>= 400);
+ *   - the page shows an "Unable to ..." dialog (title assumed from the Combined Room design) whose text mentions the booking.
+ * For diagnosis the API response and the page message are attached to the report first.
  */
 export async function expectBlockedByActiveBooking(page: Page, response: Response | null, title: string): Promise<void> {
-  const body = response ? await response.text().catch(() => '') : '(未调用接口)';
+  const body = response ? await response.text().catch(() => '') : '(API not called)';
   const feedback = page.getByRole('dialog').or(page.getByRole('alert'));
   const shown = (await feedback.allInnerTexts().catch(() => [])).map((t) => t.trim()).filter(Boolean).join(' | ');
   await test.info().attach('active-booking-blocked', {
@@ -1013,9 +1386,9 @@ export async function expectBlockedByActiveBooking(page: Page, response: Respons
   });
 
   if (response) {
-    expect(response.status(), `存在 Active Booking 时操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);
+    expect(response.status(), `with an Active Booking the action should be rejected by the backend, actual response: ${body}`).toBeGreaterThanOrEqual(400);
   }
   const blocked = page.getByRole('dialog').filter({ hasText: title });
-  await expect(blocked, `应显示 "${title}" 提示, 实际页面提示: "${shown}"`).toBeVisible();
+  await expect(blocked, `the "${title}" message should be shown, actual page message: "${shown}"`).toBeVisible();
   await expect(blocked).toContainText(new RegExp(ACTIVE_BOOKING.blockedMessagePattern, 'i'));
 }

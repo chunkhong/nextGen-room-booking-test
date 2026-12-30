@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 /**
- * playwright.config.ts 静态解析器。
+ * Static parser of playwright.config.ts.
  *
- * 只读取源码并分析 TypeScript AST, 不 import / 不执行配置文件
- * (执行会加载 .env 并引入 utils/, 这里刻意避免)。
- * 只有字面量 (字符串 / 正则 / 数组) 能被确认; 其他写法一律标记为 "无法静态确认"。
+ * Only reads the source and analyses the TypeScript AST; the config file is never imported / executed
+ * (executing it would load .env and import utils/, which is avoided on purpose).
+ * Only literals (strings / regexes / arrays) can be confirmed; anything else is marked "cannot be confirmed statically".
  */
 
 export type Pattern =
@@ -16,14 +16,14 @@ export type Pattern =
 export interface ParsedProject {
   index: number;
   name: string | null;
-  /** 原始字面量, null = 未设置 */
+  /** Raw literal, null = not set */
   testDir: string | null;
-  /** null = 未设置 (继承顶层或使用 Playwright 默认值) */
+  /** null = not set (inherits the top level or uses the Playwright default) */
   testMatch: Pattern[] | null;
   testIgnore: Pattern[] | null;
   dependencies: string[];
   hasGrep: boolean;
-  /** 无法静态确认的原因; 非空时该 project 的匹配结果不可信 */
+  /** Reasons that cannot be confirmed statically; when not empty, the match result of this project is not reliable */
   unresolved: string[];
 }
 
@@ -31,7 +31,7 @@ export interface ParsedConfig {
   testDir: string | null;
   testMatch: Pattern[] | null;
   testIgnore: Pattern[] | null;
-  /** null = 配置中没有 projects 数组 */
+  /** null = the config has no projects array */
   projects: ParsedProject[] | null;
   unresolved: string[];
 }

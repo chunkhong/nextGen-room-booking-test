@@ -16,7 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: Settings, description: 'Backend, environment and data-source status' },
 ];
 
-/** 根据路径找到当前页面标题,/runs/RUN-1001 也匹配 /runs */
+/** Find the title of the current page by path; /runs/RUN-1001 also matches /runs */
 export function findNavItem(pathname: string): NavItem {
   if (pathname === '/') return NAV_ITEMS[0];
   return NAV_ITEMS.find((n) => n.to !== '/' && pathname.startsWith(n.to)) ?? NAV_ITEMS[0];

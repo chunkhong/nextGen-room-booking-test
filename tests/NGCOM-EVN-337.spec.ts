@@ -7,11 +7,11 @@ import { RoomDetailPage } from './pages/RoomDetailPage';
 import { BookingPage, SlotInfo } from './pages/BookingPage';
 import { CheckoutPage, checkoutDateTime, yenPattern } from './pages/CheckoutPage';
 import { RoomRateApi, ApiRoomDetail, API_HEADERS } from './helpers/roomRate';
-import { formatYmd } from './helpers/date';
+import { formatYmd, parseYmd } from './helpers/date';
 import { confirmAndPay, readThankYouIds, successUrlPattern, ConfirmedIds } from './helpers/checkoutPayment';
 import { cancelOwnBooking, cancelLeftoverOwnBookings } from './helpers/aboBooking';
 import { reportCleanupNeeded } from './helpers/cleanup';
-import { pickBookableRoom, PickedRoom } from './helpers/roomPicker';
+import { resolvePaymentRoom, cleanupPaymentRoom, PaymentRoom } from './helpers/paymentRoom';
 import { PaymentFlow, requireCards, cleanupCreated, waitUntilCancellable, CreatedBooking as PaymentBooking } from './helpers/paymentFlow';
 import { PAYMENT_CARDS } from './data/payment.data';
 import { EVN337_DATA, EVN337_TEXT, EVN337_BLOCKED, evn337Purpose } from './data/evn337.data';
@@ -20,9 +20,9 @@ import { EVN337_DATA, EVN337_TEXT, EVN337_BLOCKED, evn337Purpose } from './data/
  * EVN-337: Desktop - [ABO] Checkout Page (TC1-TC11, numbering of the EVN-337 test table 2026-11-20)
  *
  * Login: reuses the ABO session saved by ngcom-setup (chromium-ngcom project). No credentials in this file.
- * Test room: NOT hard-coded. The file-level beforeAll picks a bookable room (tests/helpers/roomPicker.ts): every active
- *   facility -> every active room with GET /resources/{id} 200, a weekday Room Rate long enough for the booked slots
- *   and a bookable day in the test date range; the room with the most add-ons wins. EVN337_ROOM_ID forces one room.
+ * Test room: NOT hard-coded. The file-level beforeAll goes through every active room of every active facility
+ *   (tests/helpers/paymentRoom.ts) and uses an existing one with enough free slots (most add-ons wins). Only when none
+ *   qualifies, a room with an add-on is created through the Admin Portal (needs playwright/.auth/admin.json) and deleted in afterAll. EVN337_ROOM_ID forces one.
  *   Name, facility, capacity, layout, prices and add-ons are read from the API / the page at runtime.
  * QA data this spec creates:
  *   - TC1-TC4 and TC11: each test clicks チェックアウト once -> 1 unpaid (pending) booking per test. Pending bookings
@@ -43,8 +43,8 @@ import { EVN337_DATA, EVN337_TEXT, EVN337_BLOCKED, evn337Purpose } from './data/
 const NGCOM_BOOKING_URL = process.env.NGCOM_BOOKING_URL || 'https://ngcom.qa.amway.co.jp/business/events/booking';
 const NGCOM_ORIGIN = new URL(NGCOM_BOOKING_URL).origin;
 
-/** Room picked once per worker in the file-level beforeAll */
-let picked: PickedRoom | undefined;
+/** Room resolved once per worker in the file-level beforeAll: an existing room with free slots, or a created one */
+let picked: PaymentRoom | undefined;
 
 function roomId(): string {
   if (!picked?.roomId) throw new Error('EVN-337: no test room was picked in beforeAll (see the beforeAll error)');
@@ -52,24 +52,17 @@ function roomId(): string {
 }
 
 test.beforeAll(async ({ browser }, testInfo) => {
-  test.setTimeout(3 * 60 * 1000);
-  const context = await browser.newContext(testInfo.project.use);
-  try {
-    const page = await context.newPage();
-    await AboBasePage.dismissConsentOverlay(page);
-    await ngcomLoginAndNavigate(page, NGCOM_BOOKING_URL);
-    const offsets = Object.values(EVN337_DATA.dateOffsetDays);
-    picked = await pickBookableRoom(page.request, NGCOM_ORIGIN, {
-      preferredRoomId: EVN337_DATA.roomId,
-      fromDays: Math.min(...offsets),
-      toDays: Math.max(...offsets) + EVN337_DATA.searchDays,
-      minWindowMinutes: EVN337_DATA.slotCount * 30,
-    });
-    console.log(`[EVN-337] test room: ${picked.facilityName} / ${picked.roomName} (${picked.roomId}), ${picked.addOns} add-on(s)`);
-    await testInfo.attach('EVN-337 test room', { body: JSON.stringify(picked, null, 2), contentType: 'text/plain' });
-  } finally {
-    await context.close();
-  }
+  test.setTimeout(16 * 60 * 1000);
+  picked = await resolvePaymentRoom(browser, testInfo.project.use, NGCOM_BOOKING_URL, {
+    preferredRoomId: EVN337_DATA.roomId,
+    fromDays: EVN337_DATA.minOffsetDays,
+    toDays: Math.max(...Object.values(EVN337_DATA.dateOffsetDays)) + EVN337_DATA.searchDays,
+    minWindowMinutes: EVN337_DATA.slotCount * 30,
+    minFreeSlots: EVN337_DATA.minFreeSlots,
+    minAddOns: EVN337_DATA.fixture.minAddOns,
+    fixture: EVN337_DATA.fixture,
+  });
+  console.log(`[EVN-337] test room: ${picked.facilityName} / ${picked.roomName} (${picked.roomId}), ${picked.source}`);
 });
 
 
@@ -182,27 +175,31 @@ async function openModal(page: Page, room: ApiRoomDetail): Promise<BookingPage> 
   const booking = new BookingPage(page);
   await detail.bookButton.click();
   await booking.expectStep1();
+  await booking.waitForDefaultDate();
   return booking;
 }
 
 /**
- * Step 1: the first bookable day on or after today + offset that has `slotCount` back-to-back free slots.
+ * Step 1: a day with `slotCount` back-to-back free slots. Days on or after today + offset come first; when the booking
+ * window of the room ends before that, the latest day before the offset is used (not earlier than minOffsetDays).
  * Slots from `earliestStartMinutes` are preferred (away from popular morning slots); when the room has no such run
- * that day (e.g. it closes earlier), any free run of the day is used. Uses the calendar API to skip unbookable days.
+ * that day (e.g. it closes earlier), any free run of the day is used. Days without a free slot are skipped by API.
  */
 async function chooseSlots(booking: BookingPage, api: RoomRateApi, offsetDays: number): Promise<{ date: Date; slots: SlotInfo[] }> {
-  const from = addDays(today(), offsetDays);
-  const days = await api.calendar(roomId(), formatYmd(from), formatYmd(addDays(from, EVN337_DATA.searchDays)));
-  for (const day of days.filter((d) => d.bookable)) {
-    const [y, m, dd] = day.date.split('-').map(Number);
-    const date = new Date(y, m - 1, dd);
+  const from = formatYmd(addDays(today(), offsetDays));
+  const first = formatYmd(addDays(today(), EVN337_DATA.minOffsetDays));
+  const last = formatYmd(addDays(today(), offsetDays + EVN337_DATA.searchDays));
+  const days = (await api.calendar(roomId(), first, last)).filter((d) => d.bookable).map((d) => d.date).sort();
+  for (const day of [...days.filter((d) => d >= from), ...days.filter((d) => d < from).reverse()]) {
+    if ((await api.freeSlots(roomId(), day)).length < EVN337_DATA.slotCount) continue;
+    const date = parseYmd(day);
     await booking.selectDate(date);
     const free = await booking.enabledSlots();
     const late = free.filter((s) => s.startMinutes >= EVN337_DATA.earliestStartMinutes);
     const run = BookingPage.consecutive(late, EVN337_DATA.slotCount) ?? BookingPage.consecutive(free, EVN337_DATA.slotCount);
     if (run) return { date, slots: run };
   }
-  throw new Error(`No ${EVN337_DATA.slotCount} consecutive free slots on room ${roomId()} from ${formatYmd(from)} (${EVN337_DATA.searchDays} days)`);
+  throw new Error(`No ${EVN337_DATA.slotCount} free slot(s) in a row on room ${roomId()} from ${first} to ${last}`);
 }
 
 /**
@@ -299,7 +296,9 @@ test.describe('EVN-337 [ABO] Checkout Page - without payment (TC1-TC4)', () => {
 
   test.afterEach(async () => {
     if (aborted.length) await attach('Aborted non-GET requests', aborted);
-    // The pending booking this test created cannot be cancelled by any API the test can reach (see file header)
+    // TODO(backend): cancel pending bookings here once there is a confirmed way. The repository has none: GET
+    // /bookings/{id}/cancellation answers cancellable:false for them, and the Admin "Cancel Booking" flow (cancelFromPanel
+    // in bookingList.ts) is only confirmed for booked bookings. Until then they are reported.
     for (const c of created.filter((b) => !b.paid && b.testId === test.info().testId)) {
       reportCleanupNeeded(
         'EVN-337',
@@ -326,7 +325,9 @@ test.describe('EVN-337 [ABO] Checkout Page - without payment (TC1-TC4)', () => {
     // Booking details (values typed in Step 2)
     await expect(checkout.field('date-time')).toContainText(checkoutDateTime(sel.date, sel.start, sel.end, sel.minutes));
     await expect(checkout.field('booking-purpose')).toContainText(sel.purpose);
-    await expect(checkout.field('room-layout')).toContainText(sel.layout);
+    // the layout chosen in Step 2; none when the room has no Room Layout configured (the dropdown is disabled then)
+    if (sel.layout) await expect(checkout.field('room-layout')).toContainText(sel.layout);
+    else expect(room.roomLayouts ?? [], 'Step 2 offered no layout, so the room should have none configured').toEqual([]);
     await expect(checkout.field('notes')).toContainText(EVN337_DATA.notes);
     await expect(checkout.field('attendees')).toContainText(String(EVN337_DATA.attendees));
     // ticket prices: the currency label changed with the QA data rebuild ("JPY 500" -> "500 円"); both are accepted
@@ -334,8 +335,10 @@ test.describe('EVN-337 [ABO] Checkout Page - without payment (TC1-TC4)', () => {
     await expect(checkout.field('ticket-prices')).toContainText(
       new RegExp(`前売: ${price(EVN337_DATA.advanceTicketPrice)}, 当日: ${price(EVN337_DATA.dayOfTicketPrice)}`)
     );
-    await expect(checkout.summaryAddOns).toContainText(sel.addOns.map((a) => a.name));
+    // add-ons in the booking details: the same names as chosen, in any order (none chosen: no add-on is listed)
+    const names = (list: string[]) => list.map((n) => n.replace(/\s+/g, ' ').trim()).sort();
     await expect(checkout.summaryAddOns).toHaveCount(sel.addOns.length);
+    expect(names(await checkout.summaryAddOns.allInnerTexts()), 'add-ons in the booking details').toEqual(names(sel.addOns.map((a) => a.name)));
 
     // Payment method section is shown, the new card option is available
     await expect(checkout.paymentMethod).toBeVisible();
@@ -347,12 +350,15 @@ test.describe('EVN-337 [ABO] Checkout Page - without payment (TC1-TC4)', () => {
     expect(expectedAddOns.length, 'every add-on selected in the modal should exist in GET /resources/{id}').toBe(sel.addOns.length);
     await expect(checkout.roomLine).toContainText(`${sel.start}–${sel.end}`);
     await expect(checkout.roomAmount).toHaveText(yenPattern(sel.roomPrice));
+    // Add-on lines are found by name: the page sorts them differently from the booking modal.
+    // No add-on chosen (e.g. the room has none): no line is shown and the total is the room price.
     await expect(checkout.orderAddOnLines).toHaveCount(sel.addOns.length);
-    for (let i = 0; i < sel.addOns.length; i++) {
-      const apiPrice = expectedAddOns.find((e) => e.name === sel.addOns[i].name)!.price;
-      await expect(checkout.orderAddOnLines.nth(i)).toContainText(sel.addOns[i].name);
-      await expect(checkout.orderAddOnAmount(i)).toHaveText(yenPattern(apiPrice));
+    for (const addOn of sel.addOns) {
+      const apiPrice = expectedAddOns.find((e) => e.name === addOn.name)!.price;
+      await expect(checkout.orderAddOnLine(addOn.name), `one order line for add-on "${addOn.name}"`).toHaveCount(1);
+      await expect(checkout.orderAddOnAmount(addOn.name), `price of add-on "${addOn.name}"`).toHaveText(yenPattern(apiPrice));
     }
+    if (sel.addOns.length === 0) await expect(checkout.totalAmount, 'without add-ons the total is the room price').toHaveText(yenPattern(sel.roomPrice));
     const total = sel.roomPrice + expectedAddOns.reduce((sum, e) => sum + e.price, 0);
     await expect(checkout.totalAmount).toHaveText(yenPattern(total));
 
@@ -706,6 +712,9 @@ test.describe('EVN-337 [ABO] Checkout Page - payment failed / reservation expire
   });
 });
 
-test.afterAll(async () => {
+test.afterAll(async ({ browser }) => {
   if (created.length) console.log(`[EVN-337] Bookings created in this run:\n${created.map((c) => JSON.stringify(c)).join('\n')}`);
+  // the backend may refuse to delete a room that still has pending bookings: then it is reported as CLEANUP NEEDED
+  test.setTimeout(3 * 60 * 1000);
+  await cleanupPaymentRoom(browser, picked, { deleteRooms: EVN337_DATA.fixture.cleanup });
 });

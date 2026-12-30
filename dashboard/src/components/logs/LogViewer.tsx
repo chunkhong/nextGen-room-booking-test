@@ -13,10 +13,10 @@ import { LogLine } from './LogLine';
 interface LogViewerProps {
   logs: LogEntry[];
   live?: boolean;
-  /** 合并查看多个运行时,在每行显示 runId */
+  /** When several runs are shown together, show the runId on each line */
   showRunId?: boolean;
   heightClass?: string;
-  /** 页脚显示的日志来源说明 */
+  /** Log source note shown in the footer */
   sourceLabel?: string;
 }
 

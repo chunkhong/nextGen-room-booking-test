@@ -10,14 +10,22 @@ export const EVN479_DATA = {
   /** Reason prefix of every closure created by automation (unique per test, used to find and clean it up) */
   reasonPrefix: 'AUTO-EVN479',
   /**
-   * Facility / rooms of the write tests.
-   * QA 2026-11-18 (read-only probe): "PJ8 Tower" is inactive; the Add Closure Facility dropdown offers
-   * "Amway Plaza Tokyo", "TechPark Tower", "アムウェイ・プラザ東京". Amway Plaza Tokyo has the active test rooms
-   * Training Room Test 1 / 2 and Meeting Room Test 1 (EVN-426 TC8/TC10/TC11 use Meeting Room Test 1 and Training Room Test 1).
+   * Facility / rooms of the write tests: NOT hard-coded (the former "Amway Plaza Tokyo" / "Training Room Test 2" /
+   * "Meeting Room Test 1" changed with the QA data). They are resolved at runtime by resolveClosureTarget in
+   * tests/helpers/closures.ts: an existing active facility with enough active, bookable rooms (TC4 needs >= 2), or a
+   * temporary facility + rooms created for the run and removed in afterEach. EVN479_FACILITY is only a preference.
    */
-  facilityName: process.env.EVN479_FACILITY || 'Amway Plaza Tokyo',
-  roomName: process.env.EVN479_ROOM || 'Training Room Test 2',
-  otherRoomName: process.env.EVN479_OTHER_ROOM || 'Meeting Room Test 1',
+  facilityName: process.env.EVN479_FACILITY || '',
+  /** Name prefix of temporary test data: facility "Auto-Closure-Facility-<ts>", rooms "AUTO-ROOM-Auto-Closure-Room-<ts>-<n>" */
+  tempPrefix: 'Auto-Closure',
+  tempRoomLabel: 'Auto-Closure-Room',
+  tempFacility: {
+    description: 'Temporary Facility created by Playwright EVN-479 (closures)',
+    contactNo: '+81 312345678',
+    address: { line1: '1-1 Marunouchi', city: 'Chiyoda-ku', state: 'Tokyo', postalCode: '100-0001', country: 'JPN' },
+    operationHours: [{ days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], startTime: '09:00', endTime: '22:00' }],
+    facilityMap: '35.681236, 139.767125',
+  },
   /** Closures are created far in the future, on days with no booking and no existing closure */
   daysAhead: Number(process.env.EVN479_DAYS_AHEAD || 60),
   /** How many days after daysAhead are searched for a free date */
@@ -67,7 +75,7 @@ export const EVN479_TEXT = {
 
 export const EVN479_BLOCKED = {
   noFreeDate: 'NEEDS SAFE TEST DATA: no future day without bookings / closures found for the test room in the search window.',
-  noBookedSession: 'NEEDS SAFE TEST DATA: no future "booked" session on an active room to check the conflict warning against.',
+  noBookedSession: 'NEEDS SAFE TEST DATA: no future "booked" session on an active room, and creating an Internal Use booking for TC7 did not give one.',
   reopen:
     'FAIL: the Closure Information panel has no "Reopen" action (QA shows only Delete / Edit, confirmed 2026-10-27). ' +
     'Delete is not accepted as reopen: deleting the closure record is a different action from reopening the slot.',

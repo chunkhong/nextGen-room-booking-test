@@ -1,22 +1,22 @@
 import type { ModuleSafety } from '../src/types/index';
 
 /**
- * Dashboard 模块允许清单 (allowlist)。
+ * Dashboard module allowlist.
  *
- * 规则:
- *  - 只有列在这里的文件才可能出现在 Dashboard; tests/ 中新增的文件不会自动加入。
- *  - 这里只保存 id、文件路径和安全分级; 模块名称 / Ticket ID / test cases / project
- *    全部在运行时从真实文件和 playwright.config.ts 读取 (见 server/modules.ts), 不在此处手写。
- *  - 文件不存在、或文件中没有任何 test() 声明的条目, 不会作为模块显示。
- *  - 每个文件都有自己独立的顶层 test.describe, 因此一个文件对应一个模块。
- *  - 新增 / 删除条目必须由用户明确要求。
+ * Rules:
+ *  - only files listed here can appear in the Dashboard; new files in tests/ are not added automatically.
+ *  - only id, file path and safety class are kept here; module name / Ticket ID / test cases / project
+ *    are all read at runtime from the real files and playwright.config.ts (see server/modules.ts), never written here by hand.
+ *  - entries whose file does not exist or has no test() declaration are not shown as modules.
+ *  - each file has its own top-level test.describe, so one file is one module.
+ *  - entries are only added / removed when the user explicitly asks.
  *
- * safety.evidence 中的行号均已对照文件核实。
+ * Every line number in safety.evidence was checked against the file.
  */
 export interface RegisteredModule {
-  /** 稳定 ID (沿用原 Dashboard), 也是运行白名单的唯一键 */
+  /** Stable ID (kept from the original Dashboard), also the only key of the run allowlist */
   id: string;
-  /** 相对项目根目录的路径, 必须位于 tests/ 内 */
+  /** Path relative to the project root; must be inside tests/ */
   file: string;
   safety: ModuleSafety;
 }
@@ -115,7 +115,7 @@ export const MODULE_REGISTRY: readonly RegisteredModule[] = [
     safety: {
       level: 'writes-data',
       evidence: [
-        'Last test (取消预订): creates and pays for its OWN AUTO-MYBOOKINGS-CANCEL test booking, then cancels it; no switch',
+        'Last test (cancel booking): creates and pays for its OWN AUTO-MYBOOKINGS-CANCEL test booking, then cancels it; no switch',
         'test.afterEach: cancels the test booking if the test did not; failures are reported as "CLEANUP NEEDED"',
         'Line 266: the cancel-booking dialog test calls test.skip when the Upcoming Bookings section has no data',
       ],

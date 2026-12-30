@@ -4,13 +4,13 @@ import type { ParsedConfig, Pattern } from './configParser';
 import { PROJECT_ROOT } from './paths';
 
 /**
- * 根据静态解析的 playwright.config.ts, 判断一个 spec 文件属于哪些 project。
- * 规则对应 Playwright 的行为:
- *   testDir    = project.testDir ?? config.testDir ?? 配置文件所在目录
- *   testMatch  = project.testMatch ?? config.testMatch ?? 默认 (*.spec / *.test 文件)
+ * Decide which projects a spec file belongs to, from the statically parsed playwright.config.ts.
+ * The rules follow the Playwright behaviour:
+ *   testDir    = project.testDir ?? config.testDir ?? directory of the config file
+ *   testMatch  = project.testMatch ?? config.testMatch ?? default (*.spec / *.test files)
  *   testIgnore = project.testIgnore ?? config.testIgnore ?? []
- *   正则会用来匹配文件的绝对路径。
- * glob 字符串暂不做匹配, 遇到时标记为 "无法静态确认", 不做猜测。
+ *   regexes are matched against the absolute path of the file.
+ * Glob strings are not matched yet: they are marked "cannot be confirmed statically", no guessing.
  */
 
 const DEFAULT_TEST_MATCH = /\.(spec|test)\.(c|m)?[jt]sx?$/;

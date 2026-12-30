@@ -15,8 +15,19 @@ export const EVN337_DATA = {
    */
   roomId: process.env.EVN337_ROOM_ID || '',
   /**
+   * Data created only when QA has no usable room: facility (only when none is active), equipment, room
+   * AUTO-ROOM-EVN337-... Deleted / deactivated in afterAll; EVN337_CLEANUP=0 keeps the room and equipment.
+   */
+  fixture: {
+    label: 'EVN337',
+    facilityName: process.env.EVN337_FIXTURE_FACILITY || 'AUTO-EVN337-FIXTURE',
+    minAddOns: 1,
+    cleanup: process.env.EVN337_CLEANUP !== '0',
+  },
+  /**
    * Each test books its own date so the tests never share a slot (TC1-TC4 run independently).
    * The first bookable day on or after today + offset is used. Payment uses a later date.
+   * When the booking window of the room ends before that, the latest free day before the offset is used instead.
    */
   dateOffsetDays: {
     tc1: Number(process.env.EVN337_TC1_OFFSET || 60),
@@ -29,8 +40,12 @@ export const EVN337_DATA = {
   },
   /** Days searched after the offset for a bookable day with enough free slots */
   searchDays: 14,
-  /** Number of consecutive 30-minute slots booked (2 = 1 hour) */
-  slotCount: 2,
+  /** Number of consecutive 30-minute slots booked: 1 = any single free slot is enough */
+  slotCount: 1,
+  /** Dates are never earlier than today + N (used when no day after a test's own offset is free) */
+  minOffsetDays: 7,
+  /** Free slots the room needs: 7 tests book one each, x3 because the room's maintenance time can block the neighbours */
+  minFreeSlots: 21,
   /**
    * Preferred earliest start time (minutes from midnight); keeps tests away from popular morning slots.
    * Only a preference: when the room has no free run from this time, earlier slots are used.

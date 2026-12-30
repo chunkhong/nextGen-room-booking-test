@@ -11,7 +11,7 @@ import { useDashboard } from '@/context/DashboardContext';
 import { runsForEnv, summarize } from '@/lib/runs';
 import { formatDateTime } from '@/lib/utils';
 
-/** 只展示真实执行 (source = real) 的结果; dry-run 没有结果, 不在这里显示 */
+/** Only results of real runs (source = real) are shown; dry-runs have no results and are not shown here */
 export default function ResultsPage() {
   const { runs, loading, error, refresh, environment } = useDashboard();
   const [params, setParams] = useSearchParams();

@@ -1,0 +1,5 @@
+# Traces contain the session cookies of the QA account: never commit them
+trace.zip
+run.tmp.txt
+# the root .gitignore ignores *.log; the backed-up logs are evidence
+!logs/*.log

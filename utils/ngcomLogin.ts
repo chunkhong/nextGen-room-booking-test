@@ -11,6 +11,8 @@ export const NGCOM_AUTH_FILE = path.join(__dirname, '..', 'playwright', '.auth',
 export interface NgcomLoginOptions {
   /** Max number of "open target page -> log in if needed" attempts, default 2 */
   maxAttempts?: number;
+  /** Account to log in with; default NGCOM_USERNAME / NGCOM_PASSWORD from .env */
+  credentials?: { username: string; password: string };
 }
 
 /**
@@ -38,8 +40,8 @@ export async function ngcomLoginAndNavigate(
   targetUrl: string,
   options: NgcomLoginOptions = {}
 ): Promise<void> {
-  const username = process.env.NGCOM_USERNAME;
-  const password = process.env.NGCOM_PASSWORD;
+  const username = options.credentials?.username || process.env.NGCOM_USERNAME;
+  const password = options.credentials?.password || process.env.NGCOM_PASSWORD;
 
   if (!username || !password) {
     throw new Error(

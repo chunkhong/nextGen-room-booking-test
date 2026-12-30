@@ -1,20 +1,23 @@
-import { test, expect, Browser, Page, Locator } from '@playwright/test';
+import { test, expect, request, APIRequestContext, Browser, Page, Locator } from '@playwright/test';
 import * as fs from 'fs';
 import { ADMIN_AUTH_FILE } from '../../utils/adminAuth';
 import { EVN292_FIXTURE } from '../data/evn292.data';
-import { ROOM_DATA, RATE_DAYS } from '../data/room.data';
+import { ROOM_DATA } from '../data/room.data';
+import { openAdmin } from './fixtureFacility';
+import { createBookableRoom } from './fixtureRoom';
 import { cleanupResources, cleanupLeftoverRooms, reportCleanupNeeded } from './cleanup';
 import {
   ADMIN_ORIGIN,
   API_BASE,
   API_HEADERS,
   PAGE_READY_TIMEOUT,
-  CreatedData,
   RoomRef,
-  createRoomViaUi,
+  getAllPages,
   isApi,
   selectOption,
 } from './room.helpers';
+import type { Closure } from './closures';
+import { facilityField, facilityPhoneInput } from './facilityForm';
 
 /**
  * EVN-292 Test Case 5 fallback data (option B, agreed 2026-11-18): a dedicated test room that makes the
@@ -22,7 +25,7 @@ import {
  *
  * Admin steps reuse selectors already confirmed on QA:
  *   - Facility list / Add Facility form / Operating Hours drawer / Activate-Deactivate dialog: tests/EVN-64.spec.ts
- *   - Add Room + Room Rate: tests/helpers/room.helpers.ts createRoomViaUi
+ *   - Add Room + Room Rate with a bookable Room Type: tests/helpers/fixtureRoom.ts
  *   - Room cleanup (DELETE + GET 404 check): tests/helpers/cleanup.ts
  */
 
@@ -38,27 +41,30 @@ export interface NoResultsFixture {
  * Create the fixture through the Admin Portal, run `fn`, then always clean up
  * (room deleted + verified, facility set back to Inactive). Cleanup never throws; leftovers are reported as CLEANUP NEEDED.
  */
-export async function withNoResultsFixture(browser: Browser, fn: (fixture: NoResultsFixture) => Promise<void>): Promise<void> {
-  if (!fs.existsSync(ADMIN_AUTH_FILE)) {
-    throw new Error(`EVN-292 TC5 fallback needs an Admin session (${ADMIN_AUTH_FILE}); run: npx playwright test --project=admin-setup`);
-  }
-  const context = await browser.newContext({ storageState: ADMIN_AUTH_FILE, ignoreHTTPSErrors: true, viewport: { width: 1280, height: 720 } });
-  const admin = await context.newPage();
-  const created: CreatedData = { roomIds: [], combinedIds: [] };
+export async function withNoResultsFixture(
+  browser: Browser,
+  abo: APIRequestContext,
+  origin: string,
+  fn: (fixture: NoResultsFixture) => Promise<void>
+): Promise<void> {
+  const { context, page: admin } = await openAdmin(browser, 'EVN-292 TC5');
+  const roomIds: string[] = [];
   let facility: { id: string; name: string } | undefined;
   try {
-    await expectAdminSession(admin);
     // leftovers of an interrupted run (only rooms with this prefix are touched)
     await cleanupLeftoverRooms('EVN-292', admin.request, API_BASE, API_HEADERS, `${ROOM_DATA.prefix}-${EVN292_FIXTURE.roomLabel}-`);
     facility = await ensureActiveFacility(admin);
-    const room = await createRoomViaUi(admin, created, {
+    const room = await createBookableRoom(admin, abo, origin, {
+      tag: 'EVN-292 TC5',
       facilityName: facility.name,
-      nameLabel: EVN292_FIXTURE.roomLabel,
-      rateDays: RATE_DAYS.filter((d) => d !== 'Public Holiday'),
+      label: EVN292_FIXTURE.roomLabel,
       rateWindow: EVN292_FIXTURE.rateWindow,
+      range: { fromDays: 7, toDays: 21, minWindowMinutes: 30 },
+      aboSyncTimeoutMs: EVN292_FIXTURE.aboSyncTimeoutMs,
       // not hard-coded: the Room Type options change with the QA data (env EVN292_FIXTURE_ROOM_TYPE overrides)
       roomType: EVN292_FIXTURE.roomType,
     });
+    roomIds.push(room.id);
     await test.info().attach('TC5 fixture (created)', {
       body: JSON.stringify({ facility, room, rateWindow: EVN292_FIXTURE.rateWindow }, null, 2),
       contentType: 'text/plain',
@@ -70,21 +76,28 @@ export async function withNoResultsFixture(browser: Browser, fn: (fixture: NoRes
       admin.request,
       API_BASE,
       API_HEADERS,
-      created.roomIds.map((id) => ({ path: `/resources/${id}`, label: `TC5 test room ${id}` }))
+      roomIds.map((id) => ({ path: `/resources/${id}`, label: `TC5 test room ${id}` }))
     );
     if (facility) await deactivateFacility(admin, facility);
     await context.close().catch(() => {});
   }
 }
 
-/** The headless run cannot approve MFA: fail with a clear message when the saved Admin session has expired */
-async function expectAdminSession(admin: Page): Promise<void> {
-  const res = await admin.request.get(`${API_BASE}/facilities?limit=1`, { headers: API_HEADERS });
-  if (!res.ok()) {
-    throw new Error(
-      `EVN-292 TC5 fallback: Admin session is not valid (GET /facilities -> HTTP ${res.status()}); ` +
-        'run: npx playwright test --project=admin-setup (approve MFA), then re-run'
-    );
+/**
+ * Closures that cover `ymd` in the facility (read-only). GET /closures is Admin only: the ABO session gets
+ * HTTP 403 combookingas-forbidden (QA 2026-12-22), so the saved Admin session is used in its own request context.
+ */
+export async function closuresOn(facilityId: string, ymd: string): Promise<Closure[]> {
+  const hint = 'run: npx playwright test --project=admin-setup --headed (approve MFA), then re-run';
+  if (!fs.existsSync(ADMIN_AUTH_FILE)) throw new Error(`Reading closures needs an Admin session (${ADMIN_AUTH_FILE}); ${hint}`);
+  const context = await request.newContext({ storageState: ADMIN_AUTH_FILE, ignoreHTTPSErrors: true });
+  try {
+    const all = await getAllPages<Closure>(context, '/closures', 'closures').catch((e) => {
+      throw new Error(`Reading closures with the Admin session failed (${String(e).slice(0, 200)}); if it has expired, ${hint}`);
+    });
+    return all.filter((c) => c.facility.facilityId === facilityId && c.startDate <= ymd && c.endDate >= ymd);
+  } finally {
+    await context.dispose();
   }
 }
 
@@ -148,18 +161,18 @@ async function createFacility(admin: Page, name: string): Promise<string> {
 
   // Form fields; the name is filled last and blurred (other fields can reset it, see EVN-T205 / EVN-64)
   const f = EVN292_FIXTURE.facility;
-  await main.getByRole('textbox', { name: 'Facility Description' }).fill(f.description);
+  await facilityField(main, 'description').fill(f.description);
   await selectOption(main, 'Facility Status', 'Active');
-  await main.getByRole('spinbutton').fill(f.phoneNumber);
-  await main.getByRole('textbox', { name: 'Address 1 *' }).fill(f.address1);
-  await main.getByRole('textbox', { name: 'Address 2' }).fill(f.address2);
-  await main.getByRole('textbox', { name: 'City *' }).fill(f.city);
+  await facilityPhoneInput(main).fill(f.phoneNumber);
+  await facilityField(main, 'address1').fill(f.address1);
+  await facilityField(main, 'address2').fill(f.address2);
+  await facilityField(main, 'city').fill(f.city);
   await selectOption(main, 'State/Province/Region', f.state);
-  await main.getByRole('textbox', { name: 'ZIP/Postal Code *' }).fill(f.zipCode);
-  await main.getByRole('textbox', { name: /^Facility Map Latitude\/Longitude \*/ }).fill(f.mapLatLng);
-  await main.getByRole('textbox', { name: 'Facility Name *' }).fill(name);
-  await main.getByRole('textbox', { name: 'Facility Description' }).click();
-  await expect(main.getByRole('textbox', { name: 'Facility Name *' })).toHaveValue(name);
+  await facilityField(main, 'zipCode').fill(f.zipCode);
+  await facilityField(main, 'mapLatLng').fill(f.mapLatLng);
+  await facilityField(main, 'name').fill(name);
+  await facilityField(main, 'description').click();
+  await expect(facilityField(main, 'name')).toHaveValue(name);
 
   const response = admin.waitForResponse(isApi('POST', '/facilities'), { timeout: PAGE_READY_TIMEOUT });
   await main.getByRole('button', { name: 'Save' }).click();

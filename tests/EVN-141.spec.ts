@@ -1,15 +1,26 @@
 import { test, expect, Page, Locator, APIResponse, APIRequestContext } from '@playwright/test';
 import { cleanupResources, cleanupLeftoverRooms } from './helpers/cleanup';
+import { ROOM_DATA } from './data/room.data';
+import { openAddRoom, fillRoomInformation, addRoomRate } from './helpers/room.helpers';
 
 /**
- * 测试目标: Admin Portal - Manage Equipment (Story: EVN-141)
+ * Target: Admin Portal - Manage Equipment (Story: EVN-141)
  *
- * 登录: 复用 chromium-admin 项目的 storageState(见 tests/admin.setup.ts / utils/adminAuth.ts),
- *       本文件不包含任何账号/密码/token。
- * 选择器: 全部来自对 QA 环境实际页面的探测结果(英文界面 /en-us/)。
- * 测试数据: 每个用例通过 UI 创建以 AUTO-EVN141- 为前缀的专用 Equipment / Room,
- *          afterEach 中通过 API 删除(先删 Room 再删 Equipment),并用 GET 确认已删除;没删掉的在报告中标 "CLEANUP NEEDED"。
- *          beforeAll 先删除上次中断运行留下的 AUTO-EVN141- 数据。不操作任何现有数据。
+ * Login: reuses the storageState of the chromium-admin project (see tests/admin.setup.ts / utils/adminAuth.ts);
+ *       this file contains no account / password / token.
+ * Selectors: all from probes of the real QA pages (English UI /en-us/).
+ * Test data: each test creates its own Equipment / Room with the AUTO-EVN141- prefix through the UI,
+ *          deleted through the API in afterEach (Room first, then Equipment) and confirmed with GET; anything left is marked "CLEANUP NEEDED".
+ *          beforeAll first deletes AUTO-EVN141- data left by an interrupted run. No existing data is touched.
+ * Facility: no fixed Facility (the former "PJ8 Tower" is inactive on QA). The first option of the Select Facility
+ *          dropdown is used (env EVN141_FACILITY_NAME forces one); the chosen name is kept on the Equipment
+ *          (EquipmentRef.facilityName) and reused for the duplicate check, the test Room and the assertions.
+ * Room form (Scenario 7 / 8 / 9 / 11): the shared, QA-verified helpers of tests/helpers/room.helpers.ts
+ *          (openAddRoom / fillRoomInformation / addRoomRate: dynamic Room Type / Layout, day checkboxes by name).
+ * In-use rules (confirmed with the team in the ticket, verified by Zheng Hean Tan):
+ *          - Deactivation (TC7 via Edit Status, TC9 via the row menu) does NOT check Room bindings: it succeeds even when
+ *            an Active Room uses the Equipment (the Equipment is then hidden on the ABO Portal);
+ *          - Deletion (TC11) is blocked while an Active Room uses the Equipment.
  */
 
 const ADMIN_ORIGIN = new URL(
@@ -17,10 +28,9 @@ const ADMIN_ORIGIN = new URL(
     'https://admin-qa.jp-preprod.ngcom.amway.net/en-us/affiliate/booking?tab=facilities'
 ).origin;
 const EQUIPMENT_URL = `${ADMIN_ORIGIN}/en-us/affiliate/booking?tab=equipment`;
-const ADD_ROOM_URL = `${ADMIN_ORIGIN}/en-us/affiliate/booking/rooms/add`;
 const API_BASE = `${ADMIN_ORIGIN}/api/combookingas/v1`;
 
-// Admin Portal 前端调用 combookingas API 时携带的固定业务头(非凭据,认证由 storageState 的 cookie 提供)
+// Fixed business headers sent by the Admin Portal frontend to the combookingas API (not credentials; authentication comes from the storageState cookies)
 const API_HEADERS = {
   'x-amway-channel': 'WEB',
   'x-amway-tenant': '070',
@@ -31,14 +41,15 @@ const API_HEADERS = {
 
 const TEST_DATA = {
   prefix: 'AUTO-EVN141',
-  facilityName: 'PJ8 Tower',
+  /** '' = the first Facility of the Select Facility dropdown (dynamic); set EVN141_FACILITY_NAME to force one */
+  facilityName: process.env.EVN141_FACILITY_NAME || '',
   quantity: 5,
   editedQuantity: 8,
   description: 'Created by Playwright EVN-141',
   editedDescription: 'Edited by Playwright EVN-141',
 } as const;
 
-// 页面加载较慢(首次渲染会显示 "Loading... Thank you for your patience.")
+// pages load slowly (the first render shows "Loading... Thank you for your patience.")
 const PAGE_READY_TIMEOUT = 60 * 1000;
 
 interface CreatedData {
@@ -97,7 +108,7 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     await expect(panel).toContainText(eq.name);
     await expect(panel).toContainText('Active');
     await expect(panel).toContainText(String(TEST_DATA.quantity));
-    await expect(panel).toContainText(TEST_DATA.facilityName);
+    await expect(panel).toContainText(eq.facilityName);
     await expect(panel).toContainText(TEST_DATA.description);
     await expect(panel.getByRole('button', { name: 'Edit' })).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Delete' })).toBeVisible();
@@ -110,15 +121,15 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     const dialog = page.getByRole('dialog').filter({ hasText: 'Add Equipment' });
     const save = dialog.getByRole('button', { name: 'Save' });
 
-    // Status 默认为 Active;每填一个必填项前 Save 都应保持 disabled
+    // Status defaults to Active; Save stays disabled until every required field is filled
     await expect(dialog.getByRole('textbox', { name: 'Select Status' })).toHaveValue('Active');
     await expect(save).toBeDisabled();
     await dialog.getByRole('textbox', { name: 'Name *' }).fill(name);
     await expect(save).toBeDisabled();
     await dialog.getByRole('textbox', { name: 'Qty *' }).fill(String(TEST_DATA.quantity));
     await expect(save).toBeDisabled();
-    await selectOption(dialog, 'Select Facility', TEST_DATA.facilityName);
-    await expect(save).toBeEnabled(); // Description 为可选项
+    const facilityName = await selectOption(dialog, 'Select Facility', TEST_DATA.facilityName || undefined);
+    await expect(save).toBeEnabled(); // Description is optional
 
     const response = page.waitForResponse(isApi('POST', '/equipment'));
     await save.click();
@@ -131,7 +142,7 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     const row = equipmentRow(page, name);
     await expect(row).toBeVisible();
     await expect(row).toContainText('Active');
-    await expect(row).toContainText(TEST_DATA.facilityName);
+    await expect(row).toContainText(facilityName);
   });
 
   test('4. Prevent Equipment With Duplicate Name Under Same Facility', async ({ page }) => {
@@ -139,7 +150,8 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     await gotoEquipmentList(page);
     await page.getByRole('button', { name: 'Add New Equipment' }).click();
     const dialog = page.getByRole('dialog').filter({ hasText: 'Add Equipment' });
-    await selectOption(dialog, 'Select Facility', TEST_DATA.facilityName);
+    // same Facility as the existing Equipment (the one chosen when it was created)
+    await selectOption(dialog, 'Select Facility', eq.facilityName);
     await dialog.getByRole('textbox', { name: 'Qty *' }).fill(String(TEST_DATA.quantity));
     await dialog.getByRole('textbox', { name: 'Name *' }).fill(eq.name);
 
@@ -148,11 +160,11 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     const res = await response;
     const body = await res.text();
     const dupId = /"equipmentId":"([^"]+)"/.exec(body)?.[1];
-    if (dupId) created.equipmentIds.push(dupId); // 若系统错误地放行,也要清理
-    expect(res.status(), `重复名称应被拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);
+    if (dupId) created.equipmentIds.push(dupId); // clean it up even if the system wrongly accepts it
+    expect(res.status(), `a duplicate name should be rejected, actual response: ${body}`).toBeGreaterThanOrEqual(400);
     await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
 
-    // 同名 Equipment 仍然只有一条
+    // there is still only one Equipment with this name
     await page.keyboard.press('Escape');
     await gotoEquipmentList(page);
     await searchEquipment(page, eq.name);
@@ -199,20 +211,23 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     expect((await getEquipment(page, eq.id)).status).toBe('inactive');
   });
 
+  // Rule confirmed with the team (ticket, verified by Zheng Hean Tan): deactivation does NOT check whether the Equipment
+  // is used by a Room - the admin can set it to Inactive directly (it is then hidden on the ABO Portal). Only deletion
+  // checks the Room binding (Test Case 11). TC7 / TC9 therefore expect a successful deactivation.
   test('7. Deactivate Equipment Via Edit Status When Used By Active Room', async ({ page }) => {
     const eq = await createEquipmentViaUi(page, created);
-    const room = await createActiveRoomUsingEquipment(page, created, eq.id);
+    const room = await createActiveRoomUsingEquipment(page, created, eq);
     await gotoEquipmentList(page);
     await searchEquipment(page, eq.name);
     await openRowMenuItem(page, eq.name, 'Edit');
 
     const dialog = page.getByRole('dialog').filter({ hasText: 'Edit Equipment' });
     await selectOption(dialog, 'Select Status', 'Inactive');
-    const patch = page.waitForResponse(isApi('PATCH', `/equipment/${eq.id}`)).catch(() => null);
+    const response = page.waitForResponse(isApi('PATCH', `/equipment/${eq.id}`));
     await dialog.getByRole('button', { name: 'Save' }).click();
 
-    await expectBlockedByActiveRoom(page, room, await patch);
-    expect((await getEquipment(page, eq.id)).status).toBe('active');
+    await expectDeactivatedWhileInUse(page, eq, room, await response);
+    await expect(dialog).toBeHidden();
   });
 
   test('8. Deactivate Equipment Not Used By Active Room', async ({ page }) => {
@@ -230,25 +245,27 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
     await expect(equipmentRow(page, eq.name)).toContainText('Inactive');
     expect((await getEquipment(page, eq.id)).status).toBe('inactive');
 
-    // Inactive 的 Equipment 不应出现在 Add Room 的 Equipment 选择列表中(只打开下拉,不保存 Room)
-    const options = await addRoomEquipmentOptions(page);
+    // an Inactive Equipment must not be offered in the Equipment list of Add Room for its Facility
+    // (the dropdown is only opened, the Room is not saved)
+    const options = await addRoomEquipmentOptions(page, eq.facilityName);
     expect(options.length).toBeGreaterThan(0);
     expect(options).not.toContain(eq.name);
   });
 
   test('9. Deactivate Equipment Used By Active Room', async ({ page }) => {
     const eq = await createEquipmentViaUi(page, created);
-    const room = await createActiveRoomUsingEquipment(page, created, eq.id);
+    const room = await createActiveRoomUsingEquipment(page, created, eq);
     await gotoEquipmentList(page);
     await searchEquipment(page, eq.name);
     await openRowMenuItem(page, eq.name, 'Deactivate');
 
-    const patch = page.waitForResponse(isApi('PATCH', `/equipment/${eq.id}`)).catch(() => null);
+    // deactivation is allowed even though an Active Room uses the Equipment (see the rule above Test Case 7)
     const confirm = page.getByRole('dialog').filter({ hasText: 'Deactivate Equipment' });
+    await expect(confirm).toContainText('Are you sure you want to deactivate this equipment?');
+    const response = page.waitForResponse(isApi('PATCH', `/equipment/${eq.id}`));
     await confirm.getByRole('button', { name: 'Confirm' }).click();
 
-    await expectBlockedByActiveRoom(page, room, await patch);
-    expect((await getEquipment(page, eq.id)).status).toBe('active');
+    await expectDeactivatedWhileInUse(page, eq, room, await response);
   });
 
   test('10. Delete Equipment Not Used By Active Room', async ({ page }) => {
@@ -270,7 +287,7 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
 
   test('11. Delete Equipment Used By Active Room', async ({ page }) => {
     const eq = await createEquipmentViaUi(page, created);
-    const room = await createActiveRoomUsingEquipment(page, created, eq.id);
+    const room = await createActiveRoomUsingEquipment(page, created, eq);
     await gotoEquipmentList(page);
     await searchEquipment(page, eq.name);
     await openRowMenuItem(page, eq.name, 'Delete');
@@ -289,32 +306,34 @@ test.describe('EVN-141 Admin Manage Equipment', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 辅助函数
+// Helpers
 // ---------------------------------------------------------------------------
 
 interface EquipmentRef {
   id: string;
   name: string;
+  /** Facility chosen in the Add Equipment dialog (dynamic: the first option unless EVN141_FACILITY_NAME is set) */
+  facilityName: string;
 }
 
 let nameSeq = 0;
 
-/** 生成唯一的自动化测试名称,统一前缀便于识别与清理 */
+/** Unique automation test name with a common prefix, to find and clean up */
 function uniqueName(label: string): string {
   nameSeq += 1;
   return `${TEST_DATA.prefix}-${label}-${Date.now()}-${nameSeq}`;
 }
 
-/** 匹配 combookingas API 的响应(按方法 + 路径后缀) */
+/** Match a combookingas API response (method + path suffix) */
 function isApi(method: string, path: string) {
   return (r: { url(): string; request(): { method(): string } }) =>
     r.request().method() === method && new URL(r.url()).pathname.endsWith(`/combookingas/v1${path}`);
 }
 
 /**
- * 通过 UI(Add New Equipment 弹窗)创建一个 Active 的测试 Equipment,并登记清理。
- * 注: 直接用 page.request POST /equipment 会被后端以 400 combookingas-validation-failed 拒绝
- *     (同样的请求体经浏览器页面发出则返回 201),因此前置数据统一走 UI 创建;GET/DELETE 可直接走 API。
+ * Create an Active test Equipment through the UI (Add New Equipment dialog) and register it for cleanup.
+ * Note: a direct page.request POST /equipment is rejected by the backend with 400 combookingas-validation-failed
+ *     (the same body sent from the browser page returns 201), so precondition data is always created through the UI; GET / DELETE use the API.
  */
 async function createEquipmentViaUi(
   page: Page,
@@ -325,7 +344,7 @@ async function createEquipmentViaUi(
   await gotoEquipmentList(page);
   await page.getByRole('button', { name: 'Add New Equipment' }).click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Add Equipment' });
-  await selectOption(dialog, 'Select Facility', TEST_DATA.facilityName);
+  const facilityName = await selectOption(dialog, 'Select Facility', TEST_DATA.facilityName || undefined);
   await dialog.getByRole('textbox', { name: 'Qty *' }).fill(String(TEST_DATA.quantity));
   if (opts.description) {
     await dialog.getByRole('textbox', { name: 'Enter Description' }).fill(opts.description);
@@ -337,17 +356,17 @@ async function createEquipmentViaUi(
   await dialog.getByRole('button', { name: 'Save' }).click();
   const res = await response;
   if (res.status() !== 201) {
-    throw new Error(`创建测试 Equipment ${name} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+    throw new Error(`creating test Equipment ${name} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
   }
   const id: string = (await res.json()).data.equipmentId;
   created.equipmentIds.push(id);
   await expect(dialog).toBeHidden();
-  return { id, name };
+  return { id, name, facilityName };
 }
 
 async function getEquipment(page: Page, id: string): Promise<{ status: string; quantity: number; description: string }> {
   const res = await page.request.get(`${API_BASE}/equipment/${id}`, { headers: API_HEADERS });
-  await expectStatus(res, 200, `查询 Equipment ${id}`);
+  await expectStatus(res, 200, `get Equipment ${id}`);
   return (await res.json()).data;
 }
 
@@ -385,15 +404,15 @@ async function cleanupLeftoverEquipment(request: APIRequestContext): Promise<voi
 
 async function expectStatus(res: APIResponse, status: number, action: string): Promise<void> {
   if (res.status() !== status) {
-    throw new Error(`${action} 失败: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
+    throw new Error(`${action} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 500)}`);
   }
 }
 
-/** 按 Room 名称查找 resourceId(Room 保存接口偶尔返回 504,但后端实际已创建) */
+/** Find the resourceId by Room name (the Room save API sometimes returns 504 although the backend created it) */
 async function findRoomIdByName(page: Page, roomName: string): Promise<string | undefined> {
   const res = await page.request.get(`${API_BASE}/resources?limit=100`, { headers: API_HEADERS });
   if (!res.ok()) return undefined;
-  // 新域名(2026-10-19 起)返回 name,不再返回 venueNames;两者都检查
+  // the new domain (since 2026-10-19) returns name instead of venueNames; both are checked
   const resources: { resourceId: string; name?: string; venueNames?: string[] }[] = (await res.json()).data?.resources ?? [];
   return resources.find((r) => r.name === roomName || r.venueNames?.includes(roomName))?.resourceId;
 }
@@ -409,9 +428,9 @@ function searchBox(page: Page): Locator {
 }
 
 /**
- * 注意(已确认的后端缺陷): GET /equipment?name=... 先按 10 条分页、再在当前页内按名称过滤,
- * 前端只读第 1 页。当 Equipment 总数 > 10 且目标不在第 1 页时,搜索会返回空列表(No Results Available)。
- * 失败时把最后一次搜索接口的响应附加到报告,便于提交缺陷。
+ * Note (confirmed backend defect): GET /equipment?name=... pages by 10 first and then filters the current page by name,
+ * and the frontend reads page 1 only. With more than 10 Equipment and the target not on page 1, the search returns an empty list (No Results Available).
+ * On failure the last search response is attached to the report for the defect.
  */
 async function searchEquipment(page: Page, keyword: string): Promise<void> {
   await searchBox(page).fill(keyword);
@@ -429,14 +448,14 @@ async function searchEquipment(page: Page, keyword: string): Promise<void> {
   }
 }
 
-/** Listing 中的数据行(每行末尾有 "..." 操作按钮;表格中还有空的分隔 row) */
+/** Data rows of the Listing (each row ends with a "..." action button; the table also has empty separator rows) */
 function dataRows(page: Page): Locator {
   return page.getByRole('row').filter({ has: page.getByRole('button', { name: '...' }) });
 }
 
 async function openRowMenuItem(page: Page, name: string, item: 'Edit' | 'Deactivate' | 'Delete'): Promise<void> {
   await equipmentRow(page, name).getByRole('button', { name: '...' }).click();
-  // 2026-10-19(新域名)起 "..." 菜单渲染为 menu > menuitem;保留 listitem 兼容旧结构
+  // since 2026-10-19 (new domain) the "..." menu is rendered as menu > menuitem; listitem is kept for the old structure
   await page
     .getByRole('menuitem', { name: item, exact: true })
     .or(page.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${item}\\s*$`) }))
@@ -448,25 +467,37 @@ function equipmentRow(page: Page, name: string): Locator {
   return dataRows(page).filter({ hasText: name });
 }
 
-/** 自定义下拉: 点击 textbox 打开 -> 选择 option -> 校验回显 */
-async function selectOption(root: Page | Locator, textboxName: string, option: string): Promise<void> {
+/**
+ * Custom dropdown: click the textbox to open -> choose an option -> check the shown value; returns the chosen text.
+ * option given: that option (exact text). option undefined: the first option the dropdown offers in this environment
+ * (no fixed MY / QA data). Options are role=option (role=listitem in older builds); only the visible ones of the open
+ * dropdown are taken (closed dropdowns keep their options in the DOM).
+ */
+async function selectOption(root: Page | Locator, textboxName: string, option?: string): Promise<string> {
   const textbox = root.getByRole('textbox', { name: textboxName, exact: true });
   await textbox.click();
-  await root.getByRole('option', { name: option, exact: true }).click();
-  await expect(textbox).toHaveValue(option);
+  const visible = root.locator('[role="option"]:visible, [role="listbox"]:visible [role="listitem"]');
+  await expect(visible.first(), `dropdown "${textboxName}" shows no option`).toBeVisible();
+  const target = option
+    ? visible.filter({ hasText: new RegExp(`^\\s*${escapeRegExp(option)}\\s*$`) }).first()
+    : visible.first();
+  const text = (await target.innerText()).trim();
+  await target.click();
+  await expect(textbox).toHaveValue(text);
+  return text;
 }
 
 /**
- * Negative 校验: 操作被阻止,且提示中列出正在使用该 Equipment 的 Active Room(名称或 ID)。
- * response 为 null 表示前端在调用接口前已拦截;若调用了接口,必须是失败响应。
- * 为便于排查,先记录接口响应与页面提示(alert / dialog)文本,附加到测试报告中。
+ * Negative check: the action is blocked and the message lists the Active Room (name or ID) that uses the Equipment.
+ * response null means the frontend blocked it before calling the API; when the API was called, the response must be a failure.
+ * For diagnosis the API response and the page message (alert / dialog) are recorded first and attached to the report.
  */
 async function expectBlockedByActiveRoom(
   page: Page,
   room: { id: string; name: string },
   response: ResponseLike | null
 ): Promise<void> {
-  const body = response ? await response.text().catch(() => '') : '(未调用接口)';
+  const body = response ? await response.text().catch(() => '') : '(API not called)';
   const feedback = page.getByRole('alert').or(page.getByRole('dialog')).or(page.getByText(/in use by one or more rooms?/i));
   await expect
     .poll(async () => (await feedback.allInnerTexts()).join(' ').trim(), { timeout: 10000 })
@@ -479,7 +510,7 @@ async function expectBlockedByActiveRoom(
   });
 
   if (response) {
-    expect(response.status(), `在用 Equipment 的操作应被后端拒绝, 实际响应: ${body}`).toBeGreaterThanOrEqual(400);
+    expect(response.status(), `the action on an Equipment in use should be rejected by the backend, actual response: ${body}`).toBeGreaterThanOrEqual(400);
   }
   // Confirmed on QA 2026-11-13 (Delete): the page shows a red toast
   // "This equipment is in use by one or more rooms and cannot be deleted." (not role=alert, no room name);
@@ -490,95 +521,83 @@ async function expectBlockedByActiveRoom(
   const inUseMessage = page.getByText(/in use by one or more rooms?/i).first();
   await expect(
     roomOnPage.or(inUseMessage),
-    `应提示该 Equipment 正被 Active Room 使用, 实际页面提示: "${shown}"`
+    `the message should say the Equipment is used by an Active Room, actual page message: "${shown}"`
   ).toBeVisible();
   if (!(await roomOnPage.isVisible())) {
     await test.info().attach('in-use-message', { body: await inUseMessage.innerText(), contentType: 'text/plain' });
-    expect(response, '页面提示未列出 Room 名称时, 需由后端响应确认是哪个 Room').not.toBeNull();
-    expect(body, `后端响应应指出正在使用该 Equipment 的 Room ${room.id}`).toContain(room.id);
+    expect(response, 'when the page message lists no Room name, the backend response must tell which Room').not.toBeNull();
+    expect(body, `the backend response should name the Room ${room.id} that uses the Equipment`).toContain(room.id);
   }
 }
 
 type ResponseLike = { status(): number; text(): Promise<string> };
+
+/**
+ * Positive check for TC7 / TC9 (deactivation is not blocked by a Room binding): the PATCH succeeds (HTTP 200), the API
+ * and the Listing show the Equipment as Inactive, and the Room that uses it still exists and is still Active
+ * (deactivating the Equipment does not change the Room). The response is attached to the report.
+ */
+async function expectDeactivatedWhileInUse(
+  page: Page,
+  eq: EquipmentRef,
+  room: { id: string; name: string },
+  response: ResponseLike
+): Promise<void> {
+  const body = await response.text().catch(() => '');
+  await test.info().attach('deactivate-response', { body: `HTTP ${response.status()} ${body.slice(0, 2000)}`, contentType: 'text/plain' });
+  expect(response.status(), `deactivating an Equipment used by an Active Room should succeed, actual response: ${body.slice(0, 500)}`).toBe(200);
+
+  expect((await getEquipment(page, eq.id)).status, 'the Equipment is saved as inactive').toBe('inactive');
+  await expect(equipmentRow(page, eq.name), 'the Listing shows the Equipment as Inactive').toContainText('Inactive');
+
+  const roomRes = await page.request.get(`${API_BASE}/resources/${room.id}`, { headers: API_HEADERS });
+  await expectStatus(roomRes, 200, `get Room ${room.id}`);
+  expect((await roomRes.json()).data.status, `the Room ${room.name} that uses the Equipment stays active`).toBe('active');
+}
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * 通过 UI(Add Room 页面)创建一个 Active 的测试 Room,并把指定 Equipment 作为 Add-On Equipment 绑定。
- * 这是 Scenario 7 / 9 / 11 的前置数据;Room 登记到 created.roomIds,afterEach 中先于 Equipment 删除。
+ * Create an Active test Room through the UI (Add Room page) with the given Equipment as Add-On Equipment.
+ * Precondition data of Scenario 7 / 9 / 11; the Room is registered in created.roomIds and deleted before the Equipment in afterEach.
+ * The Room is created in the Facility of the Equipment (an Add-On can only be chosen in its own Facility). Room Information
+ * and Room Rate use the shared helpers of tests/helpers/room.helpers.ts, which read the Room Type / Room Layout / days from
+ * the page instead of fixed MY values (former "Meeting room" / "Conference" / checkbox-{i}-{Day} ids).
  */
 async function createActiveRoomUsingEquipment(
   page: Page,
   created: CreatedData,
-  equipmentId: string
+  equipment: EquipmentRef
 ): Promise<{ id: string; name: string }> {
-  const equipment = await page.request.get(`${API_BASE}/equipment/${equipmentId}`, { headers: API_HEADERS });
-  await expectStatus(equipment, 200, `查询 Equipment ${equipmentId}`);
-  const equipmentName: string = (await equipment.json()).data.name;
   const roomName = uniqueName('ROOM');
 
-  await page.goto(ADD_ROOM_URL, { waitUntil: 'domcontentloaded' });
+  await openAddRoom(page);
   const main = page.getByRole('main');
-  await expect(main.getByRole('textbox', { name: 'Room Name *' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
 
-  // Room Information
-  await main.getByRole('textbox', { name: 'Room Name *' }).fill(roomName);
-  await main.getByRole('textbox', { name: 'Room Description' }).fill(TEST_DATA.description);
-  await selectOption(main, 'Facility', TEST_DATA.facilityName);
-  await selectOption(main, 'Room Status', 'Active');
-  await selectOption(main, 'Room Type', 'Meeting room');
-  await main.getByRole('textbox', { name: 'Maximum Capacity *' }).fill('10');
-  await main.getByRole('textbox', { name: 'Square Footage *' }).fill('10');
-  // Room Layout 为多选下拉: checkbox 本身不可见,需点击其 label
-  await main.getByRole('textbox', { name: 'Room Layout' }).click();
-  await page.locator('label[for="checkbox-Conference-Conference"]').click();
-  await expect(main.getByRole('textbox', { name: 'Room Layout' })).toHaveValue('Conference');
-  await main.getByRole('textbox', { name: 'Room Name *' }).click(); // 收起下拉
+  // Room Information (Facility = the Equipment's Facility; Room Type / Layout = what the dropdowns offer)
+  await fillRoomInformation(page, roomName, { facilityName: equipment.facilityName, capacity: 10, squareFootage: 10 });
 
-  // Add-On Equipment
+  // Add-On Equipment: this Equipment
   await main.getByRole('button', { name: '+ Add Equipment' }).click();
-  await selectOption(main, 'Equipment Name', equipmentName);
-  await main.getByRole('textbox', { name: 'Price (JPY) *' }).fill('100');
+  await selectOption(main, 'Equipment Name', equipment.name);
+  // Price label: "Price (JPY) *", shown in Japanese 「価格 (JPY) *」 on the English UI since 2026-12-18
+  await main.getByRole('textbox', { name: /^(Price|価格)\s*[(（]JPY[)）]/ }).last().fill(ROOM_DATA.addOnPrice);
 
-  // Room Rate(侧边面板)
-  await main.getByRole('button', { name: '+ Add Room Rate' }).click();
-  const rate = page.getByRole('dialog').filter({ hasText: 'Add Room Rate' });
-  await rate.getByRole('textbox', { name: 'Room Rate Name *' }).fill('Weekday');
-  await rate.getByRole('textbox', { name: 'Select Available Days' }).click();
-  for (const [i, day] of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].entries()) {
-    await rate.locator(`label[for="checkbox-${i}-${day}"]`).click();
-  }
-  await expect(rate.getByRole('textbox', { name: 'Select Available Days' })).toHaveValue('Mon, Tue, Wed, Thu, Fri');
-  await rate.getByRole('textbox', { name: 'Room Rate Name *' }).click(); // 收起下拉
-  await rate.getByRole('textbox', { name: 'Select a Start Time' }).click();
-  await rate.getByTestId('drawer-start-time-results-test-id').getByRole('option', { name: '10:00' }).click();
-  await rate.getByRole('textbox', { name: 'Select a End Time' }).click();
-  await rate.getByTestId('drawer-end-time-results-test-id').getByRole('option', { name: '21:00' }).click();
-  // Since 2026-11-13 (QA) Min Duration is pre-filled ("30 mins") and disabled; older builds required picking it
-  // (same handling as addRoomRate in tests/helpers/room.helpers.ts).
-  const minDurationBox = rate.getByRole('textbox', { name: 'Select a Min Duration' });
-  if (await minDurationBox.isDisabled()) {
-    expect((await minDurationBox.inputValue()).trim(), 'disabled Min Duration should already have a value').not.toBe('');
-  } else {
-    await minDurationBox.click();
-    await rate.getByTestId('drawer-min-duration-li-element').first().click();
-  }
-  await rate.getByRole('textbox', { name: 'Price/Slot (JPY) *' }).fill('1000');
-  await rate.getByRole('button', { name: 'Save' }).click();
-  await expect(rate).toBeHidden();
+  // Room Rate (side panel): weekdays 10:00 - 21:00 (days located by checkbox name, English / Japanese)
+  await addRoomRate(page, ROOM_DATA.roomRate.days);
 
-  // 保存 Room
+  // save the Room
   const response = page.waitForResponse(isApi('POST', '/resources'), { timeout: PAGE_READY_TIMEOUT });
   await main.getByRole('button', { name: 'Save' }).click();
   const res = await response;
   let roomId: string | undefined = /"resourceId":"([^"]+)"/.exec(await res.text().catch(() => ''))?.[1];
   if (!roomId) {
-    // 网关偶发 504(upstream request timeout)时后端可能已创建成功,按名称轮询确认
+    // on an occasional gateway 504 (upstream request timeout) the backend may have created it: confirm by name with polling
     await expect
       .poll(async () => (roomId = await findRoomIdByName(page, roomName)), {
-        message: `Room 保存返回 HTTP ${res.status()},且未能在列表中找到 ${roomName}`,
+        message: `saving the Room returned HTTP ${res.status()} and ${roomName} was not found in the list`,
         timeout: PAGE_READY_TIMEOUT,
       })
       .toBeTruthy();
@@ -587,16 +606,18 @@ async function createActiveRoomUsingEquipment(
   return { id: roomId!, name: roomName };
 }
 
-/** 打开 Add Room 页面 -> 选择 Facility -> 添加 Add-On Equipment,返回下拉中的全部选项(不保存 Room) */
-async function addRoomEquipmentOptions(page: Page): Promise<string[]> {
-  await page.goto(ADD_ROOM_URL, { waitUntil: 'domcontentloaded' });
+/**
+ * Open Add Room -> choose the Facility (the Equipment's one) -> add an Add-On Equipment and return all options of the
+ * dropdown (the Room is not saved)
+ */
+async function addRoomEquipmentOptions(page: Page, facilityName: string): Promise<string[]> {
+  await openAddRoom(page);
   const main = page.getByRole('main');
-  await expect(main.getByRole('textbox', { name: 'Room Name *' })).toBeVisible({ timeout: PAGE_READY_TIMEOUT });
-  await selectOption(main, 'Facility', TEST_DATA.facilityName);
+  await selectOption(main, 'Facility', facilityName);
   await main.getByRole('button', { name: '+ Add Equipment' }).click();
   const equipmentName = main.getByRole('textbox', { name: 'Equipment Name', exact: true });
   await equipmentName.click();
-  // 页面上还有其他(隐藏的)下拉 listbox,只取当前展开、可见的选项
+  // the page has other (hidden) dropdown listboxes: only the options of the open, visible one are taken
   const options = main.locator('[role="option"]:visible');
   await expect(options.first()).toBeVisible();
   return (await options.allInnerTexts()).map((t) => t.trim());

@@ -1,16 +1,15 @@
-import { test, expect, Page, Browser, TestInfo, request as playwrightRequest } from '@playwright/test';
-import * as fs from 'fs';
+import { test, expect, Page } from '@playwright/test';
 import { ngcomLoginAndNavigate, switchToTab } from '../utils/ngcomLogin';
-import { ADMIN_AUTH_FILE } from '../utils/adminAuth';
 import { AboBasePage } from './pages/AboBasePage';
 import { FacilityDetailPage } from './pages/FacilityDetailPage';
 import { SearchResultsPage } from './pages/SearchResultsPage';
 import { RoomDetailPage } from './pages/RoomDetailPage';
 import { BookingPage } from './pages/BookingPage';
-import { FacilityApi, AdminFacilityApi, ApiFacility, expectedHours } from './helpers/facilityApi';
-import { reportCleanupNeeded } from './helpers/cleanup';
+import { FacilityApi, ApiFacility, expectedHours } from './helpers/facilityApi';
+import { roomTypeName } from './helpers/evn295Rooms';
+import { FacilityData, resolveFacilities, cleanupFacilities } from './helpers/evn392Fixture';
 import { formatYmd, pickerDayLabel, triggerLabel } from './helpers/date';
-import { EVN392_DATA, EVN392_TEXT, EVN392_SEED } from './data/evn392.data';
+import { EVN392_DATA, EVN392_TEXT } from './data/evn392.data';
 
 /**
  * EVN-392: Desktop - [ABO] Facility Detail Page
@@ -18,45 +17,25 @@ import { EVN392_DATA, EVN392_TEXT, EVN392_SEED } from './data/evn392.data';
  * Login: reuses the ABO session saved by ngcom-setup (chromium-ngcom project). No credentials in this file.
  * Safety: the tests are read-only. beforeEach aborts every non-GET combookingas request, so no booking can be created.
  *   Test Case 6 stops at Step 1 of the booking modal (no slot, no checkout, no payment).
- * Test data (beforeAll, see resolveFacilities):
- *   - main facility (TC1 / TC2 / TC3 / TC5): the default facility EVN392_DATA.defaultFacilityName ('Amway Plaza Tokyo')
- *     is opened first and the GET /facilities/{id} response the page sends is checked. It is used if it has at least
- *     one active room. Otherwise the tests switch to the fallback facility AUTO-EVN392-FIXTURE: created through the
- *     Admin API the first time, re-activated by later runs, deactivated again in afterAll (QA cannot delete
- *     facilities). Admin session playwright/.auth/admin.json (override EVN392_ADMIN_AUTH_FILE).
- *     The number of images is not a precondition: TC1 checks the gallery for however many images there are;
- *   - TC4 / TC6: the active facility with the most rooms, and one without rooms (env EVN392_*_FACILITY_ID overrides);
- *   - TC3 room type: the first valid option of the facility page dropdown (env EVN392_ROOM_TYPE overrides);
- *   - if the fallback cannot be created because the session has no Admin permission, every test is skipped with
- *     EVN392_SEED.noDataMessage instead of failing on a 404.
+ * Test data (beforeAll, tests/helpers/evn392Fixture.ts): existing facilities first, chosen at runtime (no fixed name);
+ *   what is missing is created through Admin (session playwright/.auth/admin.json, override EVN392_ADMIN_AUTH_FILE):
+ *   a facility with 5 bookable rooms, and an empty facility for TC4. afterAll deletes the rooms and deactivates the
+ *   facilities. Without Admin access the tests that need the missing data FAIL with the reason (no skip).
+ *   TC3 room type: the type of the first active room that has one (env EVN392_ROOM_TYPE overrides).
  * Expected values (name, address, hours, images, rooms) are read from the same API the page uses.
- * Known QA differences these tests expose (expected to fail until fixed):
- *   - Test Case 1: the room type icons area is empty, and Google Maps shows "Oops! Something went wrong".
- *   - Test Case 2: 施設を共有 does nothing (no copied link, no share sheet, no message).
- *   - Test Case 3: the results page does not filter by the room type chosen on the facility page (EVN-292 bug).
+ * Known QA differences these tests expose (expected to FAIL until fixed, same as the manual QA result):
+ *   - Test Case 2: the Share icon of the Figma design is not on the page (QA 2026-12-23).
+ *   - Test Case 3: dates before the 1-week booking window are not greyed out and can be selected (QA 2026-12-23).
+ * Previously known QA bugs, passing on QA 2026-12-23 (the tests still check them):
+ *   - Test Case 1: the room type icons area was empty.
+ *   - Test Case 3: the results page did not filter by the room type chosen on the facility page (EVN-292 bug).
  */
 
 const NGCOM_BOOKING_URL = process.env.NGCOM_BOOKING_URL || 'https://ngcom.qa.amway.co.jp/business/events/booking';
 const NGCOM_ORIGIN = new URL(NGCOM_BOOKING_URL).origin;
-const ADMIN_ORIGIN = new URL(
-  process.env.FACILITY_BOOKING_URL || 'https://admin-qa.jp-preprod.ngcom.amway.net/en-us/affiliate/booking?tab=facilities'
-).origin;
-const ADMIN_STATE = process.env.EVN392_ADMIN_AUTH_FILE || ADMIN_AUTH_FILE;
-const FORCE_SEED = process.env.EVN392_FORCE_SEED === '1';
 
-/** Facility IDs used by the tests, resolved once in beforeAll */
-interface ResolvedData {
-  facilityId: string;
-  manyRoomsFacilityId: string;
-  /** '' when QA has no active facility without rooms (TC4 then fails on its empty-state part with a clear message) */
-  emptyFacilityId: string;
-  /** facility created by this run (retired in afterAll) */
-  createdFacilityId?: string;
-  /** set when the tests cannot run: they are skipped with this message */
-  skipReason?: string;
-}
-
-const data: ResolvedData = { facilityId: '', manyRoomsFacilityId: '', emptyFacilityId: '' };
+/** Facilities used by the tests, resolved once in beforeAll */
+const data: FacilityData = { facilityId: '', manyRoomsFacilityId: '', emptyFacilityId: '', seeded: [] };
 
 function today(): Date {
   const d = new Date();
@@ -97,150 +76,6 @@ async function openFromFacilitiesTab(page: Page, facilityName: string): Promise<
   return detail;
 }
 
-/**
- * Pick the TC4 / TC6 facilities from the active list (ABO session). Rooms are counted with the same query the page
- * uses. Env EVN392_*_FACILITY_ID overrides each choice.
- */
-async function pickFacilities(api: FacilityApi, facilities: ApiFacility[]): Promise<Pick<ResolvedData, 'manyRoomsFacilityId' | 'emptyFacilityId'>> {
-  const withRooms: { f: ApiFacility; rooms: number }[] = [];
-  for (const f of facilities) withRooms.push({ f, rooms: (await api.rooms(f.facilityId)).length });
-  const most = [...withRooms].sort((a, b) => b.rooms - a.rooms)[0];
-  return {
-    manyRoomsFacilityId: EVN392_DATA.manyRoomsFacilityId || most.f.facilityId,
-    emptyFacilityId: EVN392_DATA.emptyFacilityId || (withRooms.find((x) => x.rooms === 0)?.f.facilityId ?? ''),
-  };
-}
-
-/**
- * Main facility, step 1: open the default facility (EVN392_DATA.defaultFacilityName) and check the
- * GET /api/combookingas/v1/facilities/{id} response the page sends, plus its active rooms.
- * Usable = the page loads with HTTP 200 and the facility has at least one active room (room types come from rooms).
- * The number of images is not checked (agreed 2026-11-19). Never throws: problems become `reason`.
- */
-async function checkDefaultFacility(
-  page: Page,
-  api: FacilityApi,
-  active: ApiFacility[]
-): Promise<{ usable: boolean; facilityId?: string; reason: string; images?: number; rooms?: string[] }> {
-  const name = EVN392_DATA.defaultFacilityName;
-  const listed = active.find((f) => f.name === name);
-  if (!listed) return { usable: false, reason: `"${name}" is not in the active facility list` };
-  try {
-    const facility = await new FacilityDetailPage(page).gotoAndReadFacility<ApiFacility>(NGCOM_BOOKING_URL, listed.facilityId);
-    const rooms = (await api.rooms(listed.facilityId)).map((r) => r.name);
-    const images = (facility.images ?? []).length;
-    if (rooms.length === 0) return { usable: false, facilityId: listed.facilityId, reason: `"${name}" has no active room`, images, rooms };
-    return { usable: true, facilityId: listed.facilityId, reason: `"${name}" has ${rooms.length} active room(s)`, images, rooms };
-  } catch (e) {
-    return { usable: false, facilityId: listed.facilityId, reason: `"${name}" could not be read: ${String(e).slice(0, 200)}` };
-  }
-}
-
-/**
- * No active facility on QA: provide the fixed test facility through the Admin API
- * (re-activate it if an earlier run created it, otherwise create it).
- * Returns its ID, or a skip reason when the session has no permission to create data.
- * Any other failure (e.g. HTTP 400 = the API contract changed) throws: that is a real problem, not missing data.
- */
-async function seedFacility(): Promise<{ facilityId?: string; skipReason?: string; detail: string }> {
-  if (!fs.existsSync(ADMIN_STATE)) {
-    return { skipReason: EVN392_SEED.noDataMessage, detail: `no Admin session file (${ADMIN_STATE}); run the admin-setup project` };
-  }
-  const ctx = await playwrightRequest.newContext({ storageState: ADMIN_STATE, ignoreHTTPSErrors: true });
-  try {
-    const admin = new AdminFacilityApi(ctx, ADMIN_ORIGIN);
-    const existing = await admin.findByName(EVN392_SEED.facilityName);
-    if (existing) {
-      if (existing.status === 'active') return { facilityId: existing.facilityId, detail: `reused active ${existing.facilityId}` };
-      const r = await admin.setStatus(existing.facilityId, 'active');
-      if (r.ok) return { facilityId: existing.facilityId, detail: `re-activated ${existing.facilityId} (${r.detail})` };
-      if (r.noPermission) return { skipReason: EVN392_SEED.noDataMessage, detail: r.detail };
-      throw new Error(`Re-activating the EVN-392 test facility failed: ${r.detail}`);
-    }
-    const result = await admin.create({
-      name: EVN392_SEED.facilityName,
-      description: EVN392_SEED.description,
-      contactNo: EVN392_SEED.contactNo,
-      address: { ...EVN392_SEED.address },
-      operationHours: EVN392_SEED.operationHours.map((h) => ({ ...h, days: [...h.days] })),
-      facilityMap: EVN392_SEED.facilityMap,
-    });
-    if (result.ok) return { facilityId: result.facilityId, detail: `created ${result.facilityId}` };
-    if (result.noPermission) return { skipReason: EVN392_SEED.noDataMessage, detail: result.detail };
-    throw new Error(`Creating the EVN-392 test facility failed: ${result.detail}`);
-  } finally {
-    await ctx.dispose();
-  }
-}
-
-/**
- * Resolve the facility IDs once for the whole file (see the file header):
- *   - main facility (TC1 / TC2 / TC3 / TC5): the default facility if usable, otherwise the fallback facility
- *     EVN392_SEED.facilityName (activated through the Admin API, created the first time);
- *   - TC4 / TC6 facilities: picked from the active list; the main facility when the list is empty.
- */
-async function resolveFacilities(browser: Browser, testInfo: TestInfo): Promise<void> {
-  const context = await browser.newContext(testInfo.project.use);
-  try {
-    const page = await context.newPage();
-    await AboBasePage.dismissConsentOverlay(page);
-    await ngcomLoginAndNavigate(page, NGCOM_BOOKING_URL);
-    const api = new FacilityApi(page.request, NGCOM_ORIGIN);
-    const active = await api.activeFacilities();
-    const log: Record<string, unknown> = { activeFacilities: active.map((f) => `${f.facilityId} ${f.name}`), forceSeed: FORCE_SEED };
-
-    // TC4 / TC6 always come from the active list (the fallback only replaces the main facility)
-    if (active.length > 0) Object.assign(data, await pickFacilities(api, active));
-
-    if (EVN392_DATA.facilityId) {
-      data.facilityId = EVN392_DATA.facilityId;
-      log.main = 'env EVN392_FACILITY_ID';
-    } else {
-      const check = FORCE_SEED ? { usable: false, reason: 'EVN392_FORCE_SEED=1' } : await checkDefaultFacility(page, api, active);
-      log.defaultFacility = check;
-      if (check.usable && check.facilityId) {
-        data.facilityId = check.facilityId;
-      } else {
-        // Default facility missing or without rooms: switch to the fallback facility instead of failing an assertion
-        const seeded = await seedFacility();
-        log.fallback = seeded.detail;
-        if (seeded.skipReason) {
-          data.skipReason = `${seeded.skipReason} (default facility: ${check.reason}; fallback: ${seeded.detail})`;
-        } else {
-          const id = seeded.facilityId!;
-          data.createdFacilityId = id;
-          // Admin changes reach ABO with a delay: wait until ABO returns the facility before the tests use it
-          await expect
-            .poll(() => api.facilityStatus(id), { message: `ABO should return the fallback facility ${id}`, timeout: EVN392_SEED.aboSyncTimeoutMs, intervals: [3000, 5000, 10000] })
-            .toBe(200);
-          data.facilityId = id;
-        }
-      }
-    }
-    // No active facility at all: TC4 / TC6 use the main facility too
-    if (!data.manyRoomsFacilityId) data.manyRoomsFacilityId = data.facilityId;
-    if (!data.emptyFacilityId && active.length === 0) data.emptyFacilityId = data.facilityId;
-    log.resolved = { ...data };
-    console.log(`[EVN-392] test data: ${JSON.stringify(log)}`);
-  } finally {
-    await context.close();
-  }
-}
-
-/** afterAll: retire the facility created by this run. Never throws; leftovers are reported as CLEANUP NEEDED. */
-async function retireCreatedFacility(): Promise<void> {
-  const id = data.createdFacilityId;
-  if (!id) return;
-  const ctx = await playwrightRequest.newContext({ storageState: ADMIN_STATE, ignoreHTTPSErrors: true });
-  try {
-    const outcome = await new AdminFacilityApi(ctx, ADMIN_ORIGIN).retire(id);
-    if (outcome.ok) console.log(`[EVN-392] cleanup: facility ${id} ${outcome.detail}`);
-    else reportCleanupNeeded('EVN-392', `test facility ${id}: ${outcome.detail}`);
-  } finally {
-    await ctx.dispose();
-  }
-}
-
 test.describe('EVN-392 [ABO] Facility Detail Page', () => {
   test.describe.configure({ timeout: 3 * 60 * 1000 });
 
@@ -248,14 +83,14 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
   const blocked: string[] = [];
 
   test.beforeAll(async ({ browser }, testInfo) => {
-    test.setTimeout(EVN392_SEED.aboSyncTimeoutMs + 2 * 60 * 1000);
-    await resolveFacilities(browser, testInfo);
-    // No facility and no permission to create one: skip every test with a clear reason instead of a 404
-    test.skip(!!data.skipReason, data.skipReason);
+    // creating 5 rooms through the Admin UI takes several minutes (only when QA has no such facility)
+    test.setTimeout(25 * 60 * 1000);
+    await resolveFacilities(browser, testInfo.project.use, NGCOM_BOOKING_URL, data);
   });
 
-  test.afterAll(async () => {
-    await retireCreatedFacility();
+  test.afterAll(async ({ browser }) => {
+    test.setTimeout(4 * 60 * 1000);
+    await cleanupFacilities(browser, data);
   });
 
   test.beforeEach(async ({ page }) => {
@@ -319,17 +154,21 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
       await expect(detail.hoursRows.nth(i)).toHaveText(new RegExp(`^\\s*${hours[i].day}\\s*${escapeRe(hours[i].hours)}\\s*$`));
     }
     await expect(detail.contact).toContainText(EVN392_TEXT.contactLabel);
-    await expect(detail.contact).toContainText(facility.contactNo);
+    // Admin Portal stores the Contact Phone Number starting with 0 (e.g. "0432423423") and the page shows the same number;
+    // only the ABO facility API returns it with +81, without or with the leading 0 ("+81 432423423" / "+81 052312312"),
+    // so the API value is normalized to a single leading 0 before comparing
+    await expect(detail.contact).toContainText(facility.contactNo.replace(/^\+81\s*0?/, '0'));
 
     // Room type icons (bug on QA: the amenities area is rendered but empty)
     await expect.soft(detail.amenities.locator('*'), 'Room type icons should be shown above the facility name').not.toHaveCount(0);
 
-    // Map (facility has a map location; bug on QA: Google Maps fails to load)
+    // Map (facility has a map location): shown and loaded without the Google Maps error
     expect(facility.facilityMap, 'Test data needs a facility with a map location').not.toBe('');
-    await expect.soft(detail.map, 'The map should be shown').toBeVisible();
-    await expect.soft(detail.map, 'The map should load without the Google Maps error').not.toContainText(EVN392_TEXT.mapError, { timeout: 10000 });
+    await expect(detail.map, 'The map should be shown').toBeVisible();
+    await expect(detail.map, 'The map should load without the Google Maps error').not.toContainText(EVN392_TEXT.mapError, { timeout: 10000 });
   });
 
+  // Expected to FAIL until the Share icon of the Figma design is built (manual QA result: Fail). Not skipped on purpose.
   test('Test Case 2: Share copies / shares the facility link', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: NGCOM_ORIGIN });
     // Record a native share call if the page uses navigator.share (Chromium desktop has none by default)
@@ -346,7 +185,7 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
     const facilityUrl = page.url();
     await page.evaluate(() => navigator.clipboard.writeText('EVN392-SENTINEL'));
 
-    await expect(detail.shareButton).toBeVisible();
+    await expect(detail.shareButton, 'FAIL: the facility detail page has no Share icon (Figma design), so it cannot be clicked').toBeVisible();
     await detail.shareButton.click();
 
     // Expected: the facility link is shared (native share) or copied to the clipboard
@@ -376,21 +215,33 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
     await expect(detail.dateTrigger).toContainText(triggerLabel(addDays(today(), EVN392_DATA.defaultDateOffsetDays)));
     await expect(detail.roomTypeInput).toHaveValue(EVN392_TEXT.allRoomTypes);
 
-    // Calendar: days before today + minimum lead time are disabled, the first allowed day is enabled
+    // Calendar: every day from the 1st of this month up to today + minimum lead time must be disabled, the first allowed
+    // day is enabled. All days are read before asserting (soft), so the report lists every wrong day and the search
+    // steps below still run.
     await detail.openDatePicker();
     const firstAllowed = addDays(today(), EVN392_DATA.minLeadDays);
-    await detail.goToMonth(firstAllowed);
-    const monthStart = new Date(firstAllowed.getFullYear(), firstAllowed.getMonth(), 1);
-    for (let d = new Date(monthStart); d < firstAllowed; d = addDays(d, 1)) {
-      await expect(detail.dayButton(d), `${formatYmd(d)} is before the minimum lead time`).toBeDisabled();
+    const selectableTooEarly: string[] = [];
+    for (let d = new Date(today().getFullYear(), today().getMonth(), 1); d < firstAllowed; d = addDays(d, 1)) {
+      await detail.goToMonth(d);
+      if (await detail.dayButton(d).isEnabled()) selectableTooEarly.push(formatYmd(d));
     }
+    await attach('Dates before the booking window that can be selected', selectableTooEarly);
+    expect
+      .soft(selectableTooEarly, `dates before ${formatYmd(firstAllowed)} (today + ${EVN392_DATA.minLeadDays} days) must be greyed out and not selectable`)
+      .toEqual([]);
+    await detail.goToMonth(firstAllowed);
     await expect(detail.dayButton(firstAllowed)).toBeEnabled();
 
-    // Choose a date and a room type (room type read from the dropdown: first valid option, or env EVN392_ROOM_TYPE)
+    // Choose a date and a room type. The type must be used by a room of this facility: the results page only shows tabs
+    // for types that have rooms, so a type without rooms (e.g. one just added on QA) has no tab to check.
+    // Env EVN392_ROOM_TYPE forces a type.
     const date = addDays(today(), EVN392_DATA.searchDateOffsetDays);
     await detail.selectDate(date);
     await expect(detail.dateTrigger).toContainText(triggerLabel(date));
-    const roomType = await detail.selectRoomType(EVN392_DATA.roomType || undefined);
+    const typeId = (await api.rooms(data.facilityId)).find((r) => r.roomTypeId)?.roomTypeId ?? '';
+    const typeWithRooms = EVN392_DATA.roomType || (await roomTypeName(page.request, NGCOM_ORIGIN, typeId));
+    expect(typeWithRooms, `"${facility.name}" needs an active room with a Room Type`).not.toBe('');
+    const roomType = await detail.selectRoomType(typeWithRooms);
     await attach('Room type chosen', roomType);
 
     // Find Room -> search results with the same facility / date / room type.
@@ -415,6 +266,7 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
   });
 
   test('Test Case 4: Rooms section - room cards, carousel, View All and empty state', async ({ page }) => {
+    if (data.tc4Problem) throw new Error(`Test Case 4 data is missing and could not be created: ${data.tc4Problem}`);
     const rooms = await api.rooms(data.manyRoomsFacilityId);
     await attach('Rooms (API)', rooms.map((r) => `${r.name} | ${r.maximumCapacity}`));
     expect(rooms.length, 'Test data needs a facility with more rooms than fit on one screen').toBeGreaterThan(4);
@@ -425,7 +277,11 @@ test.describe('EVN-392 [ABO] Facility Detail Page', () => {
     // One card per active room, each with the facility, capacity and 予約する
     await expect(detail.roomsTitle).toHaveText(EVN392_TEXT.roomsTitle);
     await expect(detail.roomCards).toHaveCount(rooms.length, { timeout: 30000 });
-    expect((await detail.roomNames()).sort()).toEqual(rooms.map((r) => r.name).sort());
+    // names are compared with collapsed whitespace: the page renders "A  B" as "A B"
+    const collapse = (names: string[]) => names.map((n) => n.replace(/\s+/g, ' ').trim()).sort();
+    const shownNames = await detail.roomNames();
+    await attach('Room cards (page)', shownNames);
+    expect(collapse(shownNames)).toEqual(collapse(rooms.map((r) => r.name)));
     for (const room of rooms) {
       const info = await detail.roomCard(room.name).read();
       expect(info.facility).toBe(facility.name);

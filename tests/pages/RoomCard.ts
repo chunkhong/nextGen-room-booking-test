@@ -1,20 +1,20 @@
 import { Locator } from '@playwright/test';
 
-/** 结果网格中单张房间卡片上显示的信息 */
+/** Information shown on one room card of the results grid */
 export interface RoomCardInfo {
   name: string;
   facility: string;
-  /** 容量(第一个 tag,如 "12") */
+  /** Capacity (first tag, e.g. "12") */
   capacity: number;
-  /** 房间类型(第二个 tag,如 "Meeting") */
+  /** Room type (second tag, e.g. "Meeting"); '' when the room has no Room Type */
   roomType: string;
   imageSrc: string;
 }
 
 /**
- * 搜索结果中的一张房间卡片(已确认的 testid):
+ * One room card of the search results (confirmed testids):
  *   book-room-card / -image / -room-name / -location / -book-now(予約する)
- *   tag-testid x2: [0] 容量(人数图标) [1] 房间类型(门图标)
+ *   tag-testid x2: [0] capacity (people icon) [1] room type (door icon)
  */
 export class RoomCard {
   constructor(readonly root: Locator) {}
@@ -47,13 +47,18 @@ export class RoomCard {
     return this.root.getByTestId('book-room-card-book-now');
   }
 
-  /** 一次性读取卡片上的全部信息(用于断言与报告) */
+  /** Room type tag text; '' when the card has no second tag (a room without a Room Type in Admin shows only its capacity) */
+  private async readRoomType(): Promise<string> {
+    return (await this.tags.count()) >= 2 ? this.roomTypeTag.innerText() : '';
+  }
+
+  /** Read every value of the card at once (for assertions and the report) */
   async read(): Promise<RoomCardInfo> {
     const [name, facility, capacity, roomType, imageSrc] = await Promise.all([
       this.name.innerText(),
       this.facility.innerText(),
       this.capacityTag.innerText(),
-      this.roomTypeTag.innerText(),
+      this.readRoomType(),
       this.image.getAttribute('src'),
     ]);
     return {

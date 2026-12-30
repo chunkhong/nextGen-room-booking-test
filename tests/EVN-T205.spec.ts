@@ -1,78 +1,79 @@
 import { test, expect, Page, Locator } from '@playwright/test';
 import { loginAndNavigate } from '../utils/login';
+import { facilityPhoneInput } from './helpers/facilityForm';
 
 /**
- * 测试用例: EVN-T205
- * 需求单号: ADM-FACILITYMGMT-610
- * 测试场景: Preserve Data On Server Error During Save
- *           (保存时服务器返回 500 错误,表单已填写的数据必须完整保留,不被清空)
+ * Test case: EVN-T205
+ * Requirement: ADM-FACILITYMGMT-610
+ * Scenario: Preserve Data On Server Error During Save
+ *           (when the server returns 500 on save, every value already entered in the form must be kept, not cleared)
  *
- * 说明: 该表单为自定义组件库实现。经实际页面快照(accessibility snapshot)确认:
- *   - 普通输入框的 accessible name 恰好等于标签文本
- *     (例如 textbox "Facility Name *"、textbox "Facility Description")
- *   - 自定义下拉框(Facility Status / State/Province/Region / Start Time /
- *     End Time / Day(s))由一个 button[name="Dropdown"] 包裹一个只读的展示用
- *     textbox(其 accessible name 即为字段标签),点击该 button 会展开一个
- *     listitem 列表供选择
- *   - Contact Phone Number 的号码输入框角色为 spinbutton,表单中唯一一个
+ * Note: the form uses a custom component library. Confirmed by a real page snapshot (accessibility snapshot):
+ *   - the accessible name of a plain input is exactly its label text
+ *     (e.g. textbox "Facility Name *", textbox "Facility Description")
+ *   - custom dropdowns (Facility Status / State/Province/Region / Start Time /
+ *     End Time / Day(s)) are a button[name="Dropdown"] wrapping a read-only display
+ *     textbox (whose accessible name is the field label); clicking the button opens a
+ *     listitem list to choose from
+ *   - Contact Phone Number is a textbox "Contact Phone Number *" since 2026-12-17 (it was a number input / spinbutton)
  *
- * 重要发现1: Facility Name 字段在填写后,若后续继续填写其他字段(触发 blur/焦点切换),
- * 会被系统清空(推测系统在失焦时对该字段做名称唯一性校验的真实 API 调用,
- * 此时尚未设置 500 拦截,校验结果导致字段被重置)。因此:
- *   1. 提前在填表前注册 500 拦截,让该校验请求也返回 500,不再清空字段;
- *   2. 同时将 Facility Name 的填写调整为最后一步,紧邻点击 Save 之前,双重保障。
+ * Finding 1: after Facility Name is filled, filling other fields (blur / focus change)
+ * clears it (probably the system checks the name uniqueness with a real API call on blur;
+ * the 500 interception is not set yet at that point and the result resets the field). Therefore:
+ *   1. the 500 interception is registered before filling the form, so the check also returns 500 and the field is kept;
+ *   2. Facility Name is filled last, right before clicking Save, as a second safeguard.
  *
- * 重要发现2: 表单还包含一个 "Operating Hours" 必填分区,主 Save 按钮默认 disabled,
- * 必须先点击 "+ Add Operation Hours" 展开侧边栏,填写 Start Time / End Time / Day(s)
- * 并点击侧边栏内的 Save 按钮完成一条营业时间记录后,主表单的 Save 按钮才会启用。
- * 侧边栏的 Save 按钮与主表单 Save 按钮的 accessible name 相同(均为 "Save"),
- * 通过 .last() 区分(侧边栏在 DOM 中渲染在后)。
+ * Finding 2: the form also has a required "Operating Hours" section; the main Save button is disabled by default.
+ * "+ Add Operation Hours" must open the side panel, Start Time / End Time / Day(s) must be filled
+ * and Save inside the side panel must add one operating hours record before the main Save button is enabled.
+ * The side panel Save button has the same accessible name as the main Save button ("Save");
+ * .last() tells them apart (the side panel is rendered later in the DOM).
  */
 
 const FACILITY_BOOKING_URL =
   process.env.FACILITY_BOOKING_URL ||
   'https://admin-qa.jp-preprod.ngcom.amway.net/en-us/affiliate/booking?tab=facilities';
 
-// 测试数据集中管理,便于维护与复用
+// Test data kept in one place for maintenance and reuse
 const facilityData = {
   name: 'Auto Test Facility',
   description: 'Test description content',
   status: 'Active',
-  // 默认国家区号已是 +81 (Japan),因此无需再单独选择区号
-  phoneNumber: '0312345678',
+  // Contact Phone Number textbox, local format (placeholder "03-1234-5678")
+  phoneNumber: '03-1234-5678',
   address1: '123 Test Street',
   city: 'Nagoya City',
-  stateProvince: 'Nagoya',
+  stateProvince: 'Aichi',
   zipCode: '460-0008',
-  // 表单必填项,原始需求未提及,但 Save 按钮默认 disabled,必须填写才能启用保存
-  mapLink: 'https://www.amway.co.jp/test-facility',
+  // required "Facility Map Latitude/Longitude *" (replaced "Facility Map Link" on 2026-10-09); Nagoya
+  mapLatLng: '35.170915, 136.881537',
 };
 
 test.describe('EVN-T205 - ADM-FACILITYMGMT-610', () => {
   test('Preserve Data On Server Error During Save', async ({ page }) => {
     // ============================================================
-    // Step 1: 自动登录并导航至 Facility Booking 页面
+    // Step 1: log in and open the Facility Booking page
     // ============================================================
-    await test.step('登录系统并导航到 Facility Booking 页面', async () => {
+    await test.step('Log in and open the Facility Booking page', async () => {
       await loginAndNavigate(page, FACILITY_BOOKING_URL);
       await expect(page).toHaveURL(/booking\?tab=facilities/);
     });
 
     // ============================================================
-    // Step 2: 点击 "Add New Facility" 按钮,打开新增表单
+    // Step 2: click "Add New Facility" to open the form
     // ============================================================
-    await test.step('点击 Add New Facility 按钮打开表单', async () => {
+    await test.step('Click Add New Facility to open the form', async () => {
       const addNewFacilityBtn = page.getByRole('button', { name: 'Add New Facility' });
       await addNewFacilityBtn.waitFor({ state: 'visible', timeout: 15000 });
       await addNewFacilityBtn.click();
     });
 
     // ============================================================
-    // Step 3: 拦截保存/校验请求,模拟服务器返回 500 错误
-    // 注: 提前在填表前注册拦截,避免字段失焦时触发的真实校验请求
-    //     (例如 Facility Name 唯一性校验)干扰表单状态。
+    // Step 3: intercept the save / validation requests and return a simulated 500 server error
+    // Note: registered before filling the form, so real validation requests sent on blur
+    //     (e.g. the Facility Name uniqueness check) do not change the form state.
     // ============================================================
-    await test.step('拦截保存接口并模拟 500 服务器错误', async () => {
+    await test.step('Intercept the save API and simulate a 500 server error', async () => {
       await page.route('**/api/**', (route) => {
         route.fulfill({
           status: 500,
@@ -83,72 +84,73 @@ test.describe('EVN-T205 - ADM-FACILITYMGMT-610', () => {
     });
 
     // ============================================================
-    // Step 4: 添加 Operating Hours(必填分区,不完成则主 Save 按钮保持 disabled)
+    // Step 4: add Operating Hours (required section; without it the main Save button stays disabled)
     // ============================================================
-    await test.step('添加 Operating Hours 记录', async () => {
+    await test.step('Add an Operating Hours record', async () => {
       const addHoursBtn = page.getByRole('button', { name: '+ Add Operation Hours' });
       await addHoursBtn.waitFor({ state: 'visible', timeout: 15000 });
       await addHoursBtn.click();
 
       await selectFirstDropdownOption(page, 'Start Time');
       await selectFirstDropdownOption(page, 'End Time');
-      // Day(s) 为多选复选框列表(checkbox),而非 listitem,需单独处理
+      // Day(s) is a list of checkboxes, not listitems, so it is handled separately
       await selectFirstDropdownCheckbox(page, 'Day(s)');
 
-      // 侧边栏内的 Save 按钮(与主表单 Save 同名,取最后一个 = 侧边栏内的)
+      // the Save button of the side panel (same name as the main Save; the last one = the side panel one)
       const panelSaveButton = page.getByRole('button', { name: 'Save' }).last();
       await expect(panelSaveButton).toBeEnabled({ timeout: 10000 });
       await panelSaveButton.click();
     });
 
     // ============================================================
-    // Step 5: 填写表单各字段(Facility Name 放最后填写,紧邻 Save 之前,
-    //         避免后续字段切换焦点导致其被重置)
+    // Step 5: fill the form fields (Facility Name last, right before Save,
+    //         so later focus changes do not reset it)
     // ============================================================
-    await test.step('填写 Facility 表单数据', async () => {
+    await test.step('Fill in the Facility form', async () => {
       await fillTextField(page, 'Facility Description', facilityData.description);
       await selectCustomDropdown(page, 'Facility Status', facilityData.status);
 
-      // Contact Phone Number: 默认区号已是 +81 (Japan),表单中仅有一个 spinbutton,直接定位
-      const phoneInput = page.getByRole('spinbutton').first();
+      // Contact Phone Number: a textbox since 2026-12-17 (was a number input / spinbutton with a +81 code before)
+      const phoneInput = facilityPhoneInput(page.getByRole('main'));
       await phoneInput.waitFor({ state: 'visible', timeout: 15000 });
       await phoneInput.fill(facilityData.phoneNumber);
 
+      // label prefixes match both the old and the new labels ("Address 1 / Street Address *", "City / Ward *")
       await fillTextField(page, 'Address 1', facilityData.address1);
       await fillTextField(page, 'City', facilityData.city);
       await selectCustomDropdown(page, 'State/Province/Region', facilityData.stateProvince);
       await fillTextField(page, 'ZIP/Postal Code', facilityData.zipCode);
-      // 必填字段,需填写以启用 Save 按钮
-      await fillTextField(page, 'Facility Map Link', facilityData.mapLink);
+      // required field, must be filled to enable Save
+      await fillTextField(page, 'Facility Map Latitude/Longitude', facilityData.mapLatLng);
 
-      // Facility Name 最后填写,紧邻点击 Save,避免被后续字段交互清空
+      // Facility Name filled last, right before Save, so later field interactions do not clear it
       await fillTextField(page, 'Facility Name', facilityData.name);
     });
 
     // ============================================================
-    // Step 6: 点击 Save 按钮触发保存
+    // Step 6: click Save to trigger the save
     // ============================================================
-    await test.step('点击 Save 按钮触发保存', async () => {
+    await test.step('Click Save to trigger the save', async () => {
       const saveButton = page.getByRole('button', { name: 'Save' });
-      // 表单必填项(含 Operating Hours)填写完成后,Save 按钮应从 disabled 变为可点击
+      // once the required fields (including Operating Hours) are filled, Save changes from disabled to clickable
       await expect(saveButton).toBeEnabled({ timeout: 15000 });
       await saveButton.click();
     });
 
     // ============================================================
-    // Step 7: 断言 - 页面展示了 500 错误提示
+    // Step 7: assert - the page shows the 500 error message
     // ============================================================
-    await test.step('断言页面展示 500 错误提示 (Toast/Error Notice)', async () => {
+    await test.step('The page shows the 500 error message (Toast / Error Notice)', async () => {
       const errorMessage = page.getByText(
-        /internal server error|500|something went wrong|error occurred|failed to save|保存失败|服务器错误/i
+        /internal server error|500|something went wrong|error occurred|failed to save|save failed|server error|保存失败|服务器错误/i
       );
       await expect(errorMessage.first()).toBeVisible({ timeout: 15000 });
     });
 
     // ============================================================
-    // Step 8: 断言 - 表单数据完整保留,未被清空
+    // Step 8: assert - the form data is kept, not cleared
     // ============================================================
-    await test.step('断言表单数据在报错后仍完整保留', async () => {
+    await test.step('The form data is fully kept after the error', async () => {
       await expect(textboxByName(page, 'Facility Name')).toHaveValue(facilityData.name);
       await expect(textboxByName(page, 'Facility Description')).toHaveValue(
         facilityData.description
@@ -169,14 +171,14 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * 通过 accessible name(子串、大小写不敏感匹配)定位普通输入框。
- * 该组件库的输入框 accessible name 恰好等于可见标签文本。
+ * Locate a plain input by accessible name (substring, case-insensitive).
+ * The accessible name of an input of this component library is exactly its visible label.
  */
 function textboxByName(page: Page, labelText: string): Locator {
   return page.getByRole('textbox', { name: labelText }).first();
 }
 
-/** 填写普通文本输入框/文本域 */
+/** Fill a plain text input / textarea */
 async function fillTextField(page: Page, labelText: string, value: string): Promise<void> {
   const control = textboxByName(page, labelText);
   await control.waitFor({ state: 'visible', timeout: 15000 });
@@ -184,8 +186,8 @@ async function fillTextField(page: Page, labelText: string, value: string): Prom
 }
 
 /**
- * 定位自定义下拉框的展开按钮:通过内部展示 textbox 的 accessible name 反查
- * 其外层 button[name="Dropdown"]。
+ * Locate the open button of a custom dropdown: find the outer button[name="Dropdown"]
+ * through the accessible name of its inner display textbox.
  */
 function dropdownButtonByLabel(page: Page, labelText: string): Locator {
   return page
@@ -195,8 +197,9 @@ function dropdownButtonByLabel(page: Page, labelText: string): Locator {
 }
 
 /**
- * 操作自定义下拉选择组件:点击展开按钮 -> 在选项列表中点击精确匹配的选项文本。
- * 使用锚定正则精确匹配选项文本,避免子串误匹配(例如 "Active" 误命中 "Inactive")。
+ * Use a custom dropdown: click the open button -> click the option with the exact text.
+ * An anchored regex matches the option text exactly, so a substring does not match by mistake (e.g. "Active" in "Inactive").
+ * Options are role=option in the current build (role=listitem in older builds); both are accepted.
  */
 async function selectCustomDropdown(
   page: Page,
@@ -209,14 +212,19 @@ async function selectCustomDropdown(
 
   const wrapper = dropdownButton.locator('xpath=..');
   const exactOptionPattern = new RegExp(`^${escapeRegExp(optionText)}$`, 'i');
-  const option = wrapper.getByRole('listitem').filter({ hasText: exactOptionPattern }).first();
+  const option = dropdownOptions(wrapper).filter({ hasText: exactOptionPattern }).first();
   await option.waitFor({ state: 'visible', timeout: 5000 });
   await option.click();
 }
 
+/** Options of an open custom dropdown: role=option (current build) or role=listitem (older builds) */
+function dropdownOptions(wrapper: Locator): Locator {
+  return wrapper.getByRole('option').or(wrapper.getByRole('listitem'));
+}
+
 /**
- * 操作自定义下拉选择组件,但不关心具体选项文本,直接选择列表中的第一项。
- * 用于 Start Time / End Time 等无需断言具体取值的字段(选项以 listitem 渲染)。
+ * Use a custom dropdown without caring about the option text: choose the first item of the list.
+ * For fields such as Start Time / End Time whose value is not asserted.
  */
 async function selectFirstDropdownOption(page: Page, labelText: string): Promise<void> {
   const dropdownButton = dropdownButtonByLabel(page, labelText);
@@ -224,14 +232,14 @@ async function selectFirstDropdownOption(page: Page, labelText: string): Promise
   await dropdownButton.click();
 
   const wrapper = dropdownButton.locator('xpath=..');
-  const firstOption = wrapper.getByRole('listitem').first();
+  const firstOption = dropdownOptions(wrapper).first();
   await firstOption.waitFor({ state: 'visible', timeout: 5000 });
   await firstOption.click();
 }
 
 /**
- * 操作多选复选框式下拉组件(例如 Day(s)),展开后选项以 checkbox 渲染而非
- * listitem。直接勾选展开列表中的第一个 checkbox(例如 Monday)。
+ * Use a multi-select checkbox dropdown (e.g. Day(s)); its options are rendered as checkboxes, not
+ * listitems. Checks the first checkbox of the open list (e.g. Monday).
  */
 async function selectFirstDropdownCheckbox(page: Page, labelText: string): Promise<void> {
   const dropdownButton = dropdownButtonByLabel(page, labelText);
@@ -241,10 +249,10 @@ async function selectFirstDropdownCheckbox(page: Page, labelText: string): Promi
   const wrapper = dropdownButton.locator('xpath=..');
   const firstCheckbox = wrapper.getByRole('checkbox').first();
   await firstCheckbox.waitFor({ state: 'visible', timeout: 5000 });
-  // 自定义样式复选框: 真实 <input type="checkbox"> 常被装饰性图标 span 遮挡,
-  // 常规 click 的可点击性检测会失败,使用 force 绕过遮挡检测直接触发点击。
+  // styled checkbox: the real <input type="checkbox"> is often covered by a decorative icon span,
+  // so the normal click actionability check fails; force skips the check and clicks directly.
   await firstCheckbox.click({ force: true });
 
-  // 勾选后收起下拉列表(再次点击 Dropdown 按钮),避免遮挡后续操作
+  // close the dropdown after checking (click the Dropdown button again) so it does not cover later actions
   await dropdownButton.click();
 }

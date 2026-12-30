@@ -1,9 +1,9 @@
 /**
- * 前后端 API 契约 (前端与 dashboard/server 共用)。
+ * Frontend / backend API contract (shared by the frontend and dashboard/server).
  */
 import type { DataSource, Environment, RunStatus, RunSummary, TestCaseResult, TestModule, TestRun } from './index';
 
-/** tests/ 中存在, 但没有出现在 Dashboard 的文件 (只列出, 不会自动成为模块) */
+/** Files that exist in tests/ but are not in the Dashboard (only listed, never turned into modules automatically) */
 export interface ExcludedTestFile {
   file: string;
   reason: string;
@@ -12,15 +12,15 @@ export interface ExcludedTestFile {
 
 export interface ModulesResponse {
   modules: TestModule[];
-  /** 已注册但因为文件缺失 / 没有 test() 而没有显示的条目 */
+  /** Registered entries that are not shown because the file is missing / has no test() */
   hiddenRegistered: ExcludedTestFile[];
-  /** tests/ 中未注册的测试文件 */
+  /** Test files in tests/ that are not registered */
   unregistered: ExcludedTestFile[];
   scannedAt: string;
-  /** 相对项目根目录, 固定为 tests */
+  /** Relative to the project root, always tests */
   testsDir: string;
   configFile: string;
-  /** playwright.config.ts 中静态解析到的 project 名称 */
+  /** Project names statically parsed from playwright.config.ts */
   configProjects: string[];
   warnings: string[];
   source: DataSource;
@@ -29,7 +29,7 @@ export interface ModulesResponse {
 export interface RunTestsRequest {
   moduleIds: string[];
   environment: Environment;
-  /** 默认 dry-run; real 当前会被执行策略拒绝 (403) */
+  /** dry-run by default; real is currently rejected by the execution policy (403) */
   mode?: 'dry-run' | 'real';
 }
 
@@ -41,9 +41,9 @@ export interface SelfTestTarget {
   id: string;
   label: string;
   description: string;
-  /** 'playwright' = 本地 Playwright 夹具; 'mock' = 本地模拟进程 */
+  /** 'playwright' = local Playwright fixture; 'mock' = local simulated process */
   kind: 'playwright' | 'mock';
-  /** 预期结果, 用于界面说明 */
+  /** Expected result, explained in the UI */
   expected: string;
   timeoutMs: number;
 }
@@ -53,9 +53,9 @@ export interface SelfTestRunRequest {
 }
 
 export interface ExecutionStatus {
-  /** 代码常量; 当前固定为 false */
+  /** Code constant; currently always false */
   realExecutionEnabled: boolean;
-  /** 真实执行被禁止的全部原因 (为空才可能执行) */
+  /** Every reason that blocks a real run (a run is only possible when empty) */
   realExecutionBlockers: string[];
   /** Module IDs approved for real execution (code constant; currently empty) */
   approvedRealModules: string[];
@@ -110,7 +110,7 @@ export interface RunResultsResponse {
 
 export interface EnvironmentStatus {
   name: Environment;
-  /** 是否在 Dashboard 中支持 (当前只有 QA) */
+  /** Whether the Dashboard supports it (currently QA only) */
   supported: boolean;
   configured: boolean;
   reason: string | null;
@@ -120,7 +120,7 @@ export interface HealthResponse {
   ok: true;
   testsDir: string;
   configFile: string;
-  /** 运行记录文件, 相对 dashboard/ */
+  /** Run record file, relative to dashboard/ */
   runStore: string;
   environments: EnvironmentStatus[];
   execution: ExecutionStatus;

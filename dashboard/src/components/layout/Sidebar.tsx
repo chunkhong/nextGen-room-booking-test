@@ -15,7 +15,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   return (
     <>
-      {/* 小屏幕遮罩 */}
+      {/* overlay on small screens */}
       <div
         className={cn('fixed inset-0 z-30 bg-slate-900/40 lg:hidden', open ? 'block' : 'hidden')}
         onClick={onClose}

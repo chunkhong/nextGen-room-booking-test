@@ -21,7 +21,7 @@ interface LogLineProps {
   showRunId: boolean;
 }
 
-/** 单行日志: 时间戳 / 级别 / (runId) / 内容, error 行高亮 */
+/** One log line: timestamp / level / (runId) / content; error lines are highlighted */
 export function LogLine({ entry: l, query, showRunId }: LogLineProps) {
   return (
     <div

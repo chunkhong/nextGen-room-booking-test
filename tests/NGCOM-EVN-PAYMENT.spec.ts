@@ -78,7 +78,7 @@ async function startPage(page: Page): Promise<PaymentFlow> {
 test.beforeAll(async ({ browser }, info) => {
   assertQa();
   // finding a room is quick; creating one through Admin (facility + Add Room + ABO sync) takes a few minutes
-  test.setTimeout(10 * 60 * 1000);
+  test.setTimeout(16 * 60 * 1000);
   // Test room: ABO lookup first, Admin creates a facility / room when none is usable (tests/helpers/paymentRoom.ts)
   paymentRoom = await resolvePaymentRoom(browser, info.project.use, NGCOM_BOOKING_URL, {
     fromDays: PAYMENT_DATA.dateOffsetDays,
@@ -182,9 +182,9 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
       await expect(flow.autoDebitRadio).toBeEnabled();
     }
     for (const brand of PAYMENT_TEXT.acceptedBrands) await expect(section.getByRole('img', { name: brand })).toBeVisible();
-    actual(1, `API 返回 ${list.map((m) => `${m.code}${m.invalid ? `(不可用 ${m.errorCode})` : ''}`).join(', ')};` +
-      `页面显示 ${list.map((m) => PAYMENT_METHOD_UI[m.code]).join(' / ')}(一般カード: 登録済みのカード / 新しいクレジットカード,Mastercard / VISA),` +
-      `可用状态与接口一致。预订 ${c.bookingNumber}`);
+    actual(1, `API returned ${list.map((m) => `${m.code}${m.invalid ? ` (not available: ${m.errorCode})` : ''}`).join(', ')}; ` +
+      `page shows ${list.map((m) => PAYMENT_METHOD_UI[m.code]).join(' / ')} (一般カード: 登録済みのカード / 新しいクレジットカード, Mastercard / VISA); ` +
+      `availability matches the API. Booking ${c.bookingNumber}`);
   });
 
   test(title(2), async ({ page }) => {
@@ -206,8 +206,8 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     await expect(flow.newCardRadio()).not.toBeChecked();
     await expect(flow.checkout.savePaymentButton).toBeVisible();
     await attach('Payment section (登録済みのカード)', await flow.checkout.paymentMethod.ariaSnapshot());
-    actual(2, `选择 新しいクレジットカード 后显示新卡说明「${PAYMENT_TEXT.newCardNotice}」、お支払回数 与 設定する;` +
-      `改选 登録済みのカード 后单选正确切换。卡号表单本身在 Veritrans 付款页面中显示(见 TC22-TC24)。预订 ${c.bookingNumber}`);
+    actual(2, `after choosing 新しいクレジットカード the new card notice 「${PAYMENT_TEXT.newCardNotice}」, お支払回数 and 設定する are shown; ` +
+      `after choosing 登録済みのカード the radio switches correctly. The card form itself is on the Veritrans payment page (see TC22-TC24). Booking ${c.bookingNumber}`);
   });
 
   test(title(3), async ({ page }) => {
@@ -224,7 +224,7 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     await attach('Payment section after returning', await flow.checkout.paymentMethod.ariaSnapshot());
     await expect(flow.checkout.paymentMethod, 'the chosen method should still be selected').toContainText(PAYMENT_TEXT.newCardSummary);
     const summary = (await flow.checkout.paymentMethod.innerText()).replace(/\s+/g, ' ');
-    actual(3, `设定 新しいクレジットカード 后离开结账页再返回,付款区域显示: "${summary.slice(0, 120)}"`);
+    actual(3, `after setting 新しいクレジットカード, leaving the checkout page and coming back, the payment section shows: "${summary.slice(0, 120)}"`);
   });
 
   test(title(4), async ({ page }) => {
@@ -241,7 +241,7 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     await flow.checkout.placeOrderButton.click({ force: true }).catch(() => {});
     await expect(flow.pop.iframe).toHaveCount(0);
     expect(placeOrders, 'no place-order request without a payment method').toHaveLength(0);
-    actual(4, `未设定付款方式时「確認して支払う」为禁用状态,强制点击也没有发出 place-order 请求、没有打开付款页面。预订 ${c.bookingNumber}`);
+    actual(4, `without a payment method 「確認して支払う」 is disabled; a forced click sends no place-order request and opens no payment page. Booking ${c.bookingNumber}`);
     await flow.checkout.setChecked(flow.checkout.termsCheckbox, false);
   });
 
@@ -287,10 +287,10 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     let switched = true;
     await flow.clearFailure().then(() => flow.setCardMethod('saved'))
       .catch(async (e) => { switched = false; await attach('TC5 switch error', String(e).slice(0, 500)); });
-    actual(5, `网关请求被中断(${blocked.length} 个);停留在页面(不刷新,最多等 180 秒): ` +
-      `${shown ? `${shownAfterSec} 秒后显示 "${text.slice(0, 120)}"` : '未显示'};` +
-      `${shown ? '' : `重新打开后: ${afterReload ? `"${reloadText.slice(0, 120)}"` : '无提示'};`}` +
-      `payStatus=${payStatus}, 成功交易=${after.successfulTx};改用 登録済みのカード: ${switched ? '可以' : '失败'}`);
+    actual(5, `gateway requests aborted (${blocked.length}); staying on the page (no reload, up to 180 s): ` +
+      `${shown ? `shown after ${shownAfterSec} s: "${text.slice(0, 120)}"` : 'nothing shown'}; ` +
+      `${shown ? '' : `after reopening: ${afterReload ? `"${reloadText.slice(0, 120)}"` : 'no message'}; `}` +
+      `payStatus=${payStatus}, successful transactions=${after.successfulTx}; switch to 登録済みのカード: ${switched ? 'possible' : 'failed'}`);
     expect(after.successfulTx, 'no successful payment may be recorded').toBe(0);
     expect(payStatus).not.toBe(PAYMENT_DATA.paidStatus);
     expect(switched, 'the ABO should be able to switch to another payment method').toBe(true);
@@ -317,8 +317,8 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     const placeEnabled = await flow.checkout.placeOrderButton.isEnabled();
     await attach('TC6 page', { sectionText, errorShown, radios, placeEnabled, main: await page.locator('main').ariaSnapshot() });
     await page.unrouteAll({ behavior: 'ignoreErrors' });
-    actual(6, `付款方式接口返回 500 后: 付款区域 "${sectionText.slice(0, 100)}", 单选项 ${radios} 个, ` +
-      `错误提示 ${errorShown ? '有' : '无'}, 確認して支払う ${placeEnabled ? '可点击' : '禁用'}。预订 ${c.bookingNumber}`);
+    actual(6, `after the payment methods API returned 500: payment section "${sectionText.slice(0, 100)}", ${radios} radio options, ` +
+      `error message ${errorShown ? 'shown' : 'not shown'}, 確認して支払う ${placeEnabled ? 'clickable' : 'disabled'}. Booking ${c.bookingNumber}`);
     expect(placeEnabled, 'payment must not be possible without payment methods').toBe(false);
     expect(errorShown, 'a fallback page or an error state should be shown').toBe(true);
   });
@@ -344,7 +344,7 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     await flow.reopen(c);
     const reloaded = (await flow.checkout.paymentMethod.innerText()).replace(/\s+/g, ' ');
     await attach('TC8 summaries', { afterSwitch: summary, afterReload: reloaded });
-    actual(8, `先设定 新しいクレジットカード 再切换为 登録済みのカード: 摘要 "${summary.slice(0, 80)}";重新打开后 "${reloaded.slice(0, 80)}"`);
+    actual(8, `set 新しいクレジットカード, then switched to 登録済みのカード: summary "${summary.slice(0, 80)}"; after reopening "${reloaded.slice(0, 80)}"`);
     expect(summary, 'the previous method (new card) must not remain').not.toContain(PAYMENT_TEXT.newCardSummary);
     expect(reloaded, 'the previous method (new card) must not come back after reload').not.toContain(PAYMENT_TEXT.newCardSummary);
   });
@@ -375,9 +375,9 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     if (outcome === 'success') await markPaid(mine, flow, c);
     const final = await flow.api.summary(c.orderNumber);
     await attach('TC9 records', { afterAbandon: afterAbandon.statuses, final: final.statuses });
-    actual(9, `放弃网关后: 提示 ${failureAfterAbandon ? `显示「${abandonText}」` : '无'}, ` +
-      `付款记录 ${afterAbandon.records} 条, 待处理交易 ${afterAbandon.pendingTx} 笔;` +
-      `改用 登録済みのカード 付款结果 ${outcome};最终: 记录 ${final.records} 条, 成功 ${final.successfulTx} 笔, 待处理 ${final.pendingTx} 笔`);
+    actual(9, `after leaving the gateway: message ${failureAfterAbandon ? `shown 「${abandonText}」` : 'none'}, ` +
+      `${afterAbandon.records} payment records, ${afterAbandon.pendingTx} pending transactions; ` +
+      `payment with 登録済みのカード: ${outcome}; final: ${final.records} records, ${final.successfulTx} successful, ${final.pendingTx} pending`);
     expect(outcome).toBe('success');
     expect(final.successfulTx, 'exactly one successful transaction').toBe(1);
     expect(final.pendingTx, 'no unfinished / pending transaction may be left').toBe(0);
@@ -402,7 +402,7 @@ test.describe('ABO Payment - Payment Method (TC1-TC10)', () => {
     if (second === 'success') await markPaid(mine, flow, c);
     const final = await flow.api.summary(c.orderNumber);
     await attach('TC10 records', { afterFail: afterFail.statuses, final: final.statuses, raw: final.raw });
-    actual(10, `第一次(Medium Risk 1)${first};改用 登録済みのカード ${second};付款记录 ${final.records} 条, 成功交易 ${final.successfulTx} 笔`);
+    actual(10, `first attempt (Medium Risk 1) ${first}; then 登録済みのカード ${second}; ${final.records} payment records, ${final.successfulTx} successful transactions`);
     expect(second).toBe('success');
     expect(final.records, 'only one payment record linked to the order').toBe(1);
     expect(final.successfulTx).toBe(1);
@@ -429,7 +429,7 @@ async function payInOtherSession(list: CreatedBooking[], b: PaymentFlow, c: Pend
   if (ui !== 'success' && charged) {
     test.info().annotations.push({
       type: 'finding',
-      description: `另一个会话付款已成功(付款记录有成功交易),但页面没有显示结果(${ui})。`,
+      description: `the payment in the other session succeeded (a successful transaction is recorded), but the page showed no result (${ui}).`,
     });
   }
   expect(charged, `precondition: the order is paid in the other session (UI: ${ui})`).toBe(true);
@@ -468,7 +468,7 @@ test.describe('ABO Payment - Card (TC11-TC18)', () => {
     await expect(main.getByRole('heading', { level: 1 })).toHaveText(/ありがとうございます/, { timeout: 30000 });
     await expect(main).toContainText(c.bookingNumber);
     const s = await flow.api.summary(c.orderNumber);
-    actual(11, `Low Risk 卡付款成功,感谢页显示 予約ID ${c.bookingNumber};订单 payStatus=paid;成功交易 ${s.successfulTx} 笔`);
+    actual(11, `Low Risk card payment succeeded, the Thank You page shows 予約ID ${c.bookingNumber}; order payStatus=paid; ${s.successfulTx} successful transactions`);
     expect(await flow.api.payStatus(c.orderUuid)).toBe(PAYMENT_DATA.paidStatus);
   });
 
@@ -489,8 +489,8 @@ test.describe('ABO Payment - Card (TC11-TC18)', () => {
     await flow.pop.proceedButton.click();
     const reached = await flow.pop.reachedConfirmation();
     const after = await flow.api.summary(c.orderNumber);
-    actual(12, `输入 Luhn 校验失败的卡号后显示 "Invalid card number";点击 Proceed To Confirm 后${reached ? '进入了' : '没有进入'}确认页;` +
-      `成功交易 ${after.successfulTx} 笔`);
+    actual(12, `a card number failing the Luhn check shows "Invalid card number"; after Proceed To Confirm the confirmation page was ${reached ? 'reached' : 'not reached'}; ` +
+      `${after.successfulTx} successful transactions`);
     expect(reached, 'the invalid card number must be stopped before submission').toBe(false);
     expect(after.successfulTx).toBe(before.successfulTx);
   });
@@ -516,8 +516,8 @@ test.describe('ABO Payment - Card (TC11-TC18)', () => {
     const s = await flow.api.summary(c.orderNumber);
     const payStatus = await flow.api.payStatus(c.orderUuid);
     await attach('TC13', { reached, outcome, formText, statuses: s.statuses, payStatus });
-    actual(13, `过期有效期 ${PAYMENT_CARDS.expiredExpiry}: 表单${reached ? '没有拦截(进入了确认页)' : '拦截'};结果 ${outcome};` +
-      `payStatus=${payStatus}, 成功交易 ${s.successfulTx} 笔`);
+    actual(13, `expired date ${PAYMENT_CARDS.expiredExpiry}: the form ${reached ? 'did not block it (confirmation page reached)' : 'blocked it'}; result ${outcome}; ` +
+      `payStatus=${payStatus}, ${s.successfulTx} successful transactions`);
     expect(outcome, 'payment with an expired card must not succeed').not.toBe('success');
     expect(s.successfulTx).toBe(0);
     expect(payStatus).not.toBe(PAYMENT_DATA.paidStatus);
@@ -542,7 +542,7 @@ test.describe('ABO Payment - Card (TC11-TC18)', () => {
   test(title(16), async () => {
     describeCase(PAYMENT_CASES[16]);
     const card = process.env.NGCOM_CARD_INSUFFICIENT_FUNDS || '';
-    actual(16, card ? '已配置余额不足测试卡,但失败原因的显示文案未确认,需要先人工确认后再实现断言' : 'BLOCKED: 没有余额不足测试卡');
+    actual(16, card ? 'an insufficient-funds test card is configured, but the failure text is not confirmed: confirm it manually before adding assertions' : 'BLOCKED: no insufficient-funds test card');
     test.info().annotations.push({ type: 'BLOCKED', description: PAYMENT_BLOCKED.tc16 });
     test.skip(true, PAYMENT_BLOCKED.tc16);
   });
@@ -564,8 +564,8 @@ test.describe('ABO Payment - Card (TC11-TC18)', () => {
     const leaks = [n, n.replace(/(\d{4})(?=\d)/g, '$1 '), n.slice(0, 6), `CVV ${PAYMENT_CARDS.cvv}`].filter((v) => pageText.includes(v));
     const rawCode = /\b[A-Z]{1,2}\d{3,}\b|MA\d{2}|gateway|veritrans|issuer|stack|exception/i.test(text);
     await attach('TC17', { outcome, text, leaks, rawCode, statuses: s.statuses });
-    actual(17, `Medium Risk 1 被拒绝;提示 "${text}";页面泄露敏感信息: ${leaks.length ? leaks.join(', ') : '无'};` +
-      `原始错误码: ${rawCode ? '有' : '无'};成功交易 ${s.successfulTx} 笔`);
+    actual(17, `Medium Risk 1 declined; message "${text}"; sensitive data on the page: ${leaks.length ? leaks.join(', ') : 'none'}; ` +
+      `raw error code: ${rawCode ? 'yes' : 'no'}; ${s.successfulTx} successful transactions`);
     expect(text).toContain(PAYMENT_TEXT.failureTitle);
     expect(leaks, 'no card data may be shown').toHaveLength(0);
     expect(rawCode, 'the message must be generic (no gateway / issuer codes)').toBe(false);
@@ -600,7 +600,7 @@ test.describe('ABO Payment - Timing and Session (TC19-TC21)', () => {
 
   test(title(19), async () => {
     describeCase(PAYMENT_CASES[19]);
-    actual(19, 'BLOCKED: QA 无法构造「会话即将过期」的状态');
+    actual(19, 'BLOCKED: a session that is "about to expire" cannot be produced on QA');
     test.info().annotations.push({ type: 'BLOCKED', description: PAYMENT_BLOCKED.tc19 });
     test.skip(true, PAYMENT_BLOCKED.tc19);
   });
@@ -634,8 +634,8 @@ test.describe('ABO Payment - Timing and Session (TC19-TC21)', () => {
     const gatewayPays = requests.filter((r) => /pop\/v1\/pay/.test(r)).length;
     const pageText = (await page.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
     await attach('TC20', { outcome, requests, statuses: s.statuses, url: page.url(), pageText });
-    actual(20, `两个按钮各连续点击 3 次: 页面结果 ${outcome}(URL ${page.url().replace(/^https:\/\/[^/]+/, '')});` +
-      `place-order 请求 ${placeOrders} 次, 网关付款请求 ${gatewayPays} 次;付款记录 ${s.records} 条, 成功交易 ${s.successfulTx} 笔`);
+    actual(20, `both buttons clicked 3 times quickly: page result ${outcome} (URL ${page.url().replace(/^https:\/\/[^/]+/, '')}); ` +
+      `${placeOrders} place-order requests, ${gatewayPays} gateway payment requests; ${s.records} payment records, ${s.successfulTx} successful transactions`);
     expect(s.successfulTx, 'only one payment transaction').toBe(1);
     expect(gatewayPays, 'the gateway should receive only one payment request').toBeLessThanOrEqual(1);
     expect.soft(outcome, 'after the (single) successful payment the Thank You page should be shown').toBe('success');
@@ -667,8 +667,8 @@ test.describe('ABO Payment - Timing and Session (TC19-TC21)', () => {
         s = await a.api.summary(c.orderNumber);
       }
       await attach('TC21', { openA, openB, outA, outB, inProgressShown, statuses: s.statuses });
-      actual(21, `会话 A: 打开 ${openA}, 付款 ${outA};会话 B: 打开 ${openB}, 付款 ${outB};` +
-        `「${PAYMENT_TEXT.inProgressElsewhere}」提示 ${inProgressShown ? '有' : '无'};付款记录 ${s.records} 条, 成功交易 ${s.successfulTx} 笔`);
+      actual(21, `session A: open ${openA}, payment ${outA}; session B: open ${openB}, payment ${outB}; ` +
+        `「${PAYMENT_TEXT.inProgressElsewhere}」 message ${inProgressShown ? 'shown' : 'not shown'}; ${s.records} payment records, ${s.successfulTx} successful transactions`);
       expect(s.successfulTx, 'the order is paid exactly once').toBe(1);
       expect([outA, outB].filter((o) => o === 'success').length, 'only one session may succeed').toBeLessThanOrEqual(1);
     } finally {
@@ -716,8 +716,8 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
     }
     const s = await flow.api.summary(c.orderNumber);
     await attach('TC22 reached confirmation with empty field', results);
-    actual(22, `空字段时是否进入确认页: ${Object.entries(results).map(([k, v]) => `${k}=${v ? '进入(未拦截)' : '拦截'}`).join(', ')};` +
-      `成功交易 ${s.successfulTx} 笔`);
+    actual(22, `confirmation page reached with an empty field: ${Object.entries(results).map(([k, v]) => `${k}=${v ? 'reached (not blocked)' : 'blocked'}`).join(', ')}; ` +
+      `${s.successfulTx} successful transactions`);
     for (const [field, reached] of Object.entries(results)) {
       expect.soft(reached, `submission with empty "${field}" must be blocked`).toBe(false);
     }
@@ -761,10 +761,10 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
       let error = '';
       if (!reachedConfirmation) {
         // error = a message text (e.g. "Invalid card number") or the field shown in its error style (red highlight)
-        if (await flow.pop.formError.isVisible().catch(() => false)) error = `提示 "${(await flow.pop.formError.innerText()).trim()}"`;
+        if (await flow.pop.formError.isVisible().catch(() => false)) error = `message "${(await flow.pop.formError.innerText()).trim()}"`;
         else {
           const after = await flow.pop.errorMarkers(fields[field]);
-          if (after !== validState) error = '字段显示为错误状态(标红,无文字提示)';
+          if (after !== validState) error = 'field shown in an error state (red, no text)';
           await attach(`TC23 ${field} field state`, { valid: validState, afterSubmit: after });
         }
       }
@@ -775,9 +775,9 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
     const s = await flow.api.summary(c.orderNumber);
     const payStatus = await flow.api.payStatus(c.orderUuid);
     await attach('TC23 submit with letters / symbols', { results, statuses: s.statuses, payStatus });
-    actual(23, results.map((r) => `${r.field} 输入 "${r.typed}"(框内 "${r.value}")后提交: ${r.reachedConfirmation ? '进入确认页(未拦截)' :
-      r.errorShown ? `被拦截,${r.error}` : '未进入确认页,但没有任何错误提示'}`).join(';') +
-      `;payStatus=${payStatus}, 成功交易 ${s.successfulTx} 笔`);
+    actual(23, results.map((r) => `${r.field} typed "${r.typed}" (value "${r.value}") then submitted: ${r.reachedConfirmation ? 'confirmation page reached (not blocked)' :
+      r.errorShown ? `blocked, ${r.error}` : 'confirmation page not reached, but no error shown'}`).join('; ') +
+      `; payStatus=${payStatus}, ${s.successfulTx} successful transactions`);
     for (const r of results) {
       expect.soft(r.reachedConfirmation, `${r.field}: submission with letters / symbols must be blocked`).toBe(false);
       expect.soft(r.errorShown, `${r.field}: an error message should be shown`).toBe(true);
@@ -806,9 +806,9 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
     await attach('TC24', { maxLength, longLength: longValue.length, specialValue, specialError });
     // special characters are blocked when they are removed from the value or an error message is shown
     const specialBlocked = specialValue !== special || specialError;
-    actual(24, `姓名 maxlength=${maxLength || '无'};输入 60 个字符后保留 ${longValue.length} 个;` +
-      `特殊字符输入后值为 "${specialValue}", 错误提示 ${specialError ? '有' : '无'}` +
-      `${specialBlocked ? '' : `,特殊字符没有被拦截 -> Fail(${PAYMENT_FAIL.tc24})`}。预订 ${c.bookingNumber}`);
+    actual(24, `name maxlength=${maxLength || 'none'}; 60 characters typed, ${longValue.length} kept; ` +
+      `value after typing special characters "${specialValue}", error message ${specialError ? 'shown' : 'not shown'}` +
+      `${specialBlocked ? '' : `, special characters not blocked -> Fail (${PAYMENT_FAIL.tc24})`}. Booking ${c.bookingNumber}`);
     // length: limited by maxlength
     expect(maxLength, 'the name field should limit the length').toBeGreaterThan(0);
     expect(longValue.length, 'over-long input is cut at maxlength').toBeLessThanOrEqual(maxLength);
@@ -832,7 +832,7 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
       await b.page.context().close();
     }
     const r = await tryToPayAgain(a, c);
-    actual(25, `订单已在另一个会话付款成功;原页面再次付款: ${r.summary}`);
+    actual(25, `the order was paid in another session; paying again on the original page: ${r.summary}`);
     expect(r.outcome, 'paying an already paid order again must be blocked').not.toBe('success');
     expect(r.successfulTx, 'still only one successful payment').toBe(1);
   });
@@ -861,7 +861,7 @@ test.describe('ABO Payment - Data Validation (TC22-TC26)', () => {
     }
     // the payment page in session A is still open: try to pay the cancelled order
     const r = await tryToPayAgain(a, c);
-    actual(26, `订单已在另一个会话中取消;原页面再次付款: ${r.summary}`);
+    actual(26, `the order was cancelled in another session; paying again on the original page: ${r.summary}`);
     expect(r.outcome, 'a cancelled order must not be paid').not.toBe('success');
     expect(r.successfulTx, 'no new successful payment after cancelling').toBeLessThanOrEqual(1);
   });
@@ -892,8 +892,8 @@ async function tryToPayAgain(flow: PaymentFlow, c: PendingCheckout): Promise<{ o
   return {
     outcome,
     successfulTx: s.successfulTx,
-    summary: `確認して支払う ${enabled ? '可点击' : '禁用'}, place-order ${placeOrder.join('/') || '未发送'}, 结果 ${outcome}, ` +
-      `提示 "${message}", 成功交易 ${before} -> ${s.successfulTx}`,
+    summary: `確認して支払う ${enabled ? 'clickable' : 'disabled'}, place-order ${placeOrder.join('/') || 'not sent'}, result ${outcome}, ` +
+      `message "${message}", successful transactions ${before} -> ${s.successfulTx}`,
   };
 }
 
@@ -948,9 +948,9 @@ test.describe('ABO Payment - Retry Payment (TC27-TC31)', () => {
       .map((r) => (r as unknown as { latestTxnFailureReason?: string }).latestTxnFailureReason ?? '')
       .filter(Boolean);
     await attach('TC27', { atFailure, retryError, retryUrl, reasonShown, retryPageText: retryPageText.slice(0, 600), reasonFromApi, statuses: records.statuses });
-    actual(27, `失败当时结账页提示 "${atFailure}";点击 支払いを再試行 → 確認して支払う 后到达 ${retryUrl.replace(/^https:\/\/[^/]+/, '')}` +
-      `${onBookingCheckout ? '' : '(商品购物车结账页,PAY-BUG-1)'};重新付款页面${reasonShown ? '显示' : '没有显示'}原始失败原因;` +
-      `接口失败原因字段 latestTxnFailureReason: ${reasonFromApi.join(', ') || '(空)'}`);
+    actual(27, `checkout page message at the failure "${atFailure}"; after 支払いを再試行 -> 確認して支払う the page is ${retryUrl.replace(/^https:\/\/[^/]+/, '')}` +
+      `${onBookingCheckout ? '' : ' (product cart checkout, PAY-BUG-1)'}; the retry payment page ${reasonShown ? 'shows' : 'does not show'} the original failure reason; ` +
+      `API failure reason field latestTxnFailureReason: ${reasonFromApi.join(', ') || '(empty)'}`);
     expect.soft(onBookingCheckout, 'the retry payment page must belong to the booking checkout (PAY-BUG-1: redirected to /checkout)').toBe(true);
     expect(reasonShown, 'the retry payment page should show why the previous attempt failed').toBe(true);
   });
@@ -963,8 +963,8 @@ test.describe('ABO Payment - Retry Payment (TC27-TC31)', () => {
     const outcome = await flow.payWithLowRisk();
     if (outcome === 'success') await markPaid(mine, flow, c);
     const s = await flow.api.summary(c.orderNumber);
-    actual(28, `Medium Risk 1 失败后点击 支払いを再試行,以相同付款方式重新付款: ${outcome};` +
-      `付款记录 ${s.records} 条, 成功交易 ${s.successfulTx} 笔`);
+    actual(28, `after Medium Risk 1 failed, 支払いを再試行 and payment with the same method: ${outcome}; ` +
+      `${s.records} payment records, ${s.successfulTx} successful transactions`);
     expect(outcome).toBe('success');
     expect(await flow.api.payStatus(c.orderUuid)).toBe(PAYMENT_DATA.paidStatus);
   });
@@ -979,8 +979,8 @@ test.describe('ABO Payment - Retry Payment (TC27-TC31)', () => {
     if (outcome === 'success') await markPaid(mine, flow, c);
     const thankYou = outcome === 'success' ? await page.getByTestId('main-content-test-id').innerText() : '';
     const s = await flow.api.summary(c.orderNumber);
-    actual(29, `失败后改用 登録済みのカード 付款: ${outcome};感谢页${thankYou.includes(c.bookingNumber) ? '' : '未'}显示原 予約ID ` +
-      `${c.bookingNumber};付款记录 ${s.records} 条(注文ID ${c.orderNumber})`);
+    actual(29, `after the failure, payment with 登録済みのカード: ${outcome}; the Thank You page ${thankYou.includes(c.bookingNumber) ? 'shows' : 'does not show'} the original 予約ID ` +
+      `${c.bookingNumber}; ${s.records} payment records (注文ID ${c.orderNumber})`);
     expect(outcome).toBe('success');
     expect(thankYou, 'the payment belongs to the same booking').toContain(c.bookingNumber);
     expect(await flow.api.payStatus(c.orderUuid), 'the same order is paid').toBe(PAYMENT_DATA.paidStatus);
@@ -1003,7 +1003,7 @@ test.describe('ABO Payment - Retry Payment (TC27-TC31)', () => {
     // back on the still-open retry page
     await flow.clearFailure().catch(async (e) => attach('TC30 retry page state', String(e).slice(0, 300)));
     const r = await tryToPayAgain(flow, c);
-    actual(30, `首次失败后订单在另一个会话付款成功;原重新付款页面再次付款: ${r.summary}`);
+    actual(30, `after the first failure the order was paid in another session; paying again on the original retry page: ${r.summary}`);
     expect(r.outcome, 'retrying an already paid order must be blocked').not.toBe('success');
     expect(r.successfulTx, 'still only one successful payment').toBe(1);
   });
@@ -1024,8 +1024,8 @@ test.describe('ABO Payment - Retry Payment (TC27-TC31)', () => {
     if (third === 'success') await markPaid(mine, flow, c);
     const final = await flow.api.summary(c.orderNumber);
     await attach('TC31 records per attempt', { after1: after1.statuses, after2: after2.statuses, final: final.statuses, raw: final.raw });
-    actual(31, `Medium Risk 1 失败 -> Medium Risk 1 ${second} -> Low Risk ${third};付款记录 ${after1.records}/${after2.records}/${final.records} 条;` +
-      `最终成功交易 ${final.successfulTx} 笔`);
+    actual(31, `Medium Risk 1 failed -> Medium Risk 1 ${second} -> Low Risk ${third}; payment records ${after1.records}/${after2.records}/${final.records}; ` +
+      `final successful transactions ${final.successfulTx}`);
     expect(third).toBe('success');
     expect(final.records, 'one payment record for the order').toBe(1);
     expect(final.successfulTx, 'one valid (successful) payment').toBe(1);

@@ -1,6 +1,7 @@
 import { expect, Locator } from '@playwright/test';
 import { AboBasePage } from './AboBasePage';
 import { EVN337_TEXT } from '../data/evn337.data';
+import { longDateSource } from '../helpers/date';
 
 /** "￥2,500" / "JPY 500" / "2,500 円" (since 2026-12-03) -> 2500 / 500 / 2500 */
 export function parseYen(text: string): number {
@@ -20,10 +21,12 @@ export function yenPattern(value: number): RegExp {
   return new RegExp(`^\\s*(?:[￥¥]\\s*${v}|${v}\\s*円)\\s*$`);
 }
 
-/** Checkout date line, e.g. "Saturday, December 19, 2026 14:00–15:00（1時間）" / "…（0.5時間）" (confirmed) */
-export function checkoutDateTime(date: Date, start: string, end: string, minutes: number): string {
-  const day = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  return `${day} ${start}–${end}（${minutes / 60}時間）`;
+/**
+ * Checkout date line, e.g. "2027年2月22日月曜日 14:00–15:00（1時間）" (QA since 2026-12-23) or
+ * "Saturday, December 19, 2026 14:00–14:30（0.5時間）" (before)
+ */
+export function checkoutDateTime(date: Date, start: string, end: string, minutes: number): RegExp {
+  return new RegExp(`${longDateSource(date)} ${start}–${end}（${String(minutes / 60).replace('.', '\\.')}時間）`);
 }
 
 /**
@@ -117,8 +120,14 @@ export class CheckoutPage extends AboBasePage {
     return this.order('add-ons').locator('[data-testid^="booking-checkout-order-summary-card-line-add-on-"]');
   }
 
-  orderAddOnAmount(index: number): Locator {
-    return this.order(`amount-add-on-${index}`);
+  /** Order summary line of one add-on, by its exact name ("hi" must not match "hihi"); the order of the lines is not fixed */
+  orderAddOnLine(name: string): Locator {
+    return this.orderAddOnLines.filter({ has: this.page.getByText(name, { exact: true }) });
+  }
+
+  /** Amount inside an add-on line, e.g. "200 円" */
+  orderAddOnAmount(name: string): Locator {
+    return this.orderAddOnLine(name).getByTestId(/^booking-checkout-order-summary-card-amount-add-on-\d+$/);
   }
 
   get totalAmount(): Locator {

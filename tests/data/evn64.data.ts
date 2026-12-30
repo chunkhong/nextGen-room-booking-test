@@ -16,12 +16,14 @@ export const EVN64_DATA = {
   facility: {
     description: 'Created by Playwright EVN-64',
     status: 'Active',
-    /** Country code defaults to +81 (Japan); only the number part is filled */
-    phoneNumber: '312345678',
+    /** Contact Phone Number in the local format of the new textbox (placeholder "03-1234-5678", since 2026-12-17) */
+    phoneNumber: '03-1234-5678',
     address1: '1-1 Marunouchi',
     address2: 'EVN64 Bldg 3F',
     city: 'Chiyoda-ku',
     state: 'Tokyo',
+    /** How ABO shows the prefecture of `state` in the Japanese address format (since 2026-12-17) */
+    stateJa: '東京都',
     zipCode: '100-0001',
     /**
      * Since 2026-10-09 the Add / Edit Facility page uses "Facility Map Latitude/Longitude *" instead of "Facility Map Link *",

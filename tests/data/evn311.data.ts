@@ -34,7 +34,7 @@ export const EVN311_DATA = {
 /** Original Test Result from Confluence: reference only, never used to decide pass / fail */
 export const EVN311_ORIGINAL = {
   tc1: 'Pass',
-  tc2: 'Fail - 支付方式区域将被隐藏直至另行通知，Figma 中已有备注',
+  tc2: 'Fail - The payment method section is hidden until further notice (noted in Figma)',
   tc3: 'Pass',
   tc4: 'Fail - Not Ready',
   tc5: 'Fail - Not Ready',
@@ -44,8 +44,8 @@ export const EVN311_ORIGINAL = {
   tc9: 'Pass',
   tc10: 'Pass',
   tc11: 'Fail - Not Ready',
-  tc12: '未测试/待填',
-  tc13: '未测试/待填',
+  tc12: 'Not tested / to be filled in',
+  tc13: 'Not tested / to be filled in',
 } as const;
 
 /** Confirmed page texts (Japanese UI) */

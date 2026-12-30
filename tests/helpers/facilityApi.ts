@@ -1,12 +1,13 @@
 import { APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'crypto';
 import { API_HEADERS } from './roomRate';
+import { ApiError } from './apiError';
 
 /**
  * Facility data for EVN-392 (Facility Detail Page).
  * Read endpoints confirmed from the requests the ABO Facility Detail page sends (2026-10):
  *   GET /facilities/{facilityId}
- *   GET /resources?facilityId={id}&status=active&type=single-room   (rooms shown in the 部屋 section)
+ *   GET /resources?facilityId={id}&status=active                    (rooms shown in the 部屋 section)
  *   GET /facilities?status=active&limit=100                         (facility list, ABO and Admin, 2026-11-19)
  * Write endpoints (AdminFacilityApi, Admin session only) were captured from the Admin Portal UI on 2026-11-19
  * with every request aborted (nothing was sent), see AdminFacilityApi.
@@ -32,9 +33,14 @@ export interface ApiFacilityRoom {
   type: string;
   maximumCapacity: number;
   facility?: { name: string };
+  /** Missing when the room has no Room Type in Admin */
+  roomTypeId?: string;
 }
 
-/** API day code -> label used in the 営業時間 rows (confirmed: 月 火 水 木 金 土 日, Monday first) */
+/**
+ * API day code -> label used in the 営業時間 rows (confirmed: 月 火 水 木 金 土 日, Monday first, then 祝 = public holiday).
+ * The API code of "Holiday" in the Admin Operating Hours is "Hol" (QA 2026-12-22).
+ */
 export const DAY_LABEL: Readonly<Record<string, string>> = {
   Mon: '月',
   Tue: '火',
@@ -43,6 +49,7 @@ export const DAY_LABEL: Readonly<Record<string, string>> = {
   Fri: '金',
   Sat: '土',
   Sun: '日',
+  Hol: '祝',
 };
 
 export class FacilityApi {
@@ -54,7 +61,7 @@ export class FacilityApi {
 
   private async getJson<T>(path: string): Promise<T> {
     const res = await this.request.get(`${this.base}${path}`, { headers: API_HEADERS });
-    if (!res.ok()) throw new Error(`GET ${path} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok()) throw new ApiError(`GET ${path} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`, res.status());
     return (await res.json()).data as T;
   }
 
@@ -73,11 +80,12 @@ export class FacilityApi {
     return (await this.request.get(`${this.base}/facilities/${facilityId}`, { headers: API_HEADERS })).status();
   }
 
-  /** Active single rooms of the facility (same query the page uses) */
+  /**
+   * Active rooms of the facility, every type (same query the page uses). The page no longer sends type=single-room:
+   * combined rooms are shown in the 部屋 section too (QA 2026-12-22).
+   */
   async rooms(facilityId: string): Promise<ApiFacilityRoom[]> {
-    const data = await this.getJson<{ resources: ApiFacilityRoom[] }>(
-      `/resources?facilityId=${facilityId}&status=active&type=single-room`
-    );
+    const data = await this.getJson<{ resources: ApiFacilityRoom[] }>(`/resources?facilityId=${facilityId}&status=active`);
     return data.resources ?? [];
   }
 }
@@ -169,14 +177,19 @@ export class AdminFacilityApi {
     return { http: res.status(), status: data.status, version: data.version };
   }
 
-  /** Facility with exactly this name (any status), or undefined. Throws only when the list itself fails. */
+  /**
+   * Facility with exactly this name (any status); undefined only when the list was read and does not contain it.
+   * Throws when the list cannot be read (5xx, no access, not JSON), so a failed lookup never leads to a new facility.
+   */
   async findByName(name: string): Promise<{ facilityId: string; status: string } | undefined> {
     const res = await this.request.get(`${this.base}/facilities?name=${encodeURIComponent(name)}&limit=100`, {
       headers: ADMIN_HEADERS,
       maxRedirects: 0,
     });
-    if (!res.ok()) return undefined;
-    const list: { facilityId: string; name: string; status: string }[] = (await res.json().catch(() => ({})))?.data?.facilities ?? [];
+    if (!res.ok()) throw new ApiError(`Admin GET /facilities?name=${name} failed: HTTP ${res.status()} ${(await res.text().catch(() => '')).slice(0, 200)}`, res.status());
+    const body = await res.json().catch(() => undefined);
+    if (!body?.data) throw new Error(`Admin GET /facilities?name=${name}: HTTP ${res.status()} without facility data`);
+    const list: { facilityId: string; name: string; status: string }[] = body.data.facilities ?? [];
     return list.find((f) => f.name === name);
   }
 

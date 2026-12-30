@@ -1,173 +1,173 @@
-# Playwright 自动化测试项目
+# Playwright Automated Test Project
 
-本项目使用 [Playwright](https://playwright.dev/) + TypeScript 编写端到端(E2E)自动化测试用例。
+This project uses [Playwright](https://playwright.dev/) + TypeScript to write end-to-end (E2E) automated tests.
 
-## 目录结构
+## Folder structure
 
 ```
 playwright-tests/
 ├── package.json
 ├── tsconfig.json
-├── playwright.config.ts   # Playwright 全局配置(baseURL、超时、报告等)
-├── .env                   # 环境变量(账号密码、URL 等,不提交到版本库)
-├── .env.example           # .env 示例文件,团队协作共享
+├── playwright.config.ts   # Playwright global config (baseURL, timeouts, reports and so on)
+├── .env                   # environment variables (accounts, passwords, URLs; not committed)
+├── .env.example           # sample .env file, shared with the team
 ├── .gitignore
 ├── utils/
-│   ├── login.ts           # Azure AD SSO 登录辅助函数(用于 EVN-T205)
-│   └── ngcomLogin.ts      # NGCOM 站点自有登录表单辅助函数(用于 NGCOM-MyBookings)
+│   ├── login.ts           # Azure AD SSO login helper (used by EVN-T205)
+│   └── ngcomLogin.ts      # helper for the NGCOM site's own login form (used by NGCOM-MyBookings)
 ├── tests/
-│   ├── EVN-T205.spec.ts          # 测试用例: 保存时服务器 500 报错,表单数据保留
-│   └── NGCOM-MyBookings.spec.ts  # 测试用例: Room Booking - My Bookings(予約一覧)
+│   ├── EVN-T205.spec.ts          # test: server 500 on save, the form data is kept
+│   └── NGCOM-MyBookings.spec.ts  # test: Room Booking - My Bookings (予約一覧)
 └── README.md
 ```
 
-## 环境准备
+## Setup
 
-### 1. 安装依赖
+### 1. Install the dependencies
 
 ```bash
 cd playwright-tests
 npm install
 ```
 
-### 2. 安装 Playwright 浏览器内核
+### 2. Install the Playwright browsers
 
 ```bash
 npx playwright install
 ```
 
-### 3. 配置环境变量
+### 3. Configure the environment variables
 
-复制 `.env.example` 为 `.env`(项目中已预置好 `.env`,如需修改账号密码或 URL,请直接编辑该文件):
+Copy `.env.example` to `.env` (the project already contains a `.env`; edit it directly to change the accounts, passwords or URLs):
 
 ```bash
 copy .env.example .env   # Windows
-# 或
+# or
 cp .env.example .env     # macOS / Linux
 ```
 
-`.env` 文件内容说明:
+`.env` contents:
 
-| 变量名 | 说明 |
+| Variable | Description |
 | --- | --- |
-| `BASE_URL` | 目标系统基础地址 |
-| `LOGIN_URL` | 登录页面地址(可选,登录逻辑会自动检测是否处于登录页) |
-| `FACILITY_BOOKING_URL` | Facility Booking 页面完整地址(测试目标页) |
-| `TEST_USERNAME` | 登录账号 |
-| `TEST_PASSWORD` | 登录密码 |
+| `BASE_URL` | base address of the target system |
+| `LOGIN_URL` | login page address (optional, the login logic detects the login page by itself) |
+| `FACILITY_BOOKING_URL` | full address of the Facility Booking page (the page under test) |
+| `TEST_USERNAME` | login account |
+| `TEST_PASSWORD` | login password |
 
-> ⚠️ **注意**:`.env` 文件包含真实账号密码等敏感信息,已在 `.gitignore` 中排除,请勿提交到版本库。
+> ⚠️ **Note**: `.env` contains real accounts, passwords and other sensitive data. It is excluded in `.gitignore`; never commit it.
 
-## 运行测试
+## Running the tests
 
 ```bash
-# 无头模式运行全部测试
+# run all tests headless
 npm test
 
-# 有头模式(可看到浏览器实际操作过程)
+# headed mode (watch the browser actions)
 npm run test:headed
 
-# 调试模式(单步执行、Playwright Inspector)
+# debug mode (step by step, Playwright Inspector)
 npm run test:debug
 
-# UI 模式(可视化测试运行器,推荐日常调试使用)
+# UI mode (visual test runner, recommended for daily debugging)
 npm run test:ui
 
-# 仅运行指定测试文件
+# run one test file only
 npx playwright test tests/EVN-T205.spec.ts
 
-# 查看上一次测试的 HTML 报告
+# open the HTML report of the last run
 npm run report
 ```
 
-### 在终端中实时演示(以 EVN-141 Equipment 为例)
+### Live demo in the terminal (EVN-141 Equipment as an example)
 
 ```powershell
 cd C:\Users\User\test\playwright-tests
-$env:Path = "C:\Users\User\nodejs;$env:Path"   # 本机 Node.js 未加入 PATH 时需要
-$env:SLOWMO = "500"                            # 每个操作放慢 500ms,便于观看(可选)
-npm run demo:equipment                         # 弹出浏览器实时执行全部 Equipment 用例
+$env:Path = "C:\Users\User\nodejs;$env:Path"   # needed when Node.js is not on the PATH of this machine
+$env:SLOWMO = "500"                            # slow every action down by 500 ms, easier to watch (optional)
+npm run demo:equipment                         # opens the browser and runs all Equipment tests live
 
-# 只演示某一个用例
+# demo only one test
 npm run demo:equipment -- -g "3. Add New Equipment"
 ```
 
-演示结束后执行 `Remove-Item Env:SLOWMO -ErrorAction SilentlyContinue` 恢复正常速度
-(环境变量只在设置它的那个终端里有效;关闭终端或新开终端后会自动失效)。
+After the demo, run `Remove-Item Env:SLOWMO -ErrorAction SilentlyContinue` to restore the normal speed
+(an environment variable only applies to the terminal where it was set; it is gone after closing the terminal or in a new one).
 
-## 测试用例说明
+## Test cases
 
 ### EVN-T205 (ADM-FACILITYMGMT-610) — Preserve Data On Server Error During Save
 
-**场景描述**:在 Facility Booking 页面新增 Facility 时,若保存接口返回 500 服务器错误,页面必须:
-1. 展示错误提示(Toast / Error Notice);
-2. 保留用户已填写的所有表单数据,不能清空。
+**Scenario**: when a new Facility is added on the Facility Booking page and the save API returns a 500 server error, the page must:
+1. show an error message (Toast / Error Notice);
+2. keep every value the user entered in the form, without clearing it.
 
-**测试步骤**:
-1. 自动登录(若检测到跳转至登录页)并导航到 `Facility Booking` 页面;
-2. 点击 `Add New Facility` 按钮打开新增表单;
-3. 填写 Facility Name、Description、Status、Contact Phone、Address 1、City、State/Province、ZIP 等字段;
-4. 使用 `page.route('**/api/**', ...)` 拦截保存请求,模拟服务器返回 500;
-5. 点击 `Save` 按钮触发保存;
-6. 断言页面展示 500 错误提示;
-7. 断言表单各字段数据仍完整保留。
+**Steps**:
+1. log in automatically (when the login page is detected) and open the `Facility Booking` page;
+2. click `Add New Facility` to open the form;
+3. fill in Facility Name, Description, Status, Contact Phone, Address 1, City, State/Province, ZIP and the other fields;
+4. intercept the save request with `page.route('**/api/**', ...)` and return a simulated 500;
+5. click `Save` to trigger the save;
+6. assert that the page shows the 500 error message;
+7. assert that every form field still keeps its value.
 
-## 常见问题排查
+## Troubleshooting
 
-- **元素定位失败 / 断言超时**:由于本测试基于需求描述编写,实际页面 DOM 结构(尤其是下拉框、Toast 提示的具体实现)可能与预期略有差异。若运行失败,建议:
-  1. 使用 `npm run test:debug` 或 `npm run test:ui` 单步调试,观察实际页面元素;
-  2. 根据实际 DOM 结构调整 `tests/EVN-T205.spec.ts` 中的选择器(如 `getByLabel`、`getByRole` 的名称参数)。
-- **登录失败**:检查 `.env` 中账号密码是否正确,或登录页面结构是否与 `utils/login.ts` 中的检测逻辑相符,可按需调整 `performLogin` 函数中的定位方式。
-- **500 拦截范围过大**:`**/api/**` 会拦截所有匹配 `/api/` 路径下的请求,若目标系统的保存接口有更明确的路径(例如 `**/api/facility/save`),建议替换为更精确的通配符,避免影响页面其他必要的接口请求(如登录后的用户信息获取等)。
+- **Locator not found / assertion timeout**: this test was written from the requirement description, so the real page DOM (especially the implementation of the dropdowns and the Toast message) may differ slightly. When it fails:
+  1. step through it with `npm run test:debug` or `npm run test:ui` and look at the real page elements;
+  2. adjust the selectors in `tests/EVN-T205.spec.ts` to the real DOM (e.g. the name parameter of `getByLabel`, `getByRole`).
+- **Login fails**: check that the account and password in `.env` are correct, or whether the login page structure matches the detection logic in `utils/login.ts`; adjust the locators in `performLogin` if needed.
+- **The 500 interception is too broad**: `**/api/**` intercepts every request under `/api/`. If the save API of the target system has a more specific path (e.g. `**/api/facility/save`), use a more precise pattern so other required requests of the page (such as reading the user information after login) are not affected.
 
-### NGCOM-MyBookings (ngcom.qa.amway.co.jp) — Room Booking / My Bookings(予約一覧)
+### NGCOM-MyBookings (ngcom.qa.amway.co.jp) — Room Booking / My Bookings (予約一覧)
 
-**场景描述**:验证 NGCOM 站点 Room Booking 模块下 My Bookings(予約一覧)页面的核心功能,
-包括: 登录、Tab 切换、今後の予約/過去の予約 区块数据展示,以及依据设计稿预先编写的
-Booking Details 详情页与 Cancel Booking 取消预订流程。
+**Scenario**: verifies the core features of the My Bookings (予約一覧) page of the NGCOM Room Booking module,
+including login, tab switching, the data of the 今後の予約 / 過去の予約 sections, and the Booking Details page
+and Cancel Booking flow written in advance from the design.
 
-**登录说明**:该站点使用自有登录表单(非 Azure AD SSO)。未登录访问业务页面会展示
-"Unauthorized access" 拦截页,需点击 "Log in" 跳转到登录页,输入邮箱(メールアドレス)
-与密码(パスワード)后点击 "ログイン" 提交。登录逻辑封装在 [`utils/ngcomLogin.ts`](utils/ngcomLogin.ts:1)。
+**Login**: the site uses its own login form (not Azure AD SSO). A business page opened without login shows the
+"Unauthorized access" page; click "Log in" to go to the login page, enter the email (メールアドレス)
+and password (パスワード) and submit with "ログイン". The login logic is in [`utils/ngcomLogin.ts`](utils/ngcomLogin.ts:1).
 
-**登录态复用**:`playwright.config.ts` 中的 `ngcom-setup` 项目([`tests/ngcom.setup.ts`](tests/ngcom.setup.ts:1))
-会在 NGCOM 用例执行前只登录一次,并把登录状态保存到 `playwright/.auth/ngcom.json`(已加入 `.gitignore`);
-`chromium-ngcom` 项目通过 `storageState` 复用该登录态。若登录态失效或登录后被弹回拦截页,
-`ngcomLoginAndNavigate()` 会自动重新走完整登录流程(可重试多次)。
+**Login state reuse**: the `ngcom-setup` project of `playwright.config.ts` ([`tests/ngcom.setup.ts`](tests/ngcom.setup.ts:1))
+logs in only once before the NGCOM tests and saves the login state to `playwright/.auth/ngcom.json` (added to `.gitignore`);
+the `chromium-ngcom` project reuses it through `storageState`. When the login state has expired or the page goes back to the blocking page after login,
+`ngcomLoginAndNavigate()` runs the full login again (with several retries).
 
-**测试用例列表**(共 12 个,位于 [`tests/NGCOM-MyBookings.spec.ts`](tests/NGCOM-MyBookings.spec.ts:1)):
+**Test list** (12 tests in [`tests/NGCOM-MyBookings.spec.ts`](tests/NGCOM-MyBookings.spec.ts:1)):
 
-| # | 用例 | 状态说明 |
+| # | Test | Status |
 | --- | --- | --- |
-| 1 | 登录后成功进入 My Bookings 页面 | 可正常运行 |
-| 2 | 正确展示 "今後の予約" 区块及数量 | 可正常运行 |
-| 3 | 正确展示 "過去の予約" 区块及数量 | 可正常运行 |
-| 4 | "今後の予約" 卡片展示房间名/地点/日期 | 可正常运行 |
-| 5 | "過去の予約" 卡片展示房间名/地点/日期 | 可正常运行 |
-| 6 | 切换到 "部屋を予約" tab 后状态正确 | 可正常运行 |
-| 7 | 切换到 "施設" tab 后状态正确 | 可正常运行 |
-| 8 | 切换 tab 后再切回,数据保持一致 | 可正常运行 |
-| 9 | 点击预订卡片进入 Booking Details 详情页 | ⚠️ 依据设计稿预先编写,若当前环境该功能未开发/未启用,自动 `test.skip()` |
-| 10 | 详情页展示 Share Booking / Add to Calendar 入口 | ⚠️ 同上,依赖用例 9 的跳转成功 |
-| 11 | 详情页打开取消预订确认弹窗及取消政策说明 | ⚠️ 同上,依赖用例 9 的跳转成功 |
-| 12 | 确认取消预订后展示已取消状态 | ⚠️ 默认关闭(避免污染共享 QA 数据),需设置 `NGCOM_RUN_DESTRUCTIVE_TESTS=true` 才会执行 |
+| 1 | After login the My Bookings page opens | runs normally |
+| 2 | The "今後の予約" section and its count are shown correctly | runs normally |
+| 3 | The "過去の予約" section and its count are shown correctly | runs normally |
+| 4 | "今後の予約" cards show room name / location / date | runs normally |
+| 5 | "過去の予約" cards show room name / location / date | runs normally |
+| 6 | The state is correct after switching to the "部屋を予約" tab | runs normally |
+| 7 | The state is correct after switching to the "施設" tab | runs normally |
+| 8 | The data stays the same after switching tabs and back | runs normally |
+| 9 | Clicking a booking card opens the Booking Details page | ⚠️ written in advance from the design; when the feature is not developed / enabled on the environment, it runs `test.skip()` automatically |
+| 10 | The details page shows the Share Booking / Add to Calendar entries | ⚠️ same as above, depends on the navigation of test 9 |
+| 11 | The details page opens the cancellation dialog and the cancellation policy | ⚠️ same as above, depends on the navigation of test 9 |
+| 12 | After confirming the cancellation the cancelled status is shown | ⚠️ off by default (to avoid polluting the shared QA data); only runs with `NGCOM_RUN_DESTRUCTIVE_TESTS=true` |
 
-> 用例 9~11 是**提前**依据需求方提供的设计稿(Booking Details / Cancel Booking 流程截图)
-> 编写完成的。经实测确认,当前 QA 环境点击预订卡片尚未触发详情页跳转或详情面板展开
-> (该功能可能仍在开发中)。用例内置了跳转检测逻辑(见 `openBookingDetails()` 辅助函数):
-> 一旦该功能上线生效,这些用例会自动从"跳过"变为真正执行并进行断言,**无需修改测试代码**。
+> Tests 9~11 were written **in advance** from the design given by the requester (screenshots of the Booking Details / Cancel Booking flow).
+> It was confirmed that on the current QA environment clicking a booking card does not yet open a details page or a details panel
+> (the feature may still be in development). The tests have built-in navigation detection (see the `openBookingDetails()` helper):
+> once the feature is released, these tests change from "skipped" to really running their assertions, **without any change to the test code**.
 
-**运行方式**:
+**How to run**:
 
 ```bash
 npx playwright test tests/NGCOM-MyBookings.spec.ts
 ```
 
-**环境变量**(见 `.env` / `.env.example`):
+**Environment variables** (see `.env` / `.env.example`):
 
-| 变量名 | 说明 |
+| Variable | Description |
 | --- | --- |
-| `NGCOM_BOOKING_URL` | Room Booking 页面地址 |
-| `NGCOM_USERNAME` | 登录邮箱 |
-| `NGCOM_PASSWORD` | 登录密码 |
-| `NGCOM_RUN_DESTRUCTIVE_TESTS` | 是否运行真实取消预订的破坏性测试,默认 `false` |
+| `NGCOM_BOOKING_URL` | address of the Room Booking page |
+| `NGCOM_USERNAME` | login email |
+| `NGCOM_PASSWORD` | login password |
+| `NGCOM_RUN_DESTRUCTIVE_TESTS` | whether to run the destructive test that really cancels a booking, default `false` |

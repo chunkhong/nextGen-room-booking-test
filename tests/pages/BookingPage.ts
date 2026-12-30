@@ -1,4 +1,4 @@
-﻿import { expect, Locator } from '@playwright/test';
+﻿import { expect, Locator, Page, Request } from '@playwright/test';
 import { AboBasePage } from './AboBasePage';
 import { formatYmd, pickerDayLabel } from '../helpers/date';
 
@@ -45,9 +45,19 @@ export function parseJpy(text: string): number {
   return Number((m[1] ?? m[2]).replace(/,/g, ''));
 }
 
-/** 1100 -> "JPY 1,100" (format used by the modal) */
-export function formatJpy(value: number): string {
-  return `JPY ${value.toLocaleString('en-US')}`;
+/**
+ * Regex source for an amount in every format the modal has used: "¥ 0" / "￥ 0" (ticket price inputs, QA 2026-12-23),
+ * "1,100 円" (totals and slots, QA since 2026-11-20) or "JPY 1,100".
+ * The thousands separator is optional: the ticket price counters show none ("JPY 1001").
+ */
+function amountSource(yen: number): string {
+  const digits = yen.toLocaleString('en-US').replace(/,/g, ',?');
+  return `(?:JPY ${digits}|[¥￥] ?${digits}|${digits} ?円)`;
+}
+
+/** The whole text is this amount, e.g. "¥ 500" / "500 円" / "JPY 500" (after an optional fixed prefix) */
+export function amountPattern(yen: number, prefix = ''): RegExp {
+  return new RegExp(`^${escapeRegExp(prefix)}${amountSource(yen)}$`);
 }
 
 /** Footer date label, e.g. "10月21日(水)" (confirmed) */
@@ -60,14 +70,14 @@ function escapeRegExp(text: string): string {
 }
 
 /**
- * Footer total, e.g. "30 分 = JPY 1,100", "1 時間 = JPY 2,200", "30 分 + 追加設備 = JPY 1,300" (confirmed).
+ * Footer total, e.g. "30 分 = 100 円", "1 時間 = 2,200 円", "30 分 + 追加設備 = 1,300 円" (or the older "= JPY 1,100").
  * The duration label for non-whole hours (e.g. 90 minutes) is not confirmed, so it is matched loosely.
  */
 export function totalPattern(minutes: number, yen: number, withAddOns = false): RegExp {
   const duration =
     minutes < 60 ? `${minutes} 分` : minutes % 60 === 0 ? `${minutes / 60} 時間` : '[^=+]+?';
   const addOns = withAddOns ? ' \\+ 追加設備' : '';
-  return new RegExp(`^${duration}${addOns} = ${escapeRegExp(formatJpy(yen))}$`);
+  return new RegExp(`^${duration}${addOns} = ${amountSource(yen)}$`);
 }
 
 /**
@@ -77,6 +87,18 @@ export function totalPattern(minutes: number, yen: number, withAddOns = false): 
  * All testids / aria-labels below are confirmed on QA unless marked PLACEHOLDER.
  */
 export class BookingPage extends AboBasePage {
+  /** GET /resources/{id}/calendar requests that have not finished yet (see waitForCalendarData) */
+  private readonly pendingCalendar = new Set<Request>();
+
+  constructor(page: Page) {
+    super(page);
+    page.on('request', (r) => {
+      if (r.method() === 'GET' && /\/resources\/[^/]+\/calendar\?/.test(r.url())) this.pendingCalendar.add(r);
+    });
+    page.on('requestfinished', (r) => this.pendingCalendar.delete(r));
+    page.on('requestfailed', (r) => this.pendingCalendar.delete(r));
+  }
+
   // ---------- modal frame ----------
   get dialog(): Locator {
     return this.page.getByRole('dialog');
@@ -182,26 +204,68 @@ export class BookingPage extends AboBasePage {
     await this.expectVisible(this.slotGroup);
   }
 
-  /** Visible month as { year, month(1-12) }, read from the first day button */
+  /** Month header of the calendar, e.g. "1月 2027" */
+  get monthHeader(): Locator {
+    return this.calendar.getByText(/^\s*\d{1,2}月 \d{4}\s*$/).first();
+  }
+
+  /** Visible month as { year, month(1-12) }, read from the calendar header */
   private async visibleMonth(): Promise<{ year: number; month: number }> {
-    const label = (await this.dayButtons.first().getAttribute('aria-label')) ?? '';
-    const m = /^\d{1,2} (\d{1,2})月 (\d{4})$/.exec(label.trim());
-    if (!m) throw new Error(`Cannot read the calendar month from "${label}"`);
+    const text = (await this.monthHeader.innerText()).trim();
+    const m = /^(\d{1,2})月 (\d{4})$/.exec(text);
+    if (!m) throw new Error(`Cannot read the calendar month from "${text}"`);
     return { year: Number(m[2]), month: Number(m[1]) };
   }
 
-  /** Move the calendar to the month of `date` (max 24 moves) */
+  /**
+   * Wait until the days show their real state. After a month change every day is first rendered disabled and only
+   * updated when GET /resources/{id}/calendar for that month returns (months already loaded send no request).
+   */
+  private async waitForCalendarData(): Promise<void> {
+    let quiet = 0;
+    await expect
+      .poll(() => (quiet = this.pendingCalendar.size === 0 ? quiet + 1 : 0), {
+        message: 'the calendar data of the visible month should be loaded',
+        timeout: AboBasePage.TIMEOUT,
+        intervals: [150],
+      })
+      .toBeGreaterThanOrEqual(3);
+  }
+
+  /**
+   * Wait until the default date is final. The modal first shows today's month with today pressed (often disabled), then
+   * moves by itself to the first bookable day, which can be in a later month (seen within 1 s, QA 2026-12-23). Reading
+   * or moving the calendar before that races with the jump. Needs a room with at least one bookable day.
+   */
+  async waitForDefaultDate(): Promise<void> {
+    await expect(this.selectedDay, 'the calendar should preselect a bookable day').toHaveAttribute('aria-disabled', 'false', {
+      timeout: AboBasePage.TIMEOUT,
+    });
+    await this.waitForCalendarData();
+  }
+
+  /** Date of the selected day in the visible month */
+  async selectedDate(): Promise<Date> {
+    const label = (await this.selectedDay.getAttribute('aria-label')) ?? '';
+    const m = /^(\d{1,2}) (\d{1,2})月 (\d{4})$/.exec(label.trim());
+    if (!m) throw new Error(`Cannot read the selected date from "${label}"`);
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  }
+
+  /** Move the calendar to the month of `date` (max 24 moves), one confirmed month per click, also across years */
   async goToMonth(date: Date): Promise<void> {
+    await expect(this.monthHeader).toBeVisible();
     for (let i = 0; i < 24; i++) {
       const { year, month } = await this.visibleMonth();
       const diff = (date.getFullYear() - year) * 12 + (date.getMonth() + 1 - month);
       if (diff === 0) {
+        await this.waitForCalendarData();
         await expect(this.dayButton(date)).toBeVisible();
         return;
       }
-      const before = (await this.dayButtons.first().getAttribute('aria-label')) ?? '';
+      const next = new Date(year, month - 1 + Math.sign(diff), 1);
       await (diff > 0 ? this.nextMonthButton : this.prevMonthButton).click();
-      await expect(this.dayButtons.first()).not.toHaveAttribute('aria-label', before);
+      await expect(this.monthHeader).toHaveText(`${next.getMonth() + 1}月 ${next.getFullYear()}`);
     }
     throw new Error(`Could not move the calendar to ${formatYmd(date)}`);
   }
@@ -273,7 +337,7 @@ export class BookingPage extends AboBasePage {
     await this.expectVisible(this.purposeInput);
   }
 
-  /** 予約の目的 * (mandatory). No maxlength attribute on QA (confirmed) */
+  /** 予約の目的 * (mandatory). maxlength="250" on QA */
   get purposeInput(): Locator {
     return this.tid(`${PANEL}-purpose`);
   }
@@ -292,8 +356,20 @@ export class BookingPage extends AboBasePage {
     return this.tid(`${PANEL}-layout-result-test-id`);
   }
 
-  /** Texts of every Room Layout option (opens and closes the dropdown) */
+  /**
+   * Room Layout is optional: the dropdown is disabled when the room has no layout configured in Admin. Waits a moment
+   * before deciding, in case it is only disabled while the room data loads.
+   */
+  async layoutAvailable(): Promise<boolean> {
+    return expect(this.layoutInput)
+      .toBeEnabled({ timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+
+  /** Texts of every Room Layout option (opens and closes the dropdown); [] when the room has no layout */
   async layoutLabels(): Promise<string[]> {
+    if (!(await this.layoutAvailable())) return [];
     await this.layoutInput.click();
     await this.expectVisible(this.layoutOptions.first(), 10000);
     const labels = (await this.layoutOptions.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
@@ -301,8 +377,15 @@ export class BookingPage extends AboBasePage {
     return labels;
   }
 
-  /** Choose a layout and return its text. name '' = the first option (the options depend on the room) */
+  /**
+   * Choose a layout and return its text. name '' = the first option (the options depend on the room).
+   * Returns '' without clicking when the dropdown is disabled; a layout asked for by name is then an error.
+   */
   async selectLayout(name = ''): Promise<string> {
+    if (!(await this.layoutAvailable())) {
+      if (name) throw new Error(`Room Layout "${name}" cannot be chosen: the dropdown is disabled (the room has no layout)`);
+      return '';
+    }
     await this.layoutInput.click();
     await this.expectVisible(this.layoutOptions.first(), 10000);
     const option = name

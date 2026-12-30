@@ -50,12 +50,23 @@ function newCardFromEnv(cvv: string): { number: string; expiry: string; cvv: str
  *   - empty "Credit Card" form (account without a saved card, e.g. a new ABO account): type the Low Risk card
  *     from .env (card number placeholder "1234 5678 9012 3456", MMYY, CVV, Cardholder Name - confirmed in
  *     tests/pages/VeritransPopPage.ts).
+ * A third outcome is reported instead of waiting 60 s: the checkout page shows 「支払いに失敗しました」 before the POP
+ * opens (seen 2026-12-18 with jpn.qa+40273918: no iframe#pop-veritrans at all). The error then lists the payment API
+ * responses captured since 確認して支払う, so the cause (account / payment backend) is visible in the report.
  */
-export async function completeVeritransPayment(page: Page, cvv: string): Promise<void> {
+export async function completeVeritransPayment(page: Page, cvv: string, apiLog: string[] = []): Promise<void> {
   const pay: FrameLocator = page.frameLocator('iframe#pop-veritrans');
   const continueBtn = pay.getByRole('button', { name: /^continue$/i });
   const cardNumber = pay.getByPlaceholder('1234 5678 9012 3456');
-  await expect(continueBtn.or(cardNumber).first()).toBeVisible({ timeout: 60000 });
+  const failedDialog = page.getByRole('dialog').filter({ hasText: PAYMENT_FAILED_TITLE });
+  await expect(continueBtn.or(cardNumber).first().or(failedDialog)).toBeVisible({ timeout: 60000 });
+  if (await failedDialog.isVisible()) {
+    const popOpened = (await page.locator('iframe#pop-veritrans').count()) > 0;
+    throw new Error(
+      `Payment failed before the card step: 「${PAYMENT_FAILED_TITLE}」 shown, Veritrans POP ${popOpened ? 'was' : 'was NOT'} opened. ` +
+        `Payment API responses: ${apiLog.length ? apiLog.join(' | ') : '(none captured)'}`
+    );
+  }
 
   if (await continueBtn.isVisible()) {
     await continueBtn.click();
@@ -100,6 +111,23 @@ export async function readThankYouIds(main: Locator): Promise<ConfirmedIds> {
   return { bookingNumber, orderNumber };
 }
 
+/** Dialog title on the checkout page when the payment is rejected (confirmed 2026-12-18) */
+const PAYMENT_FAILED_TITLE = '支払いに失敗しました';
+
+/** Record payment-related API responses (checkout / payment / order / Veritrans) with status and a short body */
+function capturePaymentApi(page: Page): { log: string[]; stop: () => void } {
+  const log: string[] = [];
+  const onResponse = async (r: import('@playwright/test').Response) => {
+    const url = r.url();
+    if (!/\/api\/.*(checkout|payment|order|veritrans|token)/i.test(url) && !/veritrans/i.test(url)) return;
+    if (r.request().method() === 'OPTIONS') return;
+    const body = r.status() >= 400 ? (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300) : '';
+    log.push(`${r.request().method()} ${new URL(url).pathname} -> ${r.status()}${body ? ` ${body}` : ''}`);
+  };
+  page.on('response', onResponse);
+  return { log, stop: () => page.off('response', onResponse) };
+}
+
 /** Accept terms, optionally opt in to marketing, save the card, place the order and pay */
 export async function confirmAndPay(
   page: Page,
@@ -110,6 +138,11 @@ export async function confirmAndPay(
   await checkout.setChecked(checkout.termsCheckbox, true);
   await checkout.setChecked(checkout.marketingCheckbox, opts.marketing);
   await expect(checkout.placeOrderButton).toBeEnabled({ timeout: 20000 });
-  await checkout.placeOrderButton.click();
-  await completeVeritransPayment(page, opts.cvv);
+  const api = capturePaymentApi(page);
+  try {
+    await checkout.placeOrderButton.click();
+    await completeVeritransPayment(page, opts.cvv, api.log);
+  } finally {
+    api.stop();
+  }
 }

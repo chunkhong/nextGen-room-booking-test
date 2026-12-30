@@ -13,7 +13,7 @@ export default defineConfig({
     port: 5173,
     host: '127.0.0.1',
     open: false,
-    // /api 转发到本机 Dashboard 后端 (dashboard/server, npm run server)
+    // /api is forwarded to the local Dashboard backend (dashboard/server, npm run server)
     proxy: { '/api': 'http://127.0.0.1:4000' },
   },
   build: {

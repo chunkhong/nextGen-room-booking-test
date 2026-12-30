@@ -1,14 +1,14 @@
 import ts from 'typescript';
 import type { TicketCandidate } from '../src/types/index';
 
-/** spec 解析的辅助函数: 文件头部 JSDoc 与 Ticket 编号识别 */
+/** Helpers of the spec parsing: file header JSDoc and Ticket number detection */
 
 /**
- * 类似 Jira key 的格式: 前缀 + '-' + (可选单个字母) + 数字, 例如 EVN-141 / EVN-T205。
- * 前面不能紧跟字母 / 数字 / '-', 避免把 "ADM-FACILITYMGMT-610" 截成 "FACILITYMGMT-610"。
+ * Jira-key-like format: prefix + '-' + (optional single letter) + digits, e.g. EVN-141 / EVN-T205.
+ * Must not directly follow a letter / digit / '-', so "ADM-FACILITYMGMT-610" is not cut to "FACILITYMGMT-610".
  */
 const TICKET_PATTERN = /(?<![A-Za-z0-9-])([A-Z][A-Z0-9]+-[A-Z]?\d+)(?![A-Za-z0-9-])/g;
-/** 符合格式但明显不是 Ticket 的常见写法 */
+/** Common texts that match the format but are clearly not Tickets */
 const NOT_TICKETS = new Set(['UTF-8', 'UTF-16', 'ISO-8601', 'SHA-1', 'SHA-256']);
 
 export function findTickets(text: string, source: string, out: TicketCandidate[]): void {
@@ -22,9 +22,9 @@ export function findTickets(text: string, source: string, out: TicketCandidate[]
 /** CJK ideographs, kana, CJK punctuation and full-width forms */
 const CJK = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]/;
 const CJK_RUN = /[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef]+/g;
-/** A ( ... ) / （ ... ） group that contains CJK, e.g. "(18 个测试用例)" */
+/** A ( ... ) / （ ... ） group that contains CJK, e.g. a Chinese "(18 test cases)" note */
 const CJK_PAREN = /\s*[(（][^()（）]*[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef][^()（）]*[)）]/g;
-/** A leading label that contains CJK and ends with a colon, e.g. "测试目标: " */
+/** A leading label that contains CJK and ends with a colon, e.g. a Chinese "Target: " label */
 const CJK_LABEL = /^[^:：]*[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef][^:：]*[:：]\s*/;
 
 /** English text left in one header line after removing the CJK parts; '' if nothing usable remains */
@@ -59,7 +59,7 @@ export function englishDescription(doc: { text: string; lines: string[] }): stri
   return null;
 }
 
-/** 第一个语句之前的 JSDoc (/** ... *\/) 的第一段文字 */
+/** First paragraph of the JSDoc (/** ... *\/) before the first statement */
 export function leadingJsDoc(sf: ts.SourceFile, text: string): { text: string; lines: string[]; line: number } | null {
   for (const st of sf.statements) {
     const ranges = ts.getLeadingCommentRanges(text, st.getFullStart()) ?? [];
@@ -83,7 +83,7 @@ export function leadingJsDoc(sf: ts.SourceFile, text: string): { text: string; l
         return { text: para.join(' ').slice(0, 300), lines: para, line: sf.getLineAndCharacterOfPosition(r.pos).line + 1 };
       }
     }
-    // 只看第一个表达式语句 (通常是 test.describe / test 调用) 之前的注释
+    // only the comments before the first expression statement (usually the test.describe / test call) are used
     if (ts.isExpressionStatement(st)) break;
   }
   return null;

@@ -6,7 +6,7 @@ interface RunPickerProps {
   runs: TestRun[];
   value: string | undefined;
   onChange: (runId: string) => void;
-  /** 额外的选项,例如 Logs 页面的 "All active runs" */
+  /** Extra options, e.g. "All active runs" of the Logs page */
   extraOptions?: Array<{ value: string; label: string }>;
   className?: string;
 }

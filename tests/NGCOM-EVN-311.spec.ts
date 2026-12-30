@@ -7,6 +7,7 @@ import { BookingDetailApi, BookingDetail, Order, yenPattern, icsUtc } from './he
 import { EVN311_DATA, EVN311_TEXT, EVN311_ORIGINAL, EVN311_BLOCKED } from './data/evn311.data';
 import { OwnBooking, resolveOwnBooking, cleanupOwnBooking, resolveOtherAboBooking } from './helpers/evn311Fixture';
 import { waitUntilCancellable } from './helpers/paymentFlow';
+import { longDateSource, parseYmd } from './helpers/date';
 
 /**
  * EVN-311: Desktop - [ABO] Booking Details Page (13 test cases from Confluence, original order and wording kept)
@@ -57,12 +58,6 @@ async function expectNoWrites(aborted: string[]): Promise<void> {
   expect(aborted, 'read-only test: the page must not send any write request').toEqual([]);
 }
 
-/** "2026-11-22" -> "Sunday, November 22, 2026" (confirmed 日時 format) */
-function longDate(ymd: string): string {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-}
-
 test.describe('EVN-311 [ABO] Booking Details Page', () => {
   test.describe.configure({ timeout: 4 * 60 * 1000 });
 
@@ -103,7 +98,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
   // Booking Summary / Payment Method / Order Summary
   // ---------------------------------------------------------------------------
 
-  test('Test Case 1: 查看已有预订的预订与订单详情 (View Booking and Order Details of an Existing Booking)', async ({ page }) => {
+  test('Test Case 1: View Booking and Order Details of an Existing Booking', async ({ page }) => {
     original('tc1');
     const { booking: target } = await ownBooking();
     // ABO opens the test booking from 予約一覧 (My Bookings)
@@ -133,7 +128,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     await expect(detail.summary('room-name')).toHaveText(s.resource.name);
     await expect(detail.summary('location')).toHaveText(s.facility.name);
     // date and time
-    await expect(detail.field('date-time')).toContainText(`${longDate(s.bookDate)} ${s.timeFrom}–${s.timeTo}`);
+    await expect(detail.field('date-time')).toContainText(new RegExp(`${longDateSource(parseYmd(s.bookDate))} ${s.timeFrom}–${s.timeTo}`));
     // purpose, room layout, notes, attendees, ticket prices, add-ons
     expect(await detail.fieldValue('booking-purpose', '予約の目的')).toBe(a.bookingPurpose);
     if (a.roomLayout) {
@@ -161,7 +156,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     await expectNoWrites(aborted);
   });
 
-  test('Test Case 2: 查看预订记录的支付方式 (View the Payment Method of a Booking)', async () => {
+  test('Test Case 2: View the Payment Method of a Booking', async () => {
     original('tc2');
     const { booking } = await ownBooking();
     await detail.goto(NGCOM_ORIGIN, booking.bookingId);
@@ -177,7 +172,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     expect(text, 'no full 16-digit card number may be shown').not.toMatch(/\b\d{16}\b|\b\d{4}[-\s]\d{4}[-\s]\d{4}[-\s]\d{4}\b/);
   });
 
-  test('Test Case 3: 验证订单摘要总额与实际扣款金额一致 (Order Summary Total Matches the Amount Charged)', async () => {
+  test('Test Case 3: Order Summary Total Matches the Amount Charged', async () => {
     original('tc3');
     const { booking, order } = await ownBooking(true);
     await detail.goto(NGCOM_ORIGIN, booking.bookingId);
@@ -217,7 +212,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
   // Share and Access
   // ---------------------------------------------------------------------------
 
-  test('Test Case 4: 通过可用渠道分享预订 (Share a Booking Through the Available Channels)', async ({ page }) => {
+  test('Test Case 4: Share a Booking Through the Available Channels', async ({ page }) => {
     original('tc4');
     const { booking } = await ownBooking();
     await detail.goto(NGCOM_ORIGIN, booking.bookingId);
@@ -233,14 +228,14 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     throw new Error(`A share control is now on the page (${count}). Confirm the channels and the shared-link format, then implement TC4.`);
   });
 
-  test('Test Case 5: 限制对已分享预订链接的访问权限 (Restrict Access to a Shared Booking Link)', async () => {
+  test('Test Case 5: Restrict Access to a Shared Booking Link', async () => {
     original('tc5');
     // Depends on TC4: without a share feature there is no shared link to open. Not faked with the plain detail URL.
     test.info().annotations.push({ type: 'Final result: Not Ready', description: EVN311_BLOCKED.sharedLink });
     throw new Error(EVN311_BLOCKED.sharedLink);
   });
 
-  test('Test Case 6: 限制访问属于其他 ABO 的预订 (Restrict Access to a Booking of Another ABO)', async ({ page, browser }) => {
+  test('Test Case 6: Restrict Access to a Booking of Another ABO', async ({ page, browser }) => {
     original('tc6');
     const { booking: mine } = await ownBooking();
     const other = await resolveOtherAboBooking(browser, mine.bookNumber);
@@ -274,7 +269,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
   // Add to Calendar
   // ---------------------------------------------------------------------------
 
-  test('Test Case 7: 从桌面端浏览器添加预订到日历 (Add a Booking to the Calendar From a Desktop Browser)', async ({ page }) => {
+  test('Test Case 7: Add a Booking to the Calendar From a Desktop Browser', async ({ page }) => {
     original('tc7');
     const { booking } = await ownBooking();
     const s = booking.session;
@@ -302,7 +297,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     throw new Error(EVN311_BLOCKED.desktopCalendar);
   });
 
-  test('Test Case 8: 从移动端设备添加预订到日历 (Add a Booking to the Calendar From a Mobile Device)', async () => {
+  test('Test Case 8: Add a Booking to the Calendar From a Mobile Device', async () => {
     original('tc8');
     test.info().annotations.push({ type: 'Expected: Fail (Not Ready)', description: EVN311_BLOCKED.mobileCalendar });
     throw new Error(EVN311_BLOCKED.mobileCalendar);
@@ -313,7 +308,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
   // Quick Access Links
   // ---------------------------------------------------------------------------
 
-  test('Test Case 9: 通过快捷链接跳转至房间和设施详情 (Go to the Room and Facility Details via Quick Access Links)', async ({ page }) => {
+  test('Test Case 9: Go to the Room and Facility Details via Quick Access Links', async ({ page }) => {
     original('tc9');
     const { booking } = await ownBooking();
     const s = booking.session;
@@ -333,7 +328,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     await expectNoWrites(aborted);
   });
 
-  test('Test Case 10: 从快捷链接打开发票 (Open the Invoice From the Quick Access Links)', async ({ page }) => {
+  test('Test Case 10: Open the Invoice From the Quick Access Links', async ({ page }) => {
     original('tc10');
     // the own paid test booking; its invoice document can appear a little after the payment
     const { booking } = await ownBooking();
@@ -369,7 +364,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     await expectNoWrites(aborted);
   });
 
-  test('Test Case 11: 从“查看地图”链接打开设施位置 (Open the Facility Location From the "View Map" Link)', async ({ page }) => {
+  test('Test Case 11: Open the Facility Location From the "View Map" Link', async ({ page }) => {
     original('tc11');
     const { booking } = await ownBooking();
     await detail.goto(NGCOM_ORIGIN, booking.bookingId);
@@ -383,7 +378,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
     expect(page.url(), EVN311_BLOCKED.viewMap).toMatch(/google\.[^/]+\/maps|maps\.google|\/map(s)?([/?#]|$)/i);
   });
 
-  test('Test Case 12: 处理目标记录不可用时的快捷链接 (Handle Quick Access Links When the Target Record Is Unavailable)', async () => {
+  test('Test Case 12: Handle Quick Access Links When the Target Record Is Unavailable', async () => {
     original('tc12');
     // Needs a booking whose room / facility was deleted or deactivated; none is known on QA -> fails with the reason
     if (!EVN311_DATA.unavailableTargetBookingId) throw new Error(EVN311_BLOCKED.unavailableTarget);
@@ -398,7 +393,7 @@ test.describe('EVN-311 [ABO] Booking Details Page', () => {
   // Cancel Reservation (dialog only: the final 「予約をキャンセル」 is never clicked)
   // ---------------------------------------------------------------------------
 
-  test('Test Case 13: 点击“取消预约”并点击“取消预订” (Click "Cancel Reservation" and Click "Cancel Booking")', async ({ page }) => {
+  test('Test Case 13: Click "Cancel Reservation" and Click "Cancel Booking"', async ({ page }) => {
     original('tc13');
     test.setTimeout(8 * 60 * 1000);
     const { booking } = await ownBooking();

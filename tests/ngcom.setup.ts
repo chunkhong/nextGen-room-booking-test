@@ -4,18 +4,18 @@ import * as path from 'path';
 import { ngcomLoginAndNavigate, NGCOM_AUTH_FILE } from '../utils/ngcomLogin';
 
 /**
- * NGCOM 登录态初始化(setup 项目)。
+ * NGCOM login state setup (setup project).
  *
- * 在所有 NGCOM 用例执行前只登录一次,并把登录后的 cookies / localStorage
- * 保存到 NGCOM_AUTH_FILE,供 playwright.config.ts 中的 chromium-ngcom 项目
- * 通过 storageState 复用,避免每个用例都重新登录(耗时且在 QA 环境不稳定)。
+ * Logs in only once before all NGCOM tests and saves the cookies / localStorage
+ * to NGCOM_AUTH_FILE, reused through storageState by the chromium-ngcom project of playwright.config.ts,
+ * so each test does not log in again (slow and unstable on QA).
  */
-// 登录入口: ABO 网站首页 /business/events/(登录后同样显示 部屋を予約 / 予約一覧 / 施設 tab)
+// Login entry: ABO site top page /business/events/ (after login it also shows the 部屋を予約 / 予約一覧 / 施設 tabs)
 const NGCOM_ENTRY_URL =
   process.env.NGCOM_ENTRY_URL || 'https://ngcom.qa.amway.co.jp/business/events/';
 
-setup('NGCOM 登录并保存登录状态', async ({ page }) => {
-  // QA 环境登录偏慢,且可能需要重试登录,给 setup 更宽松的超时
+setup('NGCOM: log in and save the login state', async ({ page }) => {
+  // the QA login is slow and may need a retry: give the setup a longer timeout
   setup.setTimeout(3 * 60 * 1000);
 
   await ngcomLoginAndNavigate(page, NGCOM_ENTRY_URL, { maxAttempts: 3 });

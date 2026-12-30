@@ -5,7 +5,10 @@ import { BookRoomPanel } from './pages/BookRoomPanel';
 import { SearchResultsPage } from './pages/SearchResultsPage';
 import { RoomDetailPage } from './pages/RoomDetailPage';
 import { EVN292_DATA, EVN292_TEXT, EVN292_FIXTURE } from './data/evn292.data';
-import { withNoResultsFixture } from './helpers/evn292Fixture';
+import { RoomCard } from './pages/RoomCard';
+import { withNoResultsFixture, closuresOn } from './helpers/evn292Fixture';
+import { prepareSearchData, cleanupSearchData } from './helpers/evn292Base';
+import { roomTypeName } from './helpers/evn295Rooms';
 import { parseYmd, triggerLabel, formatYmd } from './helpers/date';
 import { RoomRateApi, ApiRoom, matchesFilter, describePlans, EffectiveFilter } from './helpers/roomRate';
 
@@ -13,7 +16,9 @@ import { RoomRateApi, ApiRoom, matchesFilter, describePlans, EffectiveFilter } f
  * EVN-292: [ABO] Search Results Page
  *
  * Login: reuses the session saved by ngcom-setup (chromium-ngcom project). No credentials in this file.
- * Data: read-only, except the Test Case 5 fallback. No bookings are created.
+ * Data: read-only, except the two fallbacks below. No bookings are created.
+ *   Shared preparation (beforeAll, tests/helpers/evn292Base.ts): only when no active facility has a room with a Room
+ *   Type, the facility AUTO-EVN292-BASE with 2 rooms is prepared through Admin and cleaned up in afterAll.
  *   Test Case 5 first looks for a no-results combination in the existing data; only if there is none (or
  *   EVN292_FORCE_FIXTURE=1) it creates a test room in the AUTO-EVN292-FIXTURE facility through the Admin Portal
  *   (needs playwright/.auth/admin.json), then deletes the room and sets the facility back to Inactive
@@ -23,9 +28,11 @@ import { RoomRateApi, ApiRoom, matchesFilter, describePlans, EffectiveFilter } f
  * Room Rate checks (Test Case 5 / 6 / 7 / 8): rules are read from GET /resources/{id}/rate-plans,
  *   the same data the Admin Portal shows in the Room Rate table.
  *   Test Case 6 compares against the date the page actually sends (the page always applies a default date).
- * Known QA bugs these tests expose (they are expected to fail until fixed):
- *   - Test Case 9: the room type tabs do not filter the results ("Not Ready, need to wait Room Settings").
- *   - Test Case 11: すべてクリア does not reset the room type tab to すべて (seen 2026-10).
+ *   Closures (Test Case 6 / 7 / 8 / 11): rooms with a Full Day closure on the applied date are not expected. GET /closures
+ *   is Admin only, so these tests also need a valid playwright/.auth/admin.json (read-only use).
+ * Previously known QA bugs, both passing on QA 2026-12-22 (the tests still check them):
+ *   - Test Case 9: the room type tabs did not filter the results.
+ *   - Test Case 11: すべてクリア did not reset the room type tab to すべて (seen 2026-10).
  */
 
 const NGCOM_BOOKING_URL =
@@ -76,7 +83,9 @@ async function discoverFacilities(page: Page): Promise<{ results: SearchResultsP
     expect(f, `facility "${name}" (env override) should be offered in the 施設 filter`).toBeTruthy();
     return f;
   };
-  const withRooms = [...all].filter((f) => f.rooms.length > 0).sort((a, b) => b.rooms.length - a.rooms.length);
+  // a facility whose rooms have a Room Type first (Test Case 9 / 11 need a type tab), then the most rooms
+  const typed = (f: FacilityInfo) => Number(f.rooms.some((r) => r.roomTypeId));
+  const withRooms = [...all].filter((f) => f.rooms.length > 0).sort((a, b) => typed(b) - typed(a) || b.rooms.length - a.rooms.length);
   const grid = byName(EVN292_DATA.gridFacility) ?? withRooms[0];
   expect(grid, `a facility with active rooms is needed; offered: ${all.map((f) => `${f.name} (${f.rooms.length})`).join(', ')}`).toBeTruthy();
   const other = byName(EVN292_DATA.otherFacility) ?? withRooms.find((f) => f.facilityId !== grid!.facilityId);
@@ -128,6 +137,27 @@ async function findNoResultsWithExistingData(page: Page): Promise<{ results: Sea
   return { results, reached: '', tried };
 }
 
+/** Room name -> Room Type name from the backend ('' = the room has no Room Type in Admin) */
+async function backendRoomTypes(page: Page, rooms: ApiRoom[]): Promise<Map<string, string>> {
+  const types = new Map<string, string>();
+  for (const r of rooms) types.set(r.name, await roomTypeName(page.request, NGCOM_ORIGIN, r.roomTypeId ?? ''));
+  return types;
+}
+
+/**
+ * The room type tag of a card follows the backend: a room with a Room Type shows it as the second tag, a room without
+ * one shows only the capacity tag. Waits for the tags (they need GET /room-types, which can arrive after the cards).
+ * Returns the backend Room Type.
+ */
+async function expectCardRoomType(card: RoomCard, types: Map<string, string>): Promise<string> {
+  const name = (await card.name.innerText()).trim();
+  const expected = types.get(name);
+  expect(expected, `Room "${name}" should be an active room of the facility`).toBeDefined();
+  await expect(card.tags, expected ? `"${name}" should show its Room Type "${expected}"` : `"${name}" has no Room Type: only the capacity tag`).toHaveCount(expected ? 2 : 1);
+  expect((await card.read()).roomType, `Room Type tag of "${name}"`).toBe(expected);
+  return expected!;
+}
+
 /** Test Case 5 checks of the no-results page */
 async function expectNoResultsPage(results: SearchResultsPage): Promise<void> {
   await expect(results.emptyState).toBeVisible();
@@ -142,6 +172,19 @@ async function expectNoResultsPage(results: SearchResultsPage): Promise<void> {
 
 test.describe('EVN-292 [ABO] Search Results Page', () => {
   test.describe.configure({ timeout: 3 * 60 * 1000 });
+
+  /** Test facility prepared for an empty QA; undefined when the existing data is used */
+  let testFacility: { id: string; name: string } | undefined;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    test.setTimeout(20 * 60 * 1000);
+    testFacility = await prepareSearchData(browser, testInfo.project.use, NGCOM_BOOKING_URL);
+  });
+
+  test.afterAll(async ({ browser }) => {
+    test.setTimeout(3 * 60 * 1000);
+    await cleanupSearchData(browser, testFacility);
+  });
 
   test.beforeEach(async ({ page }) => {
     await AboBasePage.dismissConsentOverlay(page);
@@ -194,6 +237,8 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
   test('3. Display Room Information On Each Result Card', async ({ page }) => {
     const { results, facility } = await openGrid(page);
     const apiRooms = new Map(facility.rooms.map((r) => [r.name, r]));
+    const types = await backendRoomTypes(page, facility.rooms);
+    await attach('room types (backend)', Object.fromEntries(types));
 
     const cards = await results.cardList();
     expect(cards.length).toBeGreaterThan(0);
@@ -206,7 +251,7 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
         expect(info.imageSrc, 'Thumbnail src should not be empty').not.toBe('');
         // Capacity, room type, room name, facility
         expect(info.capacity, 'Capacity should be a positive number').toBeGreaterThan(0);
-        expect(info.roomType, 'Room type should not be empty').not.toBe('');
+        await expectCardRoomType(card, types);
         expect(info.name).not.toBe('');
         expect(info.facility).toBe(facility.name);
         // Capacity and facility must match the backend data for this room
@@ -258,7 +303,7 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
       }
     }
 
-    await withNoResultsFixture(browser, async ({ facility, room }) => {
+    await withNoResultsFixture(browser, page.request, NGCOM_ORIGIN, async ({ facility, room }) => {
       const results = new SearchResultsPage(page);
       const url = `${NGCOM_BOOKING_URL}/rooms?facilityId=${facility.id}&durationId=any&tab=all`;
       // Admin changes reach ABO with a delay: reload until the new room is listed for its facility
@@ -338,12 +383,14 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
 
 
   test('9. Filter Search Results By Room Type', async ({ page }) => {
-    // Known QA bug ("Not Ready, need to wait Room Settings"): the room type tabs change the URL but do not filter
-    // the rooms. This test is written to fail until the filter works.
+    // The room type tabs once changed the URL without filtering the rooms (QA bug, passing since 2026-12-22).
     // Tabs are read from the page (any language); the URL value is read after the click, nothing is mapped by hand.
-    const { results } = await openGrid(page);
+    const { results, facility } = await openGrid(page);
+    const types = await backendRoomTypes(page, facility.rooms);
     const before = await results.cardNames();
-    const shownBefore = new Set(await Promise.all((await results.cardList()).map(async (c) => (await c.read()).roomType)));
+    // every card shows the Room Type the backend has for it (no tag when the room has none)
+    const shownBefore = new Set<string>();
+    for (const card of await results.cardList()) shownBefore.add(await expectCardRoomType(card, types));
     const labels = await results.roomTypeLabels();
     const allLabel = labels[0];
     const tabs = labels.slice(1);
@@ -353,10 +400,12 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
 
     const tabParam = await results.selectRoomTypeTab(type);
     expect(tabParam, `the URL "tab" value should change when "${type}" is chosen`).not.toBe('');
-    const shownTypes = await Promise.all((await results.cardList()).map(async (c) => (await c.read()).roomType));
+    const shownTypes: string[] = [];
+    for (const card of await results.cardList()) shownTypes.push(await expectCardRoomType(card, types));
     await attach('room-type-filter', { tabs: labels, selected: type, tabParam, before, after: await results.cardNames(), shownTypes });
 
     // Either no rooms of that type (no results page), or every returned room is of that type
+    // (a room without a Room Type must not be listed under a type tab)
     if (await results.emptyState.isVisible()) return;
     for (const t of shownTypes) {
       expect(t, `Every returned room must be of type "${type}"`).toBe(type);
@@ -364,8 +413,12 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
   });
 
   test('10. Room Type Filter Defaults To All', async ({ page }) => {
+    // search a facility that has rooms: the first facility of the list can be empty
+    const { facilities } = await discoverFacilities(page);
+    await page.goto(NGCOM_BOOKING_URL, { waitUntil: 'domcontentloaded' });
     const panel = new BookRoomPanel(page);
     await panel.open();
+    await panel.selectFacility(facilities.grid.name);
     await panel.submit();
     const results = new SearchResultsPage(page);
     await results.waitForResults();
@@ -388,6 +441,8 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
 
   test('11. Clear Applied Filters And Restore Full Result Set', async ({ page }) => {
     const { results } = await openGrid(page);
+    // the page arrives with a default date in the URL; すべてクリア goes back to it
+    const defaultDate = results.params().dateTime;
 
     // After clearing, the page goes back to the first facility in the list with no other filters
     const defaultFacility = await results.firstFacilityName();
@@ -404,24 +459,27 @@ test.describe('EVN-292 [ABO] Search Results Page', () => {
     await results.selectDuration(EVN292_DATA.durationMinutes);
     await results.selectRoomTypeTab(labels[1]);
 
-    await results.clearAll(defaultFacilityId);
+    await results.clearAll(defaultFacilityId, defaultDate);
+    await attach('url after clear', { defaultDate, url: page.url() });
 
-    // All filters back to their defaults
+    // All filters back to their defaults. The date goes back to the default date of the page (QA 2026-12-22), or is empty
+    const clearedDate = results.params().dateTime;
     await expect(results.facilityRadio(defaultFacility)).toBeChecked();
-    await expect(results.dateTrigger).toHaveText(EVN292_TEXT.datePlaceholder);
+    await expect(results.dateTrigger).toHaveText(clearedDate ? triggerLabel(parseYmd(clearedDate)) : EVN292_TEXT.datePlaceholder);
     await expect(results.durationRadio(null)).toBeChecked();
-    expect(results.effectiveFilter(), 'No date / duration should be sent after clearing').toEqual({ date: null, durationMinutes: null });
+    const applied = results.effectiveFilter();
+    expect(
+      { date: applied.date && formatYmd(applied.date), durationMinutes: applied.durationMinutes },
+      'Only the default date (if any) and no duration should be sent after clearing'
+    ).toEqual({ date: clearedDate, durationMinutes: null });
 
-    // ...and the full result set is shown: every active room of the default facility
-    const all = (await new RoomRateApi(page.request, NGCOM_ORIGIN).activeRooms(defaultFacilityId)).map((r) => r.name).sort();
-    const restored = (await results.cardNames()).sort();
-    await attach('clear-filters', { defaultFacility, url: page.url(), expected: all, restored });
-    expect(restored, 'All active rooms of the default facility should be shown').toEqual(all);
-    expect(await results.count()).toBe(all.length);
+    // ...and the full result set is shown: every active room of the default facility that is available on that date
+    await expectResultsMatchRoomRates(page, results, defaultFacilityId, 'after clearing');
+    expect(await results.count()).toBe(await results.cards.count());
 
-    // Known QA bug: the room type tab stays on the previous type instead of the "all" tab
+    // The room type tab must be back on the "all" tab (it stayed on the previous type in 2026-10)
     await expect(results.selectedRoomTypeTab, `Room type should reset to "${allLabel}"`).toHaveText(allLabel);
-    expect(results.params().tab, 'URL tab should be back to its value on arrival').toBe(allParam);
+    expect(results.params().tab, 'URL tab should be back to its value on arrival').toBe(allParam ?? 'all');
   });
 
   // -------------------------------------------------------------------------
@@ -459,11 +517,24 @@ async function expectResultsMatchRoomRates(page: Page, results: SearchResultsPag
   const rooms: ApiRoom[] = await api.activeRooms(facilityId);
   const report: string[] = [];
   const expected: string[] = [];
+  // Full Day closures on the applied date hide a room. A closure counts for a room when it is for the whole facility,
+  // for the room itself, or for a room sharing a venue with it (a combined room is closed with its component room).
+  // A partial-day closure leaves the rest of the day bookable, so it does not hide the room.
+  const closures = filter.date ? await closuresOn(facilityId, formatYmd(filter.date)) : [];
+  const venuesOf = (resourceId: string) => rooms.find((r) => r.resourceId === resourceId)?.venueIds ?? [];
+  const closureOf = (room: ApiRoom) =>
+    closures.find(
+      (c) =>
+        c.allDay &&
+        (!c.room || c.room.resourceId === room.resourceId || venuesOf(c.room.resourceId).some((v) => (room.venueIds ?? []).includes(v)))
+    );
   for (const room of rooms) {
     const plans = await api.ratePlans(room.resourceId);
-    const ok = matchesFilter(plans, filter);
+    const closure = closureOf(room);
+    const ok = matchesFilter(plans, filter) && !closure;
     if (ok) expected.push(room.name);
-    report.push(`${ok ? 'MATCH' : 'NO   '} ${room.name}\n${describePlans(plans) || '(no room rate)'}`);
+    const closed = closure ? `\nCLOSED ${closure.startDate} ~ ${closure.endDate} (${closure.room?.name ?? 'whole facility'})` : '';
+    report.push(`${ok ? 'MATCH' : 'NO   '} ${room.name}\n${describePlans(plans) || '(no room rate)'}${closed}`);
   }
   const shown = await results.cardNames();
   const applied = `date=${filter.date ? formatYmd(filter.date) : '(none)'} duration=${filter.durationMinutes ?? '(any)'}`;
@@ -471,8 +542,8 @@ async function expectResultsMatchRoomRates(page: Page, results: SearchResultsPag
 
   const unexpected = shown.filter((n) => !expected.includes(n));
   const missing = expected.filter((n) => !shown.includes(n));
-  expect(unexpected, `Rooms shown although their Room Rate does not allow ${applied}`).toEqual([]);
-  expect(missing, `Rooms whose Room Rate allows ${applied} but are not shown`).toEqual([]);
+  expect(unexpected, `Rooms shown although their Room Rate does not allow ${applied} or they are closed that day`).toEqual([]);
+  expect(missing, `Rooms whose Room Rate allows ${applied} (and not closed) but are not shown`).toEqual([]);
   if (expected.length === 0) await expect(results.emptyState).toBeVisible();
 }
 

@@ -1,120 +1,120 @@
-# EVN-337 Desktop - [ABO] Checkout Page - Bug 报告
+# EVN-337 Desktop - [ABO] Checkout Page - Bug Report
 
-## 汇总
+## Summary
 
-| # | 标题 | 对应用例 | 严重程度(建议) | 状态 |
+| # | Title | Test case | Severity (suggested) | Status |
 |---|---|---|---|---|
-| BUG-1 | 结账页点击返回箭头后直接离开,没有离开确认框 | TC3 | 低 | 未修复 |
-| BUG-2 | 进入结账页后房间锁定约 5 分钟即被释放(需求为 30 分钟) | TC2 / TC3 | **高** | 未修复 |
-| BUG-3 | ~~「利用規約に同意します」默认未勾选,与设计不一致~~ | TC4 | - | **已撤回**(默认不勾选是正确的) |
-| BUG-4 | 点击「利用規約。」无法打开条款,只会切换同意勾选框 | TC4 | 中 | 未修复 |
-| BUG-5 | 感谢页没有「View Booking」按钮 | TC7 | 中 | 未修复 |
-| BUG-6 | 支付成功后未收到预订确认邮件(疑似测试账号邮箱为 `...@example.com`) | TC8 | 中 | 未修复 |
+| BUG-1 | The back arrow on the checkout page leaves at once, with no leave confirmation | TC3 | Low | Open |
+| BUG-2 | The room hold is released about 5 minutes after reaching the checkout page (requirement: 30 minutes) | TC2 / TC3 | **High** | Open |
+| BUG-3 | ~~「利用規約に同意します」 is unchecked by default, unlike the design~~ | TC4 | - | **Withdrawn** (unchecked by default is correct) |
+| BUG-4 | Clicking 「利用規約。」 does not open the terms; it only toggles the consent checkbox | TC4 | Medium | Open |
+| BUG-5 | The Thank You page has no 「View Booking」 button | TC7 | Medium | Open |
+| BUG-6 | No booking confirmation email after a successful payment (the test account email looks like `...@example.com`) | TC8 | Medium | Open |
 
-- 环境: QA - ABO Portal `https://ngcom.qa.amway.co.jp/business/events/booking`
+- Environment: QA - ABO Portal `https://ngcom.qa.amway.co.jp/business/events/booking`
 - API: `https://ngcom.qa.amway.co.jp/api/combookingas/v1`
-- 发现日期: 2026-10-20
-- 测试房间: Jaya Meeting Room (Pinnacle) / Pinnacle Petaling Jaya(`019ff98a-0dc1-74cc-bfcd-069e746d1f10`)
-- 发现方式: Playwright 自动化 `tests/NGCOM-EVN-337.spec.ts`,以及第 2 步结账页探测
+- Found on: 2026-10-20
+- Test room: Jaya Meeting Room (Pinnacle) / Pinnacle Petaling Jaya (`019ff98a-0dc1-74cc-bfcd-069e746d1f10`)
+- Found by: Playwright automation `tests/NGCOM-EVN-337.spec.ts`, and the step 2 probe of the checkout page
 
 ---
 
-## BUG-1: 结账页点击返回箭头后直接离开,没有离开确认框
+## BUG-1: The back arrow on the checkout page leaves at once, with no leave confirmation
 
-**标题(英文)**: Back arrow on the Checkout page leaves immediately without a leave confirmation
+**Title**: Back arrow on the Checkout page leaves immediately without a leave confirmation
 
-### 复现步骤
-1. 房间详情页 → **部屋を予約** → 选择时段 → 填写 Step 2 → **チェックアウト**
-2. 在结账页点击页头左上角的返回箭头(`back-button-test-id`)
+### Steps to reproduce
+1. Room detail page → **部屋を予約** → choose a slot → fill in Step 2 → **チェックアウト**
+2. On the checkout page, click the back arrow at the top left of the header (`back-button-test-id`)
 
-### 期望结果
-- 弹出离开确认框,ABO 确认离开后才离开结账页(需求 TC3: "clicks the Back Arrow on the Checkout page and **confirms leaving**")
+### Expected result
+- A leave confirmation dialog appears, and the checkout page is only left after the ABO confirms (requirement TC3: "clicks the Back Arrow on the Checkout page and **confirms leaving**")
 
-### 实际结果
-- 立即跳转到 `/business/events/booking`,没有任何确认框
-- 浏览器后退同样直接离开,也没有确认框
+### Actual result
+- It navigates to `/business/events/booking` at once, with no confirmation
+- The browser back button also leaves directly, with no confirmation
 
-### 证据
-- 自动化断言(TC3):
+### Evidence
+- Automation assertion (TC3):
   ```
   Error: A leave confirmation should appear after the back arrow (QA leaves at once)
   Expected: true
   Received: false
   ```
-- 截图 / 视频: `test-results/NGCOM-EVN-337-EVN-337-ABO--a4ee6-k-arrow-keeps-the-room-held-chromium-ngcom/`
+- Screenshot / video: `test-results/NGCOM-EVN-337-EVN-337-ABO--a4ee6-k-arrow-keeps-the-room-held-chromium-ngcom/`
 
 ---
 
-## BUG-2: 进入结账页后房间锁定约 5 分钟即被释放(需求为 30 分钟)
+## BUG-2: The room hold is released about 5 minutes after reaching the checkout page (requirement: 30 minutes)
 
-**标题(英文)**: The room hold is released about 5 minutes after reaching the Checkout page (requirement: 30 minutes)
+**Title**: The room hold is released about 5 minutes after reaching the Checkout page (requirement: 30 minutes)
 
-### 复现步骤
-1. 房间详情页 → **部屋を予約** → 选择 2026-12-19 14:00–15:00 → 填写 Step 2 → **チェックアウト**
-2. 进入结账页后,用 `GET /resources/{id}/slots?date=2026-12-19` 查看这两个时段的状态
-3. 不付款,约 5 分钟后再次查看
+### Steps to reproduce
+1. Room detail page → **部屋を予約** → choose 2026-12-19 14:00–15:00 → fill in Step 2 → **チェックアウト**
+2. On the checkout page, check the status of both slots with `GET /resources/{id}/slots?date=2026-12-19`
+3. Do not pay; check again after about 5 minutes
 
-### 期望结果
-- 进入结账页后,该时段被锁定 30 分钟(需求 TC2);离开结账页后仍锁定 30 分钟(需求 TC3)
+### Expected result
+- After reaching the checkout page the slot is held for 30 minutes (requirement TC2); after leaving the checkout page it is still held for 30 minutes (requirement TC3)
 
-### 实际结果
-| 时间(日本时间) | 操作 | 14:00 / 14:30 时段状态 |
+### Actual result
+| Time (JST) | Action | Status of the 14:00 / 14:30 slots |
 |---|---|---|
-| 22:05:38 | 进入结账页(`POST /bookings` 201,预订 `pending`) | `booked / bookable:false` |
-| 约 22:06 | 仍在结账页 | `booked / bookable:false` |
-| 约 22:09–22:10 | 离开结账页(浏览器后退、返回箭头) | — |
-| **22:10:52** | 再次查询 | **`free / bookable:true`** |
+| 22:05:38 | checkout page reached (`POST /bookings` 201, booking `pending`) | `booked / bookable:false` |
+| about 22:06 | still on the checkout page | `booked / bookable:false` |
+| about 22:09–22:10 | checkout page left (browser back, back arrow) | — |
+| **22:10:52** | checked again | **`free / bookable:true`** |
 
-- 预订本身仍为 `bookStatus: "pending"`,但时段已经可以被其他人预订
-- 探测时所有非 GET 请求都被脚本拦截,释放**不是**由测试浏览器发出的写操作触发的
+- The booking itself is still `bookStatus: "pending"`, but the slot can already be booked by others
+- During the probe the script blocked every non-GET request, so the release was **not** triggered by a write from the test browser
 
-### 补充
-- 尚不确定原因是锁定时长本身短于 30 分钟,还是离开结账页即释放。
-- 自动化 TC2 / TC3 中,进入和离开结账页**之后立即**检查,时段均为 `booked`(断言通过)。所以问题出在锁定的**持续时间**上。
-- 自动化脚本按约定(方案 B)**未挂机等待 30 分钟**。TC2 / TC3 的最终结果依据上述探测结果判定为 **Fail**。
-- 接口没有返回锁定到期时间字段(`GET /bookings/{id}`、`/booking-sessions` 都没有),所以脚本无法断言"30 分钟"。
-- 涉及预订: 予約ID V1792501538976 / 注文ID 990027185(第 2 步探测)
-
----
-
-## BUG-3(已撤回,2026-10-20)
-
-原标题: 「利用規約に同意します」默认未勾选,与设计不一致
-
-### 撤回原因
-- 已确认:「利用規約に同意します」**默认不勾选是正确的**行为,设计截图中的已勾选状态不作为预期。
-- 编号保留,不再使用,以免和已经引用 BUG-4 ~ BUG-6 的地方混淆。
-
-### 自动化处理
-- TC4 改为断言默认**未勾选**,并且「確認して支払う」在同意之前为禁用状态(普通断言,不再用 `expect.soft`)。
-- TC4 仍然是 Fail,原因是 BUG-4。
+### Notes
+- It is not clear yet whether the hold itself is shorter than 30 minutes or whether leaving the checkout page releases it.
+- In automation TC2 / TC3 the slots are `booked` when checked **right after** reaching and leaving the checkout page (assertions pass). So the problem is the **duration** of the hold.
+- As agreed (option B), the automation **does not wait 30 minutes**. The final result of TC2 / TC3 is **Fail**, based on the probe above.
+- The API returns no hold expiry field (neither `GET /bookings/{id}` nor `/booking-sessions`), so the script cannot assert "30 minutes".
+- Booking involved: 予約ID V1792501538976 / 注文ID 990027185 (step 2 probe)
 
 ---
 
-## BUG-4: 点击「利用規約。」无法打开条款,只会切换同意勾选框
+## BUG-3 (withdrawn, 2026-10-20)
 
-**标题(英文)**: Clicking "利用規約。" does not open the terms and conditions; it only toggles the agree checkbox
+Original title: 「利用規約に同意します」 is unchecked by default, unlike the design
 
-### 复现步骤
-1. 从弹窗进入结账页,勾选「利用規約に同意します」
-2. 点击文字「利用規約。」(`checkout-terms-link`)
+### Reason for withdrawal
+- Confirmed: 「利用規約に同意します」 **unchecked by default is the correct** behaviour; the checked state in the design screenshot is not the expectation.
+- The number is kept and not reused, to avoid confusion where BUG-4 ~ BUG-6 are already referenced.
 
-### 期望结果
-- 打开条款内容(新标签页、同一页面或弹窗),ABO 阅读后返回,结账信息不丢失(需求 TC4)
+### How the automation handles it
+- TC4 now asserts it is **unchecked** by default and that 「確認して支払う」 is disabled before consent (normal assertions, no `expect.soft` any more).
+- TC4 still fails because of BUG-4.
 
-### 实际结果
-- 不打开任何条款:没有新标签页,没有弹窗,URL 不变
-- 「利用規約。」是勾选框 `<label>` 里的一个 `<span>`(有手形光标,但没有 `href`),点击它只会切换勾选框
-- 结果是:已勾选的同意被**取消**(true → false)。支付方式(新卡)和营销邮件勾选保持不变
+---
 
-### 证据
-- 页面结构(探测):
+## BUG-4: Clicking 「利用規約。」 does not open the terms; it only toggles the consent checkbox
+
+**Title**: Clicking "利用規約。" does not open the terms and conditions; it only toggles the agree checkbox
+
+### Steps to reproduce
+1. Reach the checkout page from the dialog and check 「利用規約に同意します」
+2. Click the text 「利用規約。」 (`checkout-terms-link`)
+
+### Expected result
+- The terms open (new tab, same page or dialog); the ABO reads them and comes back, and no checkout information is lost (requirement TC4)
+
+### Actual result
+- No terms open: no new tab, no dialog, the URL does not change
+- 「利用規約。」 is a `<span>` inside the checkbox `<label>` (pointer cursor, but no `href`); clicking it only toggles the checkbox
+- Result: the checked consent is **cleared** (true → false). The payment method (new card) and the marketing email checkbox stay the same
+
+### Evidence
+- Page structure (probe):
   ```html
   <label for="checkbox-checkout-terms-..."><span class="label_oLALe">
     <span class="booking-checkout-page__terms-link_ZGJx8" data-testid="checkout-terms-link">利用規約。</span>に同意します
   </span></label>
   ```
-- 自动化断言(TC4):
+- Automation assertion (TC4):
   ```
   Error: Clicking 利用規約 should open the terms (QA: it only toggles the checkbox)
   Expected: true
@@ -124,29 +124,29 @@
   - "terms": true,
   + "terms": false,
   ```
-- 截图 / 视频: `test-results/NGCOM-EVN-337-EVN-337-ABO--9fa99-e-checkout-entries-are-kept-chromium-ngcom/`
+- Screenshot / video: `test-results/NGCOM-EVN-337-EVN-337-ABO--9fa99-e-checkout-entries-are-kept-chromium-ngcom/`
 
-### 修复建议
-- 把「利用規約。」改为真正的链接(放在 label 外,或阻止事件冒泡到勾选框),在新标签页或弹窗中打开条款
+### Suggested fix
+- Make 「利用規約。」 a real link (outside the label, or stop the event from reaching the checkbox) that opens the terms in a new tab or a dialog
 
 ---
 
-## BUG-5: 感谢页没有「View Booking」按钮
+## BUG-5: The Thank You page has no 「View Booking」 button
 
-**标题(英文)**: The Thank You page has no "View Booking" button
+**Title**: The Thank You page has no "View Booking" button
 
-### 复现步骤
-1. 完成结账并支付成功(Veritrans 测试卡)
-2. 自动跳转到感谢页 `/business/events/booking/checkout/{orderId}/success`
+### Steps to reproduce
+1. Complete the checkout and pay successfully (Veritrans test card)
+2. The page goes to the Thank You page `/business/events/booking/checkout/{orderId}/success`
 
-### 期望结果
-- 感谢页有「View Booking」按钮,点击后进入该预订的详情页(需求 TC7)
+### Expected result
+- The Thank You page has a 「View Booking」 button that opens the details page of the booking (requirement TC7)
 
-### 实际结果
-- 感谢页 `<main>` 里只有:标题「ありがとうございます！」、确认邮件提示、予約概要、注文概要,**没有任何按钮或链接**
+### Actual result
+- `<main>` of the Thank You page only has: the title 「ありがとうございます！」, the confirmation email notice, 予約概要 and 注文概要; **no button or link at all**
 
-### 证据
-- 感谢页结构(自动化快照,节选):
+### Evidence
+- Thank You page structure (automation snapshot, excerpt):
   ```yaml
   - main:
     - heading "ありがとうございます！" [level=1]
@@ -157,47 +157,47 @@
     - heading "注文概要" [level=2]
     - text: "注文ID: 990027195"
     - text: ... 合計 ￥2,500
-    - img "Plaza"            # 以下为页面公共的 helpdesk / footer
+    - img "Plaza"            # the common helpdesk / footer of the page follows
   ```
-- 自动化断言(TC7):
+- Automation assertion (TC7):
   ```
   Error: Thank You page should have a View Booking button
   Expected: visible
   Error: element(s) not found
   ```
-- 截图: `test-results/NGCOM-EVN-337-EVN-337-ABO--02762-g-opens-the-booking-details-chromium-ngcom/test-failed-1.png`
-- 涉及预订: 予約ID V1792507004946 / 注文ID 990027195(已付款)
+- Screenshot: `test-results/NGCOM-EVN-337-EVN-337-ABO--02762-g-opens-the-booking-details-chromium-ngcom/test-failed-1.png`
+- Booking involved: 予約ID V1792507004946 / 注文ID 990027195 (paid)
 
 ---
 
-## BUG-6: 支付成功后未收到预订确认邮件
+## BUG-6: No booking confirmation email after a successful payment
 
-**标题(英文)**: No booking confirmation e-mail is received after a successful payment
+**Title**: No booking confirmation e-mail is received after a successful payment
 
-### 复现步骤
-1. 完成结账并支付成功(予約ID V1792507004946 / 注文ID 990027195,2026-10-20 22:36 左右)
-2. 感谢页显示「ご予約の確認メールをお客様のメールアドレスに送信しました。」
-3. 查看测试账号的邮箱
+### Steps to reproduce
+1. Complete the checkout and pay successfully (予約ID V1792507004946 / 注文ID 990027195, around 2026-10-20 22:36)
+2. The Thank You page shows 「ご予約の確認メールをお客様のメールアドレスに送信しました。」
+3. Check the mailbox of the test account
 
-### 期望结果
-- 收到预订确认邮件(需求 TC8)
+### Expected result
+- A booking confirmation email arrives (requirement TC8)
 
-### 实际结果
-- 未收到预订确认邮件(人工确认)
+### Actual result
+- No booking confirmation email arrived (confirmed manually)
 
-### 线索
-- 结账页加载时发出的 `POST /compaymentas/v1/applicable-payment-method-providers` 请求体中,测试账号的邮箱是 **`...@example.com`** 形式的地址(本报告中省略完整地址)。
-- `example.com` 是保留域名,邮件无法投递。如果预订确认邮件也发到这个地址,就不可能收到。
-- 建议:确认确认邮件的收件地址来源;在 QA 上给测试账号配置可接收的邮箱后重新验证。如果换成真实邮箱后能收到,就是测试数据问题,不是产品 Bug。
+### Clues
+- In the body of the `POST /compaymentas/v1/applicable-payment-method-providers` request sent when the checkout page loads, the test account email is an address like **`...@example.com`** (the full address is omitted in this report).
+- `example.com` is a reserved domain and mail cannot be delivered to it. If the confirmation email is sent to this address too, it can never arrive.
+- Suggestion: confirm where the recipient address of the confirmation email comes from; on QA, set a mailbox that can receive mail for the test account and verify again. If mail arrives with a real address, it is a test data problem, not a product bug.
 
-### 自动化处理
-- 脚本无法读取邮箱,TC8 在脚本中 `test.skip`,并加注释 "Final result: Fail (manual)"。最终结果按人工确认记为 **Fail**。
+### How the automation handles it
+- The script cannot read the mailbox: TC8 uses `test.skip` in the script, with the annotation "Final result: Fail (manual)". The final result is **Fail**, from the manual check.
 
 ---
 
-## 不属于 Bug 的说明
+## Not bugs
 
-| 项目 | 说明 |
+| Item | Explanation |
 |---|---|
-| TC1 免费设备 | QA 上所有在用房间都没有价格为 0 的设备(2026-10-20 检查了 15 个设施)。TC1 只核对了付费设备,免费部分 **Blocked**(缺测试数据) |
-| TC9 支付失败 | 无法模拟:支付在第三方 Veritrans iframe 中完成;在我们的 `payment-details` 接口上模拟失败时,真实扣款已经发生;也没有会被拒绝的测试卡。结果记为 **Skip** |
+| TC1 free equipment | No room in use on QA has equipment with price 0 (15 facilities checked on 2026-10-20). TC1 only checked paid equipment; the free part is **Blocked** (no test data) |
+| TC9 payment failure | Cannot be simulated: the payment is done in the third-party Veritrans iframe; when a failure is simulated on our `payment-details` API, the real charge has already happened; and there is no test card that is declined. The result is **Skip** |

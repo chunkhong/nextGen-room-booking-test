@@ -1,17 +1,17 @@
 import { Page } from '@playwright/test';
 
 /**
- * 登录辅助函数
+ * Login helper
  *
- * 该系统使用 Microsoft Azure AD (login.microsoftonline.com) 作为单点登录(SSO)入口,
- * 登录流程为经典的两步式表单:
- *   1. 输入邮箱/账号 -> 点击 "Next"
- *   2. 输入密码 -> 点击 "Sign in"
- *   3. 可能出现 "Stay signed in?" 提示 -> 点击 "Yes"(可选)
- *   4. 登录成功后,浏览器会自动重定向回业务系统的目标页面
+ * The system uses Microsoft Azure AD (login.microsoftonline.com) as the single sign-on (SSO) entry;
+ * the login is the classic two-step form:
+ *   1. enter the email / account -> click "Next"
+ *   2. enter the password -> click "Sign in"
+ *   3. a "Stay signed in?" prompt may appear -> click "Yes" (optional)
+ *   4. after a successful login the browser is redirected back to the target page of the business system
  *
- * @param page Playwright Page 对象
- * @param targetUrl 登录成功后期望到达的目标页面地址
+ * @param page Playwright Page object
+ * @param targetUrl page expected after a successful login
  */
 export async function loginAndNavigate(page: Page, targetUrl: string): Promise<void> {
   const username = process.env.TEST_USERNAME;
@@ -19,29 +19,29 @@ export async function loginAndNavigate(page: Page, targetUrl: string): Promise<v
 
   if (!username || !password) {
     throw new Error(
-      '未找到登录账号或密码,请检查 .env 文件中的 TEST_USERNAME / TEST_PASSWORD 是否已正确配置。'
+      'Login account or password not found: check that TEST_USERNAME / TEST_PASSWORD are set in the .env file.'
     );
   }
 
-  // 1. 打开目标页面,系统若未登录会自动重定向至 Azure AD 登录页
+  // 1. open the target page; without a login the system redirects to the Azure AD login page
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('domcontentloaded');
 
-  // 2. 判断是否需要登录
+  // 2. check whether a login is needed
   const isOnLoginPage = await detectLoginPage(page);
 
   if (isOnLoginPage) {
     await performMicrosoftLogin(page, username, password);
   }
 
-  // 3. 登录完成后,等待最终跳转回目标业务页面(可能经过多次 OAuth 重定向)
+  // 3. after the login, wait for the final redirect back to the target page (may go through several OAuth redirects)
   await page
     .waitForURL(
       (url) => url.href.includes('booking') && url.href.includes('tab=facilities'),
       { timeout: 30000 }
     )
     .catch(async () => {
-      // 若未自动跳转到目标地址,手动导航一次兜底
+      // when it does not go to the target address by itself, navigate once as a fallback
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
     });
 
@@ -49,7 +49,7 @@ export async function loginAndNavigate(page: Page, targetUrl: string): Promise<v
 }
 
 /**
- * 检测当前页面是否处于登录页(包含 Microsoft Azure AD / Okta 等 SSO 登录页)
+ * Check whether the current page is a login page (including SSO login pages such as Microsoft Azure AD / Okta)
  */
 async function detectLoginPage(page: Page): Promise<boolean> {
   const url = page.url();
@@ -63,7 +63,7 @@ async function detectLoginPage(page: Page): Promise<boolean> {
     return true;
   }
 
-  // 兜底:通过是否存在邮箱/密码输入框判断
+  // fallback: decide by the presence of an email / password input
   const emailOrPasswordInput = page.locator(
     'input[type="email"], input[name="loginfmt"], input[type="password"]'
   );
@@ -76,13 +76,13 @@ async function detectLoginPage(page: Page): Promise<boolean> {
 }
 
 /**
- * 执行 Microsoft Azure AD 两步式登录流程
+ * Run the two-step Microsoft Azure AD login
  */
 async function performMicrosoftLogin(page: Page, username: string, password: string): Promise<void> {
-  // ---------- Step 1: 输入邮箱/账号 ----------
+  // ---------- Step 1: enter the email / account ----------
   const emailInput = page
     .locator('input[type="email"], input[name="loginfmt"]')
-    .or(page.getByLabel(/email|username|账号|用户名/i))
+    .or(page.getByLabel(/email|username|account|user name|账号|用户名/i))
     .first();
 
   await emailInput.waitFor({ state: 'visible', timeout: 15000 });
@@ -94,7 +94,7 @@ async function performMicrosoftLogin(page: Page, username: string, password: str
     .first();
   await nextButton.click();
 
-  // ---------- Step 2: 输入密码 ----------
+  // ---------- Step 2: enter the password ----------
   const passwordInput = page
     .locator('input[type="password"], input[name="passwd"]')
     .or(page.getByLabel(/password|密码/i))
@@ -111,7 +111,7 @@ async function performMicrosoftLogin(page: Page, username: string, password: str
 
   await page.waitForLoadState('domcontentloaded');
 
-  // ---------- Step 3: 处理可能出现的 "Stay signed in?" 提示 ----------
+  // ---------- Step 3: handle a possible "Stay signed in?" prompt ----------
   const staySignedInYes = page
     .getByRole('button', { name: /^yes$|是/i })
     .or(page.locator('#idSIButton9'))
@@ -121,7 +121,7 @@ async function performMicrosoftLogin(page: Page, username: string, password: str
     await staySignedInYes.waitFor({ state: 'visible', timeout: 5000 });
     await staySignedInYes.click();
   } catch {
-    // 未出现该提示,直接忽略即可
+    // the prompt did not appear: nothing to do
   }
 
   await page.waitForLoadState('domcontentloaded');

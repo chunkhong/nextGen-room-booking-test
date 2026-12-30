@@ -1,0 +1,45 @@
+- radiogroup:
+  - radio "Amway Plaza Tokyo AUTO-EVN64-FIXTURE" [checked]
+  - text: Amway Plaza Tokyo
+  - radio "アムウェイプラザ東京 202712"
+  - text: アムウェイプラザ東京 202712
+  - radio "アムウェイ東京体験センター"
+  - text: アムウェイ東京体験センター
+  - radio "Auto_Inactive_Test_01"
+  - text: Auto_Inactive_Test_01
+  - radio "Auto_Inactive_Test_02"
+  - text: Auto_Inactive_Test_02
+  - radio "Auto_Inactive_Test_03"
+  - text: Auto_Inactive_Test_03
+  - radio "Auto_Inactive_Test_04"
+  - text: Auto_Inactive_Test_04
+  - radio "Auto_Inactive_Test_05"
+  - text: Auto_Inactive_Test_05
+  - radio "Auto_Inactive_Test_06"
+  - text: Auto_Inactive_Test_06
+  - radio "Auto_Inactive_Test_07"
+  - text: Auto_Inactive_Test_07
+  - radio "Auto_Inactive_Test_08"
+  - text: Auto_Inactive_Test_08
+  - radio
+  - text: AUTO-EVN64-FIXTURE
+  - radio "EVN-713"
+  - text: EVN-713
+  - radio "One Avenue"
+  - text: One Avenue
+  - radio "Tech Park Tower"
+  - text: Tech Park Tower
+  - radio "Top Glove Tower"
+  - text: Top Glove Tower
+  - radio "アムウェイ・プラザ 東京"
+  - text: アムウェイ・プラザ 東京
+  - radio "アムウェイ・プラザ名古屋"
+  - text: アムウェイ・プラザ名古屋
+  - radio "アムウェイ・プラザ大阪"
+  - text: アムウェイ・プラザ大阪
+  - radio "アムウェイ・プラザ広島"
+  - text: アムウェイ・プラザ広島
+  - radio "アムウェイ・プラザ福岡"
+  - text: アムウェイ・プラザ福岡
+  - radio "名古屋"
+  - text: 名古屋

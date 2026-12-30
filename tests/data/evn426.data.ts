@@ -147,6 +147,6 @@ export const EVN426_BLOCKED = {
     'BLOCKED: confirming Place Order creates a real commerce order / payment. Not automated by design.',
   refund:
     'NEEDS SAFE TEST DATA + BLOCKED: needs a PAID booking created for this test; cancelling it triggers a real refund; ' +
-    'on QA "Cancel Booking" is disabled for paid ABO bookings (V1792734440550, 2026-10-23); no confirmed API field ' +
+    'on QA "Cancel Booking" is disabled for paid ABO bookings (seen 2026-10-23); no confirmed API field ' +
     'shows the refund status (candidates GET /bookings/{id}/orders and /cancellation need backend confirmation).',
 };

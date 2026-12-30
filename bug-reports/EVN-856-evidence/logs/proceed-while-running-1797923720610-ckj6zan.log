@@ -1,0 +1,21 @@
+[Running command: $f='C:\Users\User\test\playwright-tests\run6.tmp.txt'; $n=0; while ($n -lt 50) { if ((Test-Path $f) -and (Select-String -Path $f -Pattern '^DONE6' -Quiet)) { break }; Start-Sleep 5; $n++ }; Get-Content $f -Encoding UTF8 | Select-Object -Last 90]
+
+tests/NGCOM-tmpprobe.spec.ts(13,23): error TS2488: Type 'NodeListOf<Element>' must have a '[Symbol.iterator]()' method that returns an iterator.
+TSC 2
+
+Running 1 test using 1 worker
+
+clicked "名古屋" -> selected "アムウェイ・プラザ福岡"
+  ✓  1 [chromium-ngcom] › tests\NGCOM-tmpprobe.spec.ts:5:5 › tmpprobe duplicate radio ids (7.2s)
+
+  1 passed (8.3s)
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium-ngcom] › tests\NGCOM-EVN-292.spec.ts:319:7 › EVN-292 [ABO] Search Results Page › 6. Filter Search Results By Facility (26.7s)
+  ✓  2 [chromium-ngcom] › tests\NGCOM-EVN-292.spec.ts:319:7 › EVN-292 [ABO] Search Results Page › 6. Filter Search Results By Facility (25.8s)
+  ✓  3 [chromium-ngcom] › tests\NGCOM-EVN-292.spec.ts:319:7 › EVN-292 [ABO] Search Results Page › 6. Filter Search Results By Facility (29.5s)
+
+  3 passed (1.4m)
+DONE6
+[Command completed with exit code 0]

@@ -1,14 +1,19 @@
 import { test, expect, Page, Locator, Response, Route } from '@playwright/test';
-import { ADMIN_ORIGIN, API_BASE, API_HEADERS, PAGE_READY_TIMEOUT, escapeRegExp, listRooms, roomNames, RoomData } from './room.helpers';
+import {
+  ADMIN_ORIGIN, API_BASE, API_HEADERS, PAGE_READY_TIMEOUT, escapeRegExp, listRooms, roomNames, RoomData, CreatedData, createRoomViaUi,
+  getAllPages,
+} from './room.helpers';
 import { formatYmd, parseYmd } from './date';
 import { listBookingSessions, listboxOf } from './bookingList';
-import { EVN479_TEXT } from '../data/evn479.data';
+import { AdminFacilityApi } from './facilityApi';
+import { cleanupResources, reportCleanupNeeded } from './cleanup';
+import { EVN479_DATA, EVN479_TEXT } from '../data/evn479.data';
 
 /**
  * EVN-479 Admin Closures helpers (used by tests/EVN-479.spec.ts).
  *
  * Confirmed in the read-only probe of QA on 2026-10-27 (non-GET requests aborted):
- *   - list:   /en-us/affiliate/booking?tab=closures, data from GET /combookingas/v1/closures?limit=100
+ *   - list:   /en-us/affiliate/booking?tab=closures, data from GET /combookingas/v1/closures (all pages, `next` cursor)
  *             (Search filters on the client: no extra request; Refresh re-sends the GET without navigation)
  *   - rows:   cells are buttons "Expand Row"; row click opens dialog "Closure Information" (Delete / Edit);
  *             "..." menu: Edit / View Bookings / Delete; delete dialog "Delete Closure" (Cancel / Confirm)
@@ -48,10 +53,9 @@ export async function attach(name: string, body: unknown): Promise<void> {
   });
 }
 
+/** Every closure (all pages of GET /closures; before 2026-12-22 only the first 100 were read) */
 export async function listClosures(page: Page): Promise<Closure[]> {
-  const res = await page.request.get(`${API_BASE}/closures?limit=100`, { headers: API_HEADERS });
-  if (!res.ok()) throw new Error(`GET /closures failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`);
-  return (await res.json()).data?.closures ?? [];
+  return getAllPages<Closure>(page.request, '/closures', 'closures');
 }
 
 export async function findClosureByReason(page: Page, reason: string): Promise<Closure | undefined> {
@@ -96,6 +100,168 @@ export async function roomId(page: Page, facilityName: string, roomName: string)
   const room = (await activeRoomsOf(page, facilityName)).find((r) => roomNames(r).includes(roomName));
   if (!room) throw new Error(`Active room "${roomName}" not found in facility "${facilityName}"`);
   return room.resourceId;
+}
+
+// ---------------------------------------------------------------------------
+// Test data resolved at runtime (no hard-coded facility / room names)
+// ---------------------------------------------------------------------------
+
+export interface ClosureRoom {
+  id: string;
+  name: string;
+}
+
+export interface ClosureTarget {
+  facility: string;
+  facilityId: string;
+  /** active single rooms with bookable slots ahead (rooms[0] = the room of the single-room tests) */
+  rooms: ClosureRoom[];
+  /** how the target was found: existing data or created by this run */
+  source: 'existing' | 'created';
+  /** first day of `freeDays` consecutive free days of rooms[0] (only when freeDays was requested) */
+  freeStart?: string;
+}
+
+/** Temporary data created by resolveClosureTarget, removed by cleanupClosureData */
+export interface CreatedClosureData {
+  rooms: CreatedData;
+  facilities: { id: string; name: string }[];
+}
+
+export function emptyClosureData(): CreatedClosureData {
+  return { rooms: { roomIds: [], combinedIds: [] }, facilities: [] };
+}
+
+/** Active facilities of the Admin API (all pages), name -> id */
+async function activeFacilities(page: Page): Promise<Map<string, string>> {
+  const byName = new Map<string, string>();
+  let next: string | undefined;
+  for (let i = 0; i < 20; i++) {
+    const res = await page.request.get(`${API_BASE}/facilities?status=active&limit=100${next ? `&next=${encodeURIComponent(next)}` : ''}`, { headers: API_HEADERS });
+    if (!res.ok()) throw new Error(`GET /facilities failed: HTTP ${res.status()} ${(await res.text()).slice(0, 200)}`);
+    const body = await res.json();
+    const rows: { facilityId: string; name: string; status: string }[] = body.data?.facilities ?? [];
+    for (const f of rows) if (f.status === 'active') byName.set(f.name, f.facilityId);
+    next = body.pagination?.next || undefined;
+    if (!next || rows.length === 0) break;
+  }
+  return byName;
+}
+
+/** true when the room has at least one bookable slot on one of a few sample days in the closure search window */
+async function hasBookableDays(page: Page, roomId: string): Promise<boolean> {
+  for (const offset of [0, 1, 2, 3, 4, 7, 14]) {
+    const slots = await getSlots(page, roomId, todayPlus(EVN479_DATA.daysAhead + offset)).catch(() => [] as Slot[]);
+    if (slots.some((s) => s.bookable)) return true;
+  }
+  return false;
+}
+
+/**
+ * Options of resolveClosureTarget.
+ *   minRooms:  rooms the facility needs (TC4 closes the whole facility: 2)
+ *   freeDays:  > 0 = the first room must have that many CONSECUTIVE free days (no booking, no closure, bookable
+ *              slots) in the search window - TC5 needs EVN479_DATA.rangeDays. The free range is returned as freeStart.
+ */
+export interface TargetOptions {
+  minRooms?: number;
+  freeDays?: number;
+}
+
+/**
+ * Facility + rooms for the closure tests, resolved at runtime ("use existing first, create only what is missing"):
+ *   1. active facilities, each with its active single rooms that have bookable slots in the search window
+ *      (a room without a Room Rate has no slots, so a closure on it cannot be checked);
+ *   2. the first facility with >= minRooms such rooms is used (EVN479_FACILITY is only a preference, tried first);
+ *      with freeDays, a room only counts as the main room (rooms[0]) when findFreeRange finds `freeDays` consecutive
+ *      free days for it - a room that is bookable but full / closed on every candidate range is skipped;
+ *   3. none: a temporary Facility "${EVN479_DATA.tempPrefix}-Facility-<timestamp>" is created through the Admin API,
+ *      with minRooms rooms (Add Room page, Room Rate on every day, so every future day is free). Everything created is
+ *      pushed to `created` right away, so cleanupClosureData removes it even if the test fails later.
+ */
+export async function resolveClosureTarget(page: Page, opts: TargetOptions, created: CreatedClosureData): Promise<ClosureTarget> {
+  const minRooms = opts.minRooms ?? 1;
+  const freeDays = opts.freeDays ?? 0;
+  const facilities = await activeFacilities(page);
+  const singles = (await listRooms(page)).filter(
+    (r) => r.status === 'active' && r.type === 'single-room' && !!r.facility?.name && facilities.has(r.facility.name)
+  );
+  const byFacility = new Map<string, RoomData[]>();
+  for (const r of singles) byFacility.set(r.facility!.name, [...(byFacility.get(r.facility!.name) ?? []), r]);
+  const preferred = EVN479_DATA.facilityName;
+  const order = [...byFacility.keys()].sort((a, b) => Number(b === preferred) - Number(a === preferred));
+  const checked: Record<string, string> = {};
+  for (const name of order) {
+    const usable: ClosureRoom[] = [];
+    let freeStart: string | undefined;
+    for (const r of byFacility.get(name)!) {
+      if (usable.length >= Math.max(minRooms, 2)) break;
+      if (!(await hasBookableDays(page, r.resourceId))) continue;
+      const room = { id: r.resourceId, name: roomNames(r)[0] };
+      // the main room must have the consecutive free days the test needs (checked once per facility)
+      if (freeDays > 0 && !freeStart) {
+        freeStart = await findFreeRange(page, name, [room.id], EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, freeDays);
+        if (!freeStart) {
+          checked[`${name} / ${room.name}`] = `no ${freeDays} consecutive free days`;
+          continue;
+        }
+        usable.unshift(room);
+      } else usable.push(room);
+    }
+    checked[name] = `${usable.length} bookable of ${byFacility.get(name)!.length} active${freeDays ? `, free range ${freeStart ?? 'none'}` : ''}`;
+    if (usable.length >= minRooms && (freeDays === 0 || freeStart)) {
+      const target: ClosureTarget = { facility: name, facilityId: facilities.get(name)!, rooms: usable, source: 'existing', freeStart };
+      await attach('closure-target', { minRooms, freeDays, target, checked });
+      return target;
+    }
+  }
+
+  // no existing facility qualifies: temporary facility + rooms
+  const api = new AdminFacilityApi(page.request, ADMIN_ORIGIN);
+  const t = EVN479_DATA.tempFacility;
+  const stamp = Date.now();
+  const facilityName = `${EVN479_DATA.tempPrefix}-Facility-${stamp}`;
+  const res = await api.create({
+    name: facilityName,
+    description: t.description,
+    contactNo: t.contactNo,
+    address: { ...t.address },
+    operationHours: t.operationHours.map((h) => ({ ...h, days: [...h.days] })),
+    facilityMap: t.facilityMap,
+  });
+  if (!res.ok) throw new Error(`no facility with ${minRooms} bookable active room(s)${freeDays ? ` and ${freeDays} consecutive free days` : ''} (${JSON.stringify(checked)}) and creating ${facilityName} failed: ${res.detail}`);
+  created.facilities.push({ id: res.facilityId, name: facilityName });
+  await expect
+    .poll(async () => (await activeFacilities(page)).has(facilityName), { message: `${facilityName} should be active`, timeout: PAGE_READY_TIMEOUT })
+    .toBe(true);
+  const everyDay = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+  const rooms: ClosureRoom[] = [];
+  for (let n = 1; n <= minRooms; n++) {
+    const room = await createRoomViaUi(page, created.rooms, { facilityName, nameLabel: `${EVN479_DATA.tempRoomLabel}-${stamp}`, rateDays: everyDay });
+    expect(room.facilityName, `temporary room must be created in ${facilityName}`).toBe(facilityName);
+    rooms.push({ id: room.id, name: room.name });
+  }
+  // a brand-new room has no booking and no closure: every day with slots is free; the range is still checked
+  const freeStart = freeDays > 0
+    ? await findFreeRange(page, facilityName, [rooms[0].id], EVN479_DATA.daysAhead, EVN479_DATA.searchWindowDays, freeDays)
+    : undefined;
+  const target: ClosureTarget = { facility: facilityName, facilityId: res.facilityId, rooms, source: 'created', freeStart };
+  await attach('closure-target', { minRooms, freeDays, target, checked });
+  return target;
+}
+
+/** Delete the temporary rooms (verified) and retire the temporary facilities. Never throws. */
+export async function cleanupClosureData(page: Page, created: CreatedClosureData): Promise<void> {
+  if (created.rooms.roomIds.length) {
+    await cleanupResources('EVN-479', page.request, API_BASE, API_HEADERS,
+      created.rooms.roomIds.map((id) => ({ path: `/resources/${id}`, label: `temporary Room ${id}` })));
+  }
+  const api = new AdminFacilityApi(page.request, ADMIN_ORIGIN);
+  for (const f of created.facilities) {
+    const r = await api.retire(f.id);
+    if (!r.ok) reportCleanupNeeded('EVN-479', `temporary Facility ${f.name} (${f.id}): ${r.detail}`);
+    else console.log(`[EVN-479] temporary Facility ${f.name}: ${r.detail}`);
+  }
 }
 
 export function addDays(ymd: string, days: number): string {
@@ -237,14 +403,20 @@ export async function searchClosures(page: Page, term: string): Promise<void> {
   await page.getByRole('button', { name: 'Search', exact: true }).click();
 }
 
-/** "Closure Date" column (confirmed formats: "2026-12-25" / "2026-12-02 - 2026-12-05") */
+/**
+ * Separator of the Closure Date / Closure Time columns. Confirmed 2026-12-22: the list shows the full-width wave dash
+ * "〜" (U+301C) with no spaces, e.g. "09:30〜22:00" and "2026-12-24〜2026-12-31" (it was " - " before).
+ */
+export const RANGE_SEPARATOR = '\u301C';
+
+/** "Closure Date" column (confirmed formats: "2026-12-25" / "2026-12-24〜2026-12-31") */
 export function dateLabel(c: Pick<Closure, 'startDate' | 'endDate'>): string {
-  return c.startDate === c.endDate ? c.startDate : `${c.startDate} - ${c.endDate}`;
+  return c.startDate === c.endDate ? c.startDate : `${c.startDate}${RANGE_SEPARATOR}${c.endDate}`;
 }
 
-/** "Closure Time" column (confirmed: "Full Day" / "14:00 - 18:00") */
+/** "Closure Time" column (confirmed: "Full Day" / "09:30〜22:00") */
 export function timeLabel(c: Pick<Closure, 'allDay' | 'startTime' | 'endTime'>): string {
-  return c.allDay ? EVN479_TEXT.fullDay : `${c.startTime} - ${c.endTime}`;
+  return c.allDay ? EVN479_TEXT.fullDay : `${c.startTime}${RANGE_SEPARATOR}${c.endTime}`;
 }
 
 /** The row of a closure (found by its unique reason) shows facility, room ("-" = whole facility), date and time */
@@ -287,10 +459,20 @@ export async function openAddClosure(page: Page): Promise<Locator> {
   return drawer;
 }
 
-/** Choose an option of a drawer dropdown (options scoped to the dropdown's own listbox, matched by text) */
+/**
+ * Choose an option of a drawer dropdown (options scoped to the dropdown's own listbox, matched by text). Fails at once
+ * with the offered options when the option is missing (instead of a silent 15 s click timeout).
+ */
 export async function chooseOption(textbox: Locator, option: string): Promise<void> {
   await textbox.click();
-  await listboxOf(textbox).getByRole('option').filter({ hasText: new RegExp(`^\\s*${escapeRegExp(option)}\\s*$`) }).first().click();
+  const options = listboxOf(textbox).getByRole('option');
+  await expect(options.filter({ hasText: /\S/ }).first(), 'the dropdown shows no option').toBeVisible();
+  const target = options.filter({ hasText: new RegExp(`^\\s*${escapeRegExp(option)}\\s*$`) }).first();
+  if ((await target.count()) === 0) {
+    const offered = (await options.allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+    throw new Error(`Option "${option}" is not offered. Offered: ${offered.join(' | ') || '(none)'}`);
+  }
+  await target.click();
   await expect(textbox).toHaveValue(option);
 }
 
@@ -304,21 +486,58 @@ export function longDate(ymd: string): string {
   return parseYmd(ymd).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** Month / year the When calendar currently shows, read from its header selectors */
+async function shownMonth(drawer: Locator): Promise<{ year: number; month: number }> {
+  const month = (await drawer.getByTestId('calendar-month-selector').innerText()).trim();
+  const year = Number((await drawer.getByTestId('calendar-year-selector').innerText()).trim());
+  const m = MONTHS.findIndex((n) => month.startsWith(n));
+  if (m < 0 || !year) throw new Error(`cannot read the calendar header (month "${month}", year "${year}")`);
+  return { year, month: m };
+}
+
 /**
- * Pick start (and end) in the When range picker, then Apply. Months are moved with the confirmed
- * navigation-right control. Confirmed text: "Thursday, October 29, 2026 - Saturday, October 31, 2026".
+ * Move the When calendar to the month of `ymd`. Calendar (redesigned 2026-12, confirmed by a read-only DOM probe):
+ * header "< December ▾ >  < 2026 ▾ >" = calendar-month-selector between month-navigation-left / -right, and
+ * calendar-year-selector between year-navigation-left / -right (the old single navigation-right testid is gone).
+ * Years are moved with the year arrows first, then months with the month arrows; the header is re-read after each
+ * click so the loop never overshoots.
+ */
+async function showMonthOf(drawer: Locator, ymd: string): Promise<void> {
+  const target = parseYmd(ymd);
+  for (let i = 0; i < 40; i++) {
+    const shown = await shownMonth(drawer);
+    const yearDiff = target.getFullYear() - shown.year;
+    const diff = yearDiff * 12 + (target.getMonth() - shown.month);
+    if (diff === 0) return;
+    const before = `${shown.year}-${shown.month}`;
+    if (Math.abs(diff) >= 12) await drawer.getByTestId(yearDiff > 0 ? 'year-navigation-right' : 'year-navigation-left').click();
+    else await drawer.getByTestId(diff > 0 ? 'month-navigation-right' : 'month-navigation-left').click();
+    await expect.poll(async () => { const s = await shownMonth(drawer); return `${s.year}-${s.month}`; }, { timeout: 5000 }).not.toBe(before);
+  }
+  throw new Error(`the When calendar did not reach ${ymd}`);
+}
+
+/**
+ * Pick start (and end) in the When range picker, then confirm with Apply. The month / year are moved with the new
+ * header arrows (showMonthOf). Day buttons are still named "1 December 2026"; Apply = testid schedule-btn (button
+ * "Apply"). Apply is clicked only when the picker shows it (older builds applied on the day click). Confirmed text of
+ * the When button (2026-12-22): "Monday, February 22, 2027〜Wednesday, February 24, 2027" (RANGE_SEPARATOR).
  */
 export async function pickDates(drawer: Locator, start: string, end = start): Promise<void> {
   const when = drawer.getByRole('button', { name: 'When' });
   await when.click();
+  await expect(drawer.getByTestId('calendar-month-selector'), 'the When calendar opens').toBeVisible();
   for (const ymd of start === end ? [start] : [start, end]) {
+    await showMonthOf(drawer, ymd);
     const day = drawer.getByRole('button', { name: dayButtonName(ymd), exact: true });
-    for (let i = 0; i < 24 && (await day.count()) === 0; i++) await drawer.getByTestId('navigation-right').first().click();
     await expect(day, `day ${ymd} in the picker`).toBeEnabled();
     await day.click();
   }
-  await drawer.getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect(when).toContainText(start === end ? longDate(start) : `${longDate(start)} - ${longDate(end)}`);
+  const apply = drawer.getByTestId('schedule-btn').or(drawer.getByRole('button', { name: 'Apply', exact: true })).first();
+  if (await apply.isVisible().catch(() => false)) await apply.click();
+  await expect(when).toContainText(start === end ? longDate(start) : `${longDate(start)}${RANGE_SEPARATOR}${longDate(end)}`);
 }
 
 /** Untick "All day" and choose start / end time (confirmed: Start Time / End Time dropdowns appear) */

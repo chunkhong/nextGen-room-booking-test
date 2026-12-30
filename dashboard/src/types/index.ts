@@ -1,33 +1,33 @@
 /**
- * Dashboard 领域类型 + 前后端 API 契约。
- * 后端 (dashboard/server) 直接 import 本文件,保证前后端结构一致。
- * 本文件不能依赖 '@/...' 别名或浏览器 API。
+ * Dashboard domain types + frontend / backend API contract.
+ * The backend (dashboard/server) imports this file directly so both sides use the same structures.
+ * This file must not depend on '@/...' aliases or browser APIs.
  */
 
-/** 'Preprod' 只保留用于读取历史记录; 新请求只接受 'QA' */
+/** 'Preprod' is only kept to read old records; new requests only accept 'QA' */
 export type Environment = 'QA' | 'Preprod';
 
 export const ENVIRONMENTS: Environment[] = ['QA', 'Preprod'];
 
-/** 当前唯一支持的执行环境 */
+/** The only supported execution environment at the moment */
 export const SUPPORTED_ENVIRONMENT: Environment = 'QA';
 
 /**
- * 数据来源 (运行记录的执行模式):
- *  - mock:      浏览器内演示 (VITE_API_MODE=mock), 没有数据
- *  - dry-run:   后端只校验并生成命令, 没有启动任何进程
- *  - self-test: 后端真实启动了本地自测进程 (dashboard/selftest), 不涉及 Amway 测试和任何远程环境
- *  - real:      后端真实启动了 Amway Playwright 测试 (当前被策略禁止)
+ * Data source (execution mode of a run record):
+ *  - mock:      in-browser demo (VITE_API_MODE=mock), no data
+ *  - dry-run:   the backend only validates and builds the command, no process is started
+ *  - self-test: the backend really started a local self-test process (dashboard/selftest), no Amway test and no remote environment
+ *  - real:      the backend really started Amway Playwright tests (currently blocked by the policy)
  */
 export type DataSource = 'mock' | 'dry-run' | 'self-test' | 'real';
 
 /**
- * 运行状态:
- *  - dry_run:   dry-run 记录 (未执行)
+ * Run status:
+ *  - dry_run:   dry-run record (not executed)
  *  - queued / running
- *  - passed / failed / skipped: 根据 Playwright 结构化报告得出
- *  - cancelled: 用户取消 (排队中或运行中)
- *  - error:     执行器层面的问题 (进程无法启动、超时、崩溃、没有生成报告), 不是测试结果
+ *  - passed / failed / skipped: taken from the structured Playwright report
+ *  - cancelled: cancelled by the user (queued or running)
+ *  - error:     problem of the executor (process could not start, timeout, crash, no report produced), not a test result
  */
 export type RunStatus = 'dry_run' | 'queued' | 'running' | 'passed' | 'failed' | 'skipped' | 'cancelled' | 'error';
 
@@ -35,26 +35,26 @@ export type CaseStatus = 'pending' | 'running' | 'passed' | 'failed' | 'skipped'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
-/** 从 spec 文件静态解析出的一个 test() 声明 */
+/** One test() declaration statically parsed from a spec file */
 export interface SpecTestCase {
-  /** 静态标题; dynamicTitle 为 true 时是源码片段 */
+  /** Static title; the source snippet when dynamicTitle is true */
   title: string;
-  /** 外层 test.describe 标题 (由外到内) */
+  /** Titles of the enclosing test.describe blocks (outer to inner) */
   describePath: string[];
-  /** 1-based 行号 */
+  /** 1-based line number */
   line: number;
   modifier: 'only' | 'skip' | 'fixme' | 'fail' | 'slow' | null;
-  /** 标题不是纯字符串字面量, 无法静态确认 */
+  /** The title is not a plain string literal and cannot be confirmed statically */
   dynamicTitle: boolean;
-  /** 位于循环 / forEach 中, 实际用例数量无法静态确认 */
+  /** Inside a loop / forEach: the real number of tests cannot be confirmed statically */
   inLoop: boolean;
 }
 
 export interface ModuleProject {
   name: string;
-  /** playwright.config.ts 中该 project 的 dependencies */
+  /** dependencies of this project in playwright.config.ts */
   dependencies: string[];
-  /** 匹配依据, 例如 "testMatch /EVN-141\.spec\.ts/" */
+  /** What matched, e.g. "testMatch /EVN-141\.spec\.ts/" */
   matchedBy: string;
 }
 
@@ -64,11 +64,11 @@ export interface TicketCandidate {
 }
 
 /**
- * 真实执行的安全分级 (人工根据测试代码整理, 见 server/moduleRegistry.ts):
- *  - read-only:   测试代码中明确说明只读 / 拦截写请求
- *  - writes-data: 会创建 / 修改 / 删除数据或产生预订、支付
- *  - unknown:     代码中没有明确说明, 需人工确认
- * 真实执行 (尚未实现) 时, 只有 read-only 才可能被允许; 其他默认禁止。
+ * Safety class for real runs (set by hand from the test code, see server/moduleRegistry.ts):
+ *  - read-only:   the test code clearly says it is read-only / blocks write requests
+ *  - writes-data: creates / changes / deletes data or makes bookings, payments
+ *  - unknown:     not clearly stated in the code, needs a manual check
+ * For real runs (not implemented yet) only read-only could be allowed; everything else is blocked by default.
  */
 export interface ModuleSafety {
   level: 'read-only' | 'writes-data' | 'unknown';
@@ -76,35 +76,35 @@ export interface ModuleSafety {
 }
 
 export interface TestModule {
-  /** Dashboard 允许清单中的模块 ID, 也是运行白名单的唯一键 */
+  /** Module ID in the Dashboard allowlist, also the only key of the run allowlist */
   id: string;
-  /** 模块名称 = 文件中第一个顶层 test.describe 的标题; 没有则为文件名 */
+  /** Module name = title of the first top-level test.describe of the file; the file name when there is none */
   name: string;
-  /** name 的来源说明 */
+  /** Where name comes from */
   nameSource: string;
-  /** 真实文件名, 例如 EVN-141.spec.ts */
+  /** Real file name, e.g. EVN-141.spec.ts */
   fileName: string;
-  /** 相对项目根目录的 POSIX 路径, 例如 tests/EVN-141.spec.ts */
+  /** POSIX path relative to the project root, e.g. tests/EVN-141.spec.ts */
   file: string;
-  /** 文件当前是否存在于 tests/ 中 */
+  /** Whether the file currently exists in tests/ */
   fileExists: boolean;
-  /** Ticket ID: 只从顶层 describe 标题或文件头部注释中明确出现的编号提取, 多个时取第一个 */
+  /** Ticket ID: only taken from numbers explicitly in the top-level describe title or the file header comment; the first one when there are several */
   ticketId: string | null;
   ticketIdSource: string | null;
-  /** 文件中出现的全部 Ticket 编号及来源 */
+  /** Every Ticket number found in the file, with its source */
   ticketCandidates: TicketCandidate[];
-  /** 文件头部 JSDoc 的第一段, 没有则为 null */
+  /** First paragraph of the file header JSDoc, null when there is none */
   description: string | null;
   descriptionSource: string | null;
-  /** 第一个顶层 test.describe 的静态标题 */
+  /** Static title of the first top-level test.describe */
   topLevelDescribe: string | null;
-  /** 'resolved' 时 projects 可信 (可能为空 = 没有 project 匹配) */
+  /** projects are reliable when 'resolved' (may be empty = no project matches) */
   projectResolution: 'resolved' | 'unresolved';
   projects: ModuleProject[];
   projectNotes: string[];
   testCases: SpecTestCase[];
   safety: ModuleSafety;
-  /** 是否允许 dry-run */
+  /** Whether dry-run is allowed */
   runnable: boolean;
   notRunnableReason: string | null;
   lastModified: string | null;
@@ -114,7 +114,7 @@ export interface TestModule {
 export interface TestError {
   message: string;
   stack?: string;
-  /** Playwright 报告中的附件名称 (例如 screenshot / video / trace) */
+  /** Attachment name in the Playwright report (e.g. screenshot / video / trace) */
   attachments: string[];
 }
 
@@ -158,7 +158,7 @@ export interface TrackedProcess {
 export interface TestCaseResult {
   id: string;
   title: string;
-  /** 外层 describe 标题与文件名 (来自 Playwright 报告) */
+  /** Enclosing describe titles and file name (from the Playwright report) */
   titlePath?: string[];
   project?: string | null;
   status: CaseStatus;
@@ -176,16 +176,16 @@ export interface LogEntry {
   timestamp: string;
   level: LogLevel;
   message: string;
-  /** 日志来源: 后端自身 / 子进程 stdout / 子进程 stderr */
+  /** Log source: the backend itself / child process stdout / child process stderr */
   stream?: 'system' | 'stdout' | 'stderr';
 }
 
 export interface TestRun {
   id: string;
   batchId: string;
-  /** Amway 模块 ID; 自测记录为 null */
+  /** Amway module ID; null for self-test records */
   moduleId: string | null;
-  /** 自测目标 ID; 模块记录为 null / 缺省 */
+  /** Self-test target ID; null / missing for module records */
   targetId?: string | null;
   moduleName: string;
   ticketId: string | null;
@@ -194,21 +194,21 @@ export interface TestRun {
   environment: Environment;
   status: RunStatus;
   source: DataSource;
-  /** 计划 / 实际执行的命令 (仅用于展示, 由后端生成) */
+  /** Planned / actual command (only for display, built by the backend) */
   command: string | null;
   triggeredBy: string;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
-  /** 以下字段只有真正启动过进程的记录才有 (旧的 dry-run 记录没有) */
+  /** The fields below only exist for records that really started a process (old dry-run records do not have them) */
   durationMs?: number | null;
   exitCode?: number | null;
   signal?: string | null;
   timedOut?: boolean;
   cancelRequested?: boolean;
-  /** 执行器层面的错误说明 (不是测试失败信息) */
+  /** Error description of the executor (not a test failure message) */
   errorDetails?: string | null;
-  /** 是否收到了 Playwright 结构化报告的结束事件 */
+  /** Whether the end event of the structured Playwright report was received */
   reportComplete?: boolean;
   /** Processes of this run (root + descendants seen while it was active) */
   processes?: TrackedProcess[];

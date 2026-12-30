@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** 毫秒 -> "1m 23s" / "8.4s" / "—" */
+/** ms -> "1m 23s" / "8.4s" / "—" */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms == null) return '—';
   if (ms < 1000) return `${ms}ms`;
@@ -18,7 +18,7 @@ export function formatDuration(ms: number | null | undefined): string {
   return `${hours}h ${minutes % 60}m`;
 }
 
-/** ISO 字符串 -> "2026-10-15 09:12:30" (本地时间) */
+/** ISO string -> "2026-10-15 09:12:30" (local time) */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -28,7 +28,7 @@ export function formatDateTime(iso: string | null | undefined): string {
   )}:${pad(d.getSeconds())}`;
 }
 
-/** ISO -> "09:12:30.123" 用于日志时间戳 */
+/** ISO -> "09:12:30.123" for log timestamps */
 export function formatLogTime(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number, l = 2) => String(n).padStart(l, '0');

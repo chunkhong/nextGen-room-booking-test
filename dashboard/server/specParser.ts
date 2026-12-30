@@ -3,9 +3,9 @@ import type { SpecTestCase, TicketCandidate } from '../src/types/index';
 import { englishDescription, findTickets, leadingJsDoc } from './specText';
 
 /**
- * spec 文件静态解析器: 只读取源码 AST, 不执行测试文件。
- * 能确认的: 字符串字面量形式的 test() / test.describe() 标题、行号、修饰符, 文件头部 JSDoc。
- * 不能确认的 (会明确标记): 动态标题、在循环中声明的用例、从其他 fixture 文件导入的 test。
+ * Static parser of spec files: only reads the source AST, the test files are never executed.
+ * Can confirm: test() / test.describe() titles given as string literals, line numbers, modifiers, the file header JSDoc.
+ * Cannot confirm (marked explicitly): dynamic titles, tests declared in loops, test imported from other fixture files.
  */
 
 export interface SpecInfo {
@@ -23,7 +23,7 @@ const DESCRIBE_MODIFIERS = new Set(['only', 'skip', 'fixme', 'serial', 'parallel
 
 type Call = { kind: 'test'; modifier: SpecTestCase['modifier'] } | { kind: 'describe' } | null;
 
-/** 从 @playwright/test 导入的 test 标识符, 以及 test.extend(...) 派生的本地 test */
+/** test identifiers imported from @playwright/test, and local tests derived with test.extend(...) */
 function collectTestIdentifiers(sf: ts.SourceFile): Set<string> {
   const ids = new Set<string>();
   for (const st of sf.statements) {
@@ -127,7 +127,7 @@ export function parseSpec(fileName: string, text: string): SpecInfo {
             info.topLevelDescribe = t.title;
             info.topLevelDescribeLine = line;
           }
-          // Ticket 只从顶层 describe 标题提取
+          // Tickets are only taken from top-level describe titles
           if (depth === 0 && hasTitle && !t.dynamic) findTickets(t.title, `Top-level test.describe title (line ${line})`, info.ticketCandidates);
           const next = hasTitle ? [...describes, t.dynamic ? `‹${t.title}›` : t.title] : describes;
           ts.forEachChild(body, (ch) => visit(ch, next, inLoop, depth + 1));

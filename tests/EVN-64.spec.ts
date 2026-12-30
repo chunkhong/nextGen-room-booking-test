@@ -4,6 +4,7 @@ import { ngcomLoginAndNavigate, switchToTab, NGCOM_AUTH_FILE } from '../utils/ng
 import { EVN64_DATA, UPLOAD_LIMITS } from './data/evn64.data';
 import { cleanupResources, cleanupLeftoverRooms, reportCleanupNeeded } from './helpers/cleanup';
 import { AboBasePage } from './pages/AboBasePage';
+import { facilityField, facilityPhoneInput } from './helpers/facilityForm';
 
 /**
  * Goal: Admin Portal - Create and Manage Facilities/Buildings (Story: EVN-64)
@@ -81,6 +82,10 @@ interface FacilityData {
 
 interface CreatedData {
   facilities: FacilityRef[];
+}
+
+function escapeRe(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 test.describe('EVN-64 Admin Create and Manage Facilities', () => {
@@ -315,7 +320,9 @@ test.describe('EVN-64 Admin Create and Manage Facilities', () => {
 
     const drawer = await openHoursDrawer(page);
     await fillHoursDrawer(drawer, EVN64_DATA.overlapHours);
-    await expect(drawer.getByText(/Time conflict: This range overlaps with/)).toBeVisible();
+    // conflict message: English, or Japanese since 2026-12-17 even on the English UI
+    // (「時間の競合：この範囲はMon（09:00 - 17:00）と重複しています。」)
+    await expect(drawer.getByText(/Time conflict: This range overlaps with|時間の競合/)).toBeVisible();
     await expect(drawer.getByText(`${EVN64_DATA.defaultHours.start} - ${EVN64_DATA.defaultHours.end}`, { exact: false })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Save' })).toBeDisabled();
 
@@ -374,7 +381,7 @@ test.describe('EVN-64 Admin Create and Manage Facilities', () => {
     const description = `Edited by Playwright EVN-64 ${stamp}`;
     const address2 = `EVN64 Bldg ${stamp % 100}F`;
     await main.getByRole('textbox', { name: 'Facility Description' }).fill(description);
-    await main.getByRole('textbox', { name: 'Address 2' }).fill(address2);
+    await facilityField(main, 'address2').fill(address2);
     await saveFacilityEdit(page, fixture.id);
 
     await searchFacility(page, fixture.name);
@@ -390,7 +397,12 @@ test.describe('EVN-64 Admin Create and Manage Facilities', () => {
       const detail = abo.getByRole('main');
       await expect(abo.getByTestId('facility-detail-page-overview-name')).toHaveText(fixture.name);
       await expect(detail).toContainText(address2);
-      await expect(detail).toContainText(`${EVN64_DATA.facility.city}, ${EVN64_DATA.facility.state}`);
+      // ABO address format: "Chiyoda-ku, Tokyo" (until 2026-12) or the Japanese order
+      // "〒100-0001 東京都 Chiyoda-ku 1-1 Marunouchi ..." (since 2026-12-17, prefecture shown in Japanese)
+      const f = EVN64_DATA.facility;
+      await expect(detail).toContainText(
+        new RegExp(`${escapeRe(f.city)}, ${escapeRe(f.state)}|〒${escapeRe(f.zipCode)} ${escapeRe(f.stateJa)} ${escapeRe(f.city)} ${escapeRe(f.address1)}`)
+      );
     });
   });
 
@@ -757,19 +769,18 @@ async function selectOption(root: Page | Locator, textboxName: string, option: s
 async function fillFacilityForm(page: Page, name: string): Promise<void> {
   const main = page.getByRole('main');
   const f = EVN64_DATA.facility;
-  await main.getByRole('textbox', { name: 'Facility Description' }).fill(f.description);
+  await facilityField(main, 'description').fill(f.description);
   await selectOption(main, 'Facility Status', f.status);
-  await main.getByRole('spinbutton').fill(f.phoneNumber);
-  await main.getByRole('textbox', { name: 'Address 1 *' }).fill(f.address1);
-  await main.getByRole('textbox', { name: 'Address 2' }).fill(f.address2);
-  await main.getByRole('textbox', { name: 'City *' }).fill(f.city);
+  await facilityPhoneInput(main).fill(f.phoneNumber);
+  await facilityField(main, 'address1').fill(f.address1);
+  await facilityField(main, 'address2').fill(f.address2);
+  await facilityField(main, 'city').fill(f.city);
   await selectOption(main, 'State/Province/Region', f.state);
-  await main.getByRole('textbox', { name: 'ZIP/Postal Code *' }).fill(f.zipCode);
-  // The accessible name ends with a space ("Facility Map Latitude/Longitude * "); use a regex so it does not depend on it
-  await main.getByRole('textbox', { name: /^Facility Map Latitude\/Longitude \*/ }).fill(f.mapLatLng);
-  await main.getByRole('textbox', { name: 'Facility Name *' }).fill(name);
-  await main.getByRole('textbox', { name: 'Facility Description' }).click();
-  await expect(main.getByRole('textbox', { name: 'Facility Name *' })).toHaveValue(name);
+  await facilityField(main, 'zipCode').fill(f.zipCode);
+  await facilityField(main, 'mapLatLng').fill(f.mapLatLng);
+  await facilityField(main, 'name').fill(name);
+  await facilityField(main, 'description').click();
+  await expect(facilityField(main, 'name')).toHaveValue(name);
 }
 
 

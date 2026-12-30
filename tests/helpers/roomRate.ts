@@ -1,16 +1,18 @@
 import { APIRequestContext } from '@playwright/test';
+import { formatYmd, parseYmd } from './date';
+import { ApiError } from './apiError';
 
 /**
- * Room Rate(房间费率 / 可预约规则)读取与判断。
+ * Room Rate (room rates / booking rules): reading and checking.
  *
- * 数据来源(已确认): GET {origin}/api/combookingas/v1/resources/{resourceId}/rate-plans
- *   - Admin Portal 房间详情页的 Room Rate 表格就是这个接口的数据;
- *   - ABO Portal 的登录态也可以直接读取(不需要 Admin 登录 / MFA)。
- * 返回示例:
+ * Data source (confirmed): GET {origin}/api/combookingas/v1/resources/{resourceId}/rate-plans
+ *   - the Room Rate table on the Admin Portal room details page shows the data of this API;
+ *   - the ABO Portal login can read it directly too (no Admin login / MFA needed).
+ * Response example:
  *   { applies: { type: 'weekdays', days: ['Mon',...] }, startTime: '09:00', endTime: '23:00',
  *     pricing: { incrementMinutes: 30, incrementPrice: 1100, ... } }
  *   { applies: { type: 'holidays' }, ... }   // Public Holiday Rate
- * 页面上的 Min Duration("30 mins")对应 pricing.incrementMinutes。
+ * Min Duration on the page ("30 mins") is pricing.incrementMinutes.
  */
 
 export interface RatePlan {
@@ -30,14 +32,20 @@ export interface ApiRoom {
   facility?: { name: string };
   maximumCapacity: number;
   status: string;
+  /** Missing when the room has no Room Type in Admin; the name comes from GET /room-types */
+  roomTypeId?: string;
+  /** Physical venues; a combined room lists the venues of its component rooms */
+  venueIds?: string[];
 }
 
 /** GET /resources/{id} (EVN-396). equipment = the add-ons shown on Step 2 */
 export interface ApiRoomDetail extends ApiRoom {
   equipment?: { equipmentId: string; name: string; price: number }[];
+  /** Layouts configured in Admin; empty = the Room Layout dropdown on Step 2 is disabled */
+  roomLayouts?: string[];
 }
 
-/** ABO 前端调用 combookingas 时带的固定业务头(不是凭据;认证由 storageState 的 cookie 提供) */
+/** Fixed business headers the ABO frontend sends to combookingas (not credentials; authentication comes from the storageState cookies) */
 export const API_HEADERS = {
   'x-amway-channel': 'WEB',
   'x-amway-tenant': '070',
@@ -57,11 +65,11 @@ export class RoomRateApi {
 
   private async getJson<T>(path: string): Promise<T> {
     const res = await this.request.get(`${this.base}${path}`, { headers: API_HEADERS });
-    if (!res.ok()) throw new Error(`GET ${path} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok()) throw new ApiError(`GET ${path} failed: HTTP ${res.status()} ${(await res.text()).slice(0, 300)}`, res.status());
     return (await res.json()).data as T;
   }
 
-  /** 设施下全部 Active 房间(不带日期 / 时长条件) */
+  /** All Active rooms of the facility (no date / duration condition) */
   async activeRooms(facilityId: string): Promise<ApiRoom[]> {
     const data = await this.getJson<{ resources: ApiRoom[] }>(`/facilities/${facilityId}/resources?status=active&limit=50`);
     return data.resources ?? [];
@@ -77,17 +85,30 @@ export class RoomRateApi {
     return this.getJson<ApiRoomDetail>(`/resources/${resourceId}`);
   }
 
-  /** Bookable days in [from, to] (EVN-396), dates as YYYY-MM-DD */
+  /** Bookable days in [from, to] (EVN-396), dates as YYYY-MM-DD. Read in 31-day parts: QA answers 400 for long ranges */
   async calendar(resourceId: string, from: string, to: string): Promise<{ date: string; bookable: boolean }[]> {
-    const data = await this.getJson<{ days: { date: string; bookable: boolean }[] }>(
-      `/resources/${resourceId}/calendar?from=${from}&to=${to}`
-    );
-    return data.days ?? [];
+    const out: { date: string; bookable: boolean }[] = [];
+    const end = parseYmd(to);
+    for (let start = parseYmd(from); start <= end; ) {
+      const last = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 30);
+      const data = await this.getJson<{ days: { date: string; bookable: boolean }[] }>(
+        `/resources/${resourceId}/calendar?from=${formatYmd(start)}&to=${formatYmd(last < end ? last : end)}`
+      );
+      out.push(...(data.days ?? []));
+      start = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
+    }
+    return out;
+  }
+
+  /** Start times (minutes from midnight, ascending) of the free 30-minute slots of one day */
+  async freeSlots(resourceId: string, ymd: string): Promise<number[]> {
+    const data = await this.getJson<{ timeline: { startTime: string; bookable: boolean }[] }>(`/resources/${resourceId}/slots?date=${ymd}`);
+    return (data.timeline ?? []).filter((t) => t.bookable).map((t) => minutes(t.startTime)).sort((a, b) => a - b);
   }
 }
 
 // ---------------------------------------------------------------------------
-// 纯判断逻辑(不访问页面 / 接口,便于单独理解)
+// Pure rules (no page / API access, easy to read on their own)
 // ---------------------------------------------------------------------------
 
 function minutes(hhmm: string): number {
@@ -95,21 +116,21 @@ function minutes(hhmm: string): number {
   return h * 60 + m;
 }
 
-/** 按星期适用于该日期的费率("weekdays" 类型且 days 包含该日的星期)。Public Holiday 费率不参与判断 */
+/** Rates that apply to the date by weekday ("weekdays" type and days contains the weekday of the date). Public Holiday rates are ignored */
 export function plansForDate(plans: RatePlan[], date: Date): RatePlan[] {
   const code = WEEKDAY_CODES[date.getDay()];
   return plans.filter((p) => p.applies.type === 'weekdays' && (p.applies.days ?? []).includes(code));
 }
 
-/** 日期规则: 至少有一条费率在该日期可预约 */
+/** Date rule: at least one rate is bookable on the date */
 export function isBookableOnDate(plans: RatePlan[], date: Date): boolean {
   return plansForDate(plans, date).length > 0;
 }
 
 /**
- * 最短时长(Admin 表格的 Min Duration)与时长步长:
- *   - pricing.incrementMinutes > 0: 按 increment 计费(如 30 mins),base 为起始时长(通常 0);
- *   - incrementMinutes = 0 时只有 base 时长一档(如 Isoftstone PJ: base 60 mins)。
+ * Minimum duration (Min Duration of the Admin table) and duration step:
+ *   - pricing.incrementMinutes > 0: charged per increment (e.g. 30 mins), base is the starting duration (usually 0);
+ *   - incrementMinutes = 0: only the base duration (e.g. Isoftstone PJ: base 60 mins).
  */
 export function minDurationOf(plan: RatePlan): number {
   const { baseDurationMinutes: base, incrementMinutes: inc } = plan.pricing;
@@ -117,10 +138,10 @@ export function minDurationOf(plan: RatePlan): number {
 }
 
 /**
- * 某条费率能否预约 durationMinutes 分钟(规则已与业务确认: 时段比所选时长短的房间不应出现在结果中):
- *   - 时段长度 (endTime - startTime) >= 所选时长;
- *   - 所选时长 >= 最短时长;
- *   - 所选时长可以由 base + n × increment 组成(increment 为 0 时为 base 的整数倍)。
+ * Whether a rate can book durationMinutes minutes (rule confirmed with the business: rooms whose window is shorter than the chosen duration must not be listed):
+ *   - window length (endTime - startTime) >= chosen duration;
+ *   - chosen duration >= minimum duration;
+ *   - the chosen duration can be made of base + n × increment (a multiple of base when increment is 0).
  */
 function planSupports(plan: RatePlan, durationMinutes: number): boolean {
   const window = minutes(plan.endTime) - minutes(plan.startTime);
@@ -131,30 +152,30 @@ function planSupports(plan: RatePlan, durationMinutes: number): boolean {
 }
 
 /**
- * 时长规则: 存在一条适用的费率能预约该时长。
- * date 为 null 时不限星期(只要任一 "weekdays" 费率满足即可)。
+ * Duration rule: an applicable rate can book the duration.
+ * With date null any weekday counts (any "weekdays" rate is enough).
  */
 export function supportsDuration(plans: RatePlan[], durationMinutes: number, date: Date | null = null): boolean {
   const candidates = date ? plansForDate(plans, date) : plans.filter((p) => p.applies.type === 'weekdays');
   return candidates.some((p) => planSupports(p, durationMinutes));
 }
 
-/** 页面实际生效的筛选条件(来自前端发出的房间查询请求) */
+/** Filter conditions actually applied by the page (from the room query the frontend sends) */
 export interface EffectiveFilter {
-  /** dateTimeFrom;null = 没有日期条件 */
+  /** dateTimeFrom; null = no date condition */
   date: Date | null;
   /** durationMinutes;null = 指定なし */
   durationMinutes: number | null;
 }
 
-/** 按 Room Rate 判断房间是否应出现在结果中(没有任何条件时: 所有 Active 房间都应出现) */
+/** Whether a room should be listed according to its Room Rate (with no condition: every Active room is listed) */
 export function matchesFilter(plans: RatePlan[], filter: EffectiveFilter): boolean {
   if (filter.date && !isBookableOnDate(plans, filter.date)) return false;
   if (filter.durationMinutes !== null && !supportsDuration(plans, filter.durationMinutes, filter.date)) return false;
   return true;
 }
 
-/** 报告用: 把费率整理成与 Admin Portal Room Rate 表格一致的可读文本 */
+/** For the report: rates as readable text in the same shape as the Admin Portal Room Rate table */
 export function describePlans(plans: RatePlan[]): string {
   return plans
     .map((p) => {

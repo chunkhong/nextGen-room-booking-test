@@ -1,9 +1,9 @@
 import { loadModules } from './modules';
 
 /**
- * 打印 Dashboard 模块的核对结果: 不启动 HTTP 服务, 不运行 Playwright。
- * 用法: npm run modules            (人类可读)
- *       npm run modules -- --json  (完整 JSON)
+ * Prints the check result of the Dashboard modules: no HTTP server is started, Playwright is not run.
+ * Usage: npm run modules            (human readable)
+ *       npm run modules -- --json  (full JSON)
  */
 const result = loadModules();
 

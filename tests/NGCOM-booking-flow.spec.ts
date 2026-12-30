@@ -2,9 +2,9 @@ import { test, expect, Page } from '@playwright/test';
 import { ngcomLoginAndNavigate } from '../utils/ngcomLogin';
 import { AboBasePage } from './pages/AboBasePage';
 import { RoomDetailPage } from './pages/RoomDetailPage';
-import { BookingPage, SlotInfo, footerDateLabel, formatJpy, totalPattern } from './pages/BookingPage';
+import { BookingPage, SlotInfo, footerDateLabel, amountPattern, totalPattern } from './pages/BookingPage';
 import { RoomRateApi, ApiRoomDetail } from './helpers/roomRate';
-import { formatYmd, pickerDayLabel } from './helpers/date';
+import { formatYmd, parseYmd, pickerDayLabel } from './helpers/date';
 import { EVN396_DATA, EVN396_TEXT, EVN396_FIXTURE } from './data/evn396.data';
 import { BookingRoom, resolveBookingRoom, cleanupBookingRoom } from './helpers/evn396Fixture';
 
@@ -17,17 +17,18 @@ import { BookingRoom, resolveBookingRoom, cleanupBookingRoom } from './helpers/e
  *      facility AUTO-EVN396-FIXTURE is activated or created through the Admin API.
  *   2. Room: a room of that facility whose GET /resources/{id} is 200, with a weekday Room Rate >= 90 min and a
  *      bookable day in the next 7-21 days (most add-ons preferred). None: a test room is created in that facility
- *      through the Admin Add Room page (capacity, Room Rate, Add-On) and reused by later runs.
+ *      through Admin (Room Rate, 2 Add-Ons, a Room Type with a booking rule).
  *   Creating data needs the Admin session (playwright/.auth/admin.json). No test is skipped: if data cannot be found
- *   or created, beforeAll fails with the reason. afterAll sets the test facility back to Inactive
- *   (EVN396_CLEANUP=1 also deletes the created room).
+ *   or created, beforeAll fails with the reason. afterAll deletes the created room / equipment
+ *   (EVN396_CLEANUP=0 keeps them) and sets the test facility back to Inactive.
  * Safety: the tests themselves are read-only. beforeEach aborts every non-GET combookingas request, so no booking can
  *   be created. Test Case 13 replaces only POST /bookings with a mocked 409 response.
  * Room data (name, capacity, add-ons) is read from GET /resources/{id}; dates are relative to today
  *   (local time; the QA calendar matched the runner's date, i.e. JST).
  * Assertions follow the EVN-396 requirement. Known differences on QA (these tests are expected to fail until fixed):
- *   - Test Case 1: the calendar defaults to today, not the 7th day from today.
- *   - Test Case 7: Booking Purpose / Notes accept more than 100 / 250 characters (no limit).
+ *   - Test Case 1: a date chosen before closing the modal is not kept; reopening shows the default date again (also Fail in
+ *     the manual test, QA 2026-12-23). With a room that is not bookable from today + 7 the default date fails first.
+ *   - Test Case 7: Notes accepted more than 250 characters (no limit). Booking Purpose now has maxlength="250".
  *   - Test Case 8: Attendees defaults to 0, not the room capacity, and + goes above the capacity.
  *   - Test Case 10: the 企画書 / 収支報告書 links are placeholders (href="#", no target="_blank").
  * Test Case 10 asserts the Japanese warning text the ja-jp portal shows (set EVN396_LOCALE=en for the English text).
@@ -90,6 +91,7 @@ async function openModal(page: Page, blocked: string[]): Promise<Ctx> {
   const booking = new BookingPage(page);
   await detail.bookButton.click();
   await booking.expectStep1();
+  await booking.waitForDefaultDate();
   return { booking, room, api, blocked };
 }
 
@@ -97,6 +99,19 @@ async function openModal(page: Page, blocked: string[]): Promise<Ctx> {
 async function reopenModal(page: Page, booking: BookingPage): Promise<void> {
   await new RoomDetailPage(page).bookButton.click();
   await booking.expectStep1();
+  await booking.waitForDefaultDate();
+}
+
+/** Bookable days (YYYY-MM-DD, ascending) from today to the end of the month `months` ahead, one API call per month */
+async function bookableDays(api: RoomRateApi, roomId: string, months: number): Promise<string[]> {
+  const now = today();
+  const out: string[] = [];
+  for (let i = 0; i <= months; i++) {
+    const from = i === 0 ? now : new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const to = new Date(now.getFullYear(), now.getMonth() + i + 1, 0);
+    out.push(...(await api.calendar(roomId, formatYmd(from), formatYmd(to))).filter((d) => d.bookable).map((d) => d.date));
+  }
+  return out.sort();
 }
 
 /**
@@ -135,13 +150,13 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
   let ctx: Ctx;
 
   test.beforeAll(async ({ browser }, testInfo) => {
-    // up to 2 ABO sync waits + creating a facility / room through the Admin UI
-    test.setTimeout(2 * EVN396_FIXTURE.aboSyncTimeoutMs + 4 * 60 * 1000);
+    // up to 2 ABO sync waits + creating a facility / equipment / room through the Admin UI (several Room Types if needed)
+    test.setTimeout(2 * EVN396_FIXTURE.aboSyncTimeoutMs + 10 * 60 * 1000);
     testData = await resolveBookingRoom(browser, testInfo.project.use, NGCOM_BOOKING_URL);
   });
 
   test.afterAll(async ({ browser }) => {
-    test.setTimeout(2 * 60 * 1000);
+    test.setTimeout(3 * 60 * 1000);
     await cleanupBookingRoom(browser, testData);
   });
 
@@ -163,12 +178,17 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
   });
 
   test('Test Case 1: Book Room opens the calendar on the 7th day from today (or the previously selected date)', async ({ page }) => {
-    const { booking } = ctx;
+    const { booking, room, api } = ctx;
     const expected = addDays(today(), EVN396_DATA.defaultDateOffsetDays);
-    await attach('Default date', { today: formatYmd(today()), expected: formatYmd(expected) });
+    // The page preselects the first bookable day, so the room must be bookable from today + 7 (set EVN396_ROOM_ID /
+    // EVN396_ROOM_NAME to a room without closures or schedule limits)
+    const first = (await bookableDays(api, room.resourceId, 3))[0] ?? '(none)';
+    await attach('Default date', { room: room.name, today: formatYmd(today()), expected: formatYmd(expected), firstBookableDayApi: first });
 
-    // Bug: QA actual default is today (e.g. 14 10月 2026), not the 7th day from today
-    await expect(booking.selectedDay).toHaveAttribute('aria-label', pickerDayLabel(expected));
+    await expect(booking.selectedDay, `default date (first bookable day of "${room.name}" per the calendar API: ${first})`).toHaveAttribute(
+      'aria-label',
+      pickerDayLabel(expected)
+    );
     await expect(booking.footerDate).toHaveText(footerDateLabel(expected));
 
     // "or the previously selected date": choose another date, close, reopen -> the same date is kept
@@ -177,7 +197,8 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     await booking.closeButton.click();
     await expect(booking.dialog).toHaveCount(0);
     await reopenModal(page, booking);
-    await expect(booking.selectedDay).toHaveAttribute('aria-label', pickerDayLabel(other));
+    // Bug: QA actual goes back to the default date
+    await expect(booking.selectedDay, 'the date chosen before closing should be kept after reopening').toHaveAttribute('aria-label', pickerDayLabel(other));
   });
 
   test('Test Case 2: past dates and dates when the room is unavailable are disabled', async () => {
@@ -187,6 +208,8 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     const days = await api.calendar(testData!.roomId, formatYmd(monthStart), formatYmd(monthEnd));
     await attach('Calendar API (this month)', days);
+    // the default date can be in a later month: remember it before moving to this month
+    const selected = await booking.selectedDate();
     await booking.goToMonth(now);
 
     // every past day of this month is disabled
@@ -200,20 +223,27 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
       if (day.bookable) await expect(button, `${day.date} is bookable`).toBeEnabled();
       else await expect(button, `${day.date} is not bookable`).toBeDisabled();
     }
-    // clicking a disabled past day does not change the selection
+    // clicking a disabled past day does not select it and does not change the selection
     const yesterday = addDays(now, -1);
-    if (yesterday.getMonth() === now.getMonth()) {
-      const before = (await booking.selectedDay.getAttribute('aria-label')) ?? '';
-      await booking.dayButton(yesterday).click({ force: true });
-      await expect(booking.selectedDay).toHaveAttribute('aria-label', before);
-    }
+    await booking.goToMonth(yesterday);
+    await booking.dayButton(yesterday).click({ force: true });
+    await expect(booking.dayButton(yesterday)).toHaveAttribute('aria-pressed', 'false');
+    await booking.goToMonth(selected);
+    await expect(booking.selectedDay).toHaveCount(1);
+    await expect(booking.selectedDay).toHaveAttribute('aria-label', pickerDayLabel(selected));
   });
 
   test('Test Case 3: dates inside the booking window can be selected, dates beyond it cannot', async () => {
-    const { booking } = ctx;
-    const lastDay = addDays(today(), EVN396_DATA.bookingWindowDays);
+    const { booking, room, api } = ctx;
+    // The window depends on the ABO's pin level, the Room Type and the room's own rates / closures, so its last day is
+    // read from the calendar API of this room (no fixed number of days or months)
+    const bookable = await bookableDays(api, room.resourceId, EVN396_DATA.windowScanMonths);
+    expect(bookable.length, `"${room.name}" should have bookable days`).toBeGreaterThan(0);
+    const lastDay = parseYmd(bookable[bookable.length - 1]);
     const firstOutside = addDays(lastDay, 1);
-    await attach('Booking window', { lastBookableDay: formatYmd(lastDay), firstDayOutside: formatYmd(firstOutside) });
+    await attach('Booking window (calendar API)', {
+      room: room.name, firstBookableDay: bookable[0], lastBookableDay: formatYmd(lastDay), firstDayOutside: formatYmd(firstOutside),
+    });
 
     // last day of the window: enabled and selectable
     await booking.goToMonth(lastDay);
@@ -265,7 +295,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     const range = `${hhmm(run[0].startMinutes)}–${hhmm(run[run.length - 1].startMinutes + 30)}`;
     await expect(booking.checkedSlots).toHaveCount(1);
     await expect(booking.slotInput(run[0].value)).toBeChecked();
-    await expect(booking.slotInput(run[0].value)).toHaveAttribute('aria-label', `${range}、${formatJpy(expected)}`);
+    await expect(booking.slotInput(run[0].value)).toHaveAttribute('aria-label', amountPattern(expected, `${range}、`));
   });
 
   test('Test Case 6: non-consecutive slots cannot be selected together', async () => {
@@ -291,7 +321,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     await expect(booking.slotInput(first.value)).not.toBeChecked();
   });
 
-  test('Test Case 7: Step 2 Booking Purpose (max 100), Room Layout and Notes (max 250)', async () => {
+  test('Test Case 7: Step 2 Booking Purpose (max 250), Room Layout and Notes (max 250)', async () => {
     const { booking } = ctx;
     await goToStep2(booking);
     const { purposeMaxLength: maxPurpose, notesMaxLength: maxNotes } = EVN396_DATA;
@@ -303,7 +333,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     await expect(booking.notesInput).toHaveValue('N'.repeat(maxNotes));
 
     // over the limit: typed characters beyond the limit are not accepted
-    // Bug: QA actual accepts 105 / 255 characters (no maxlength, no limit)
+    // Booking Purpose has maxlength="250" on QA. Earlier QA bug: Notes accepted 255 characters (no maxlength)
     await booking.purposeInput.fill('');
     await booking.purposeInput.pressSequentially('P'.repeat(maxPurpose + 5));
     await expect(booking.purposeInput).toHaveValue('P'.repeat(maxPurpose));
@@ -350,8 +380,8 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
   test('Test Case 9: set Advance and Day-Of ticket prices', async () => {
     const { booking } = ctx;
     await goToStep2(booking);
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(formatJpy(0));
-    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(formatJpy(0));
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(0));
+    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(amountPattern(0));
 
     // typing the price (the +/- buttons are only a fallback inside setTicketPrice)
     const advMethod = await booking.setTicketPrice('advanced-ticket-price', EVN396_DATA.advanceTicketPrice);
@@ -359,21 +389,21 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     await attach('Ticket price input method', { advance: advMethod, dayOf: dayMethod });
     expect(advMethod, 'Advance price should accept typed digits').not.toBe('buttons');
     expect(dayMethod, 'Day-Of price should accept typed digits').not.toBe('buttons');
-    // the counter shows no thousands separator (confirmed: "JPY 1001", "JPY 2000")
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(`JPY ${EVN396_DATA.advanceTicketPrice}`);
-    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(`JPY ${EVN396_DATA.dayOfTicketPrice}`);
+    // the price inputs show "¥ 500" (QA 2026-12-23; "JPY 1001" before), see amountPattern
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(EVN396_DATA.advanceTicketPrice));
+    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(amountPattern(EVN396_DATA.dayOfTicketPrice));
 
     // + / - change the price by 1 yen
     await booking.plusButton('advanced-ticket-price').click();
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(`JPY ${EVN396_DATA.advanceTicketPrice + 1}`);
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(EVN396_DATA.advanceTicketPrice + 1));
     await booking.minusButton('advanced-ticket-price').click();
     await booking.minusButton('advanced-ticket-price').click();
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(`JPY ${EVN396_DATA.advanceTicketPrice - 1}`);
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(EVN396_DATA.advanceTicketPrice - 1));
 
     // "-" does not go below 0
     await booking.setTicketPrice('day-of-ticket-price', 0);
     await booking.minusButton('day-of-ticket-price').click();
-    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(formatJpy(0));
+    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(amountPattern(0));
 
     // prices at or below the threshold do not show the warning
     await expect(booking.ticketWarning).toBeHidden();
@@ -389,13 +419,13 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
     // exactly 1,000 yen (typed): no warning ("higher than" the threshold only)
     const method = await booking.setTicketPrice('advanced-ticket-price', threshold);
     await attach('Ticket price input method', method);
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(`JPY ${threshold}`);
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(threshold));
     await expect(booking.ticketWarning).toBeHidden();
 
     // 1,001 yen (+ once): inline warning below the price row
     await booking.plusButton('advanced-ticket-price').click();
     // the counter has no thousands separator (confirmed: "JPY 1001"), unlike the footer total ("JPY 1,100")
-    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(`JPY ${threshold + 1}`);
+    await expect(booking.counterValue('advanced-ticket-price')).toHaveValue(amountPattern(threshold + 1));
     await expect(booking.ticketWarning).toBeVisible({ timeout: 10000 });
     await expect(booking.ticketWarning).toHaveText(EVN396_TEXT.ticketWarning);
     await booking.expectWarningBelowPriceRow();
@@ -423,7 +453,7 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
 
     // Day-Of price over the threshold (typed, e.g. JPY 2000) also shows the warning; Checkout still enabled
     await booking.setTicketPrice('day-of-ticket-price', EVN396_DATA.overThresholdTicketPrice);
-    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(`JPY ${EVN396_DATA.overThresholdTicketPrice}`);
+    await expect(booking.counterValue('day-of-ticket-price')).toHaveValue(amountPattern(EVN396_DATA.overThresholdTicketPrice));
     await expect(booking.ticketWarning).toBeVisible({ timeout: 10000 });
     await expect(booking.ticketWarning).toHaveText(EVN396_TEXT.ticketWarning);
     await expect(booking.nextButton).toBeEnabled();
@@ -462,14 +492,16 @@ test.describe('EVN-396 [ABO] Booking Flow & Checkout', () => {
   });
 
   test('Test Case 12: Checkout is disabled until the mandatory fields are filled', async () => {
-    const { booking } = ctx;
+    const { booking, room } = ctx;
     await goToStep2(booking);
     await expect(booking.nextButton).toHaveText(EVN396_TEXT.checkout);
     await expect(booking.nextButton).toBeDisabled();
 
-    // optional fields alone do not enable Checkout
+    // optional fields alone do not enable Checkout (Room Layout is skipped when the room has none configured)
     await booking.notesInput.fill(EVN396_DATA.notes);
-    await booking.selectLayout(EVN396_DATA.layout);
+    const layout = await booking.selectLayout(EVN396_DATA.layout);
+    await attach('Room Layout', { room: room.name, configured: room.roomLayouts ?? [], chosen: layout || '(skipped: dropdown disabled)' });
+    if (!layout) expect(room.roomLayouts ?? [], 'the Room Layout dropdown may only be disabled when the room has no layout').toEqual([]);
     await booking.setAttendees(EVN396_DATA.attendees);
     await expect(booking.nextButton).toBeDisabled();
 

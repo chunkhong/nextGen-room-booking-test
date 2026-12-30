@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import { ADMIN_AUTH_FILE } from '../utils/adminAuth';
 import { EVN64_DATA } from './data/evn64.data';
 import { ADMIN_ORIGIN, API_BASE, API_HEADERS, PAGE_READY_TIMEOUT, isApi, selectOption } from './helpers/room.helpers';
+import { facilityField, facilityPhoneInput } from './helpers/facilityForm';
 
 /**
  * TEMPORARY data-seeding script (not a regular test case).
@@ -144,18 +145,18 @@ async function createInactiveFacility(page: Page, name: string): Promise<string>
 
   // Form fields; the name is filled last and blurred (other fields can reset it, see EVN-T205 / EVN-64)
   const f = EVN64_DATA.facility;
-  await main.getByRole('textbox', { name: 'Facility Description' }).fill(`Temporary seed data (${SEED.prefix}*)`);
+  await facilityField(main, 'description').fill(`Temporary seed data (${SEED.prefix}*)`);
   await selectOption(main, 'Facility Status', SEED.status);
-  await main.getByRole('spinbutton').fill(f.phoneNumber);
-  await main.getByRole('textbox', { name: 'Address 1 *' }).fill(f.address1);
-  await main.getByRole('textbox', { name: 'Address 2' }).fill(f.address2);
-  await main.getByRole('textbox', { name: 'City *' }).fill(f.city);
+  await facilityPhoneInput(main).fill(f.phoneNumber);
+  await facilityField(main, 'address1').fill(f.address1);
+  await facilityField(main, 'address2').fill(f.address2);
+  await facilityField(main, 'city').fill(f.city);
   await selectOption(main, 'State/Province/Region', f.state);
-  await main.getByRole('textbox', { name: 'ZIP/Postal Code *' }).fill(f.zipCode);
-  await main.getByRole('textbox', { name: /^Facility Map Latitude\/Longitude \*/ }).fill(f.mapLatLng);
-  await main.getByRole('textbox', { name: 'Facility Name *' }).fill(name);
-  await main.getByRole('textbox', { name: 'Facility Description' }).click();
-  await expect(main.getByRole('textbox', { name: 'Facility Name *' })).toHaveValue(name);
+  await facilityField(main, 'zipCode').fill(f.zipCode);
+  await facilityField(main, 'mapLatLng').fill(f.mapLatLng);
+  await facilityField(main, 'name').fill(name);
+  await facilityField(main, 'description').click();
+  await expect(facilityField(main, 'name')).toHaveValue(name);
   await expect(main.getByRole('textbox', { name: 'Facility Status', exact: true })).toHaveValue(SEED.status);
 
   const save = main.getByRole('button', { name: 'Save' });

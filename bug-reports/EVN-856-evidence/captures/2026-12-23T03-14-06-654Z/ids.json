@@ -1,0 +1,215 @@
+{
+  "issue": "EVN-856",
+  "natural": true,
+  "capturedAt": "2026-12-23T03:17:59.570Z",
+  "attempt": 64,
+  "url": "https://ngcom.qa.amway.co.jp/business/events/booking/rooms",
+  "duplicates": [
+    [
+      {
+        "position": 1,
+        "id": "facility-4364",
+        "value": "01a1ecfd-fc83-75cb-a19c-4384b5399a14",
+        "label": "Amway Plaza Tokyo",
+        "labelFor": "facility-4364",
+        "checked": true
+      },
+      {
+        "position": 12,
+        "id": "facility-4364",
+        "value": "01a28337-11ca-7640-96d1-30d375bf3c41",
+        "label": "AUTO-EVN64-FIXTURE",
+        "labelFor": "facility-4364",
+        "checked": false
+      }
+    ]
+  ],
+  "radios": [
+    {
+      "position": 1,
+      "id": "facility-4364",
+      "value": "01a1ecfd-fc83-75cb-a19c-4384b5399a14",
+      "label": "Amway Plaza Tokyo",
+      "labelFor": "facility-4364",
+      "checked": true
+    },
+    {
+      "position": 2,
+      "id": "facility-1254",
+      "value": "01a28761-a873-73f6-bd63-185b26533457",
+      "label": "アムウェイプラザ東京 202712",
+      "labelFor": "facility-1254",
+      "checked": false
+    },
+    {
+      "position": 3,
+      "id": "facility-5938",
+      "value": "01a2403d-a70b-720f-9c6a-9301402bb7a8",
+      "label": "アムウェイ東京体験センター",
+      "labelFor": "facility-5938",
+      "checked": false
+    },
+    {
+      "position": 4,
+      "id": "facility-2969",
+      "value": "01a230d8-d578-7eb3-92ee-9a85ea45746b",
+      "label": "Auto_Inactive_Test_01",
+      "labelFor": "facility-2969",
+      "checked": false
+    },
+    {
+      "position": 5,
+      "id": "facility-6551",
+      "value": "01a230d8-ed89-7e67-afea-9b9a12d1b4e6",
+      "label": "Auto_Inactive_Test_02",
+      "labelFor": "facility-6551",
+      "checked": false
+    },
+    {
+      "position": 6,
+      "id": "facility-9220",
+      "value": "01a230d9-0772-7b3a-9006-7e59aa49970d",
+      "label": "Auto_Inactive_Test_03",
+      "labelFor": "facility-9220",
+      "checked": false
+    },
+    {
+      "position": 7,
+      "id": "facility-9975",
+      "value": "01a230d9-2050-7969-ba59-145126f52177",
+      "label": "Auto_Inactive_Test_04",
+      "labelFor": "facility-9975",
+      "checked": false
+    },
+    {
+      "position": 8,
+      "id": "facility-4255",
+      "value": "01a230d9-39cf-7bdc-b5dd-b41f0b8ca132",
+      "label": "Auto_Inactive_Test_05",
+      "labelFor": "facility-4255",
+      "checked": false
+    },
+    {
+      "position": 9,
+      "id": "facility-2391",
+      "value": "01a230d9-5325-7be6-acff-8fcabb6b0532",
+      "label": "Auto_Inactive_Test_06",
+      "labelFor": "facility-2391",
+      "checked": false
+    },
+    {
+      "position": 10,
+      "id": "facility-1707",
+      "value": "01a230d9-6c8d-7c2c-9d25-28cad7bff4ba",
+      "label": "Auto_Inactive_Test_07",
+      "labelFor": "facility-1707",
+      "checked": false
+    },
+    {
+      "position": 11,
+      "id": "facility-6224",
+      "value": "01a230d9-8699-73cd-a428-f64eb91dfb6e",
+      "label": "Auto_Inactive_Test_08",
+      "labelFor": "facility-6224",
+      "checked": false
+    },
+    {
+      "position": 12,
+      "id": "facility-4364",
+      "value": "01a28337-11ca-7640-96d1-30d375bf3c41",
+      "label": "AUTO-EVN64-FIXTURE",
+      "labelFor": "facility-4364",
+      "checked": false
+    },
+    {
+      "position": 13,
+      "id": "facility-5176",
+      "value": "01a230f1-a70a-7659-8ca4-192c10492458",
+      "label": "EVN-713",
+      "labelFor": "facility-5176",
+      "checked": false
+    },
+    {
+      "position": 14,
+      "id": "facility-6170",
+      "value": "01a1f258-1972-73d7-966e-8139d752960f",
+      "label": "One Avenue",
+      "labelFor": "facility-6170",
+      "checked": false
+    },
+    {
+      "position": 15,
+      "id": "facility-5983",
+      "value": "01a1ed19-c538-7d02-95b8-4742a2c93696",
+      "label": "Tech Park Tower",
+      "labelFor": "facility-5983",
+      "checked": false
+    },
+    {
+      "position": 16,
+      "id": "facility-8119",
+      "value": "01a234c4-4222-7818-a14b-09177b7b3052",
+      "label": "Top Glove Tower",
+      "labelFor": "facility-8119",
+      "checked": false
+    },
+    {
+      "position": 17,
+      "id": "facility-4940",
+      "value": "01a25f40-4400-7370-8546-f2e48819623a",
+      "label": "アムウェイ・プラザ 東京",
+      "labelFor": "facility-4940",
+      "checked": false
+    },
+    {
+      "position": 18,
+      "id": "facility-6839",
+      "value": "01a26389-db8e-7d85-aa69-cb3b9ea7de8a",
+      "label": "アムウェイ・プラザ名古屋",
+      "labelFor": "facility-6839",
+      "checked": false
+    },
+    {
+      "position": 19,
+      "id": "facility-6018",
+      "value": "01a2638d-914d-7ec6-9122-0cb4dfa96b8f",
+      "label": "アムウェイ・プラザ大阪",
+      "labelFor": "facility-6018",
+      "checked": false
+    },
+    {
+      "position": 20,
+      "id": "facility-9381",
+      "value": "01a2638d-c19a-7c0e-88e8-823aaaefe6b0",
+      "label": "アムウェイ・プラザ広島",
+      "labelFor": "facility-9381",
+      "checked": false
+    },
+    {
+      "position": 21,
+      "id": "facility-6957",
+      "value": "01a2638d-f044-700e-abaa-db389849d6d3",
+      "label": "アムウェイ・プラザ福岡",
+      "labelFor": "facility-6957",
+      "checked": false
+    },
+    {
+      "position": 22,
+      "id": "facility-9864",
+      "value": "01a20b45-7d23-73d8-b20d-b10191d861ed",
+      "label": "名古屋",
+      "labelFor": "facility-9864",
+      "checked": false
+    }
+  ],
+  "click": {
+    "clickedLabel": "AUTO-EVN64-FIXTURE",
+    "expectedFacilityId": "01a28337-11ca-7640-96d1-30d375bf3c41",
+    "selectedFacilityIdInUrl": null,
+    "selectedNameInUrl": null,
+    "checkedRadios": [
+      "Amway Plaza Tokyo"
+    ],
+    "urlAfter": "https://ngcom.qa.amway.co.jp/business/events/booking/rooms"
+  }
+}

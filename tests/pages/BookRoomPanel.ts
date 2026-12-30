@@ -4,9 +4,9 @@ import { switchToTab } from '../../utils/ngcomLogin';
 import { EVN292_TEXT } from '../data/evn292.data';
 
 /**
- * ABO Portal - 部屋を予約 tab 的搜索面板(已确认的 testid):
- *   - 場所 下拉: book-venue-panel-search-where-dropdown-test-id / -result-test-id
- *   - 搜索按钮: book-venue-panel-search-submit(ルームを探す)
+ * ABO Portal - search panel of the 部屋を予約 tab (confirmed testids):
+ *   - 場所 dropdown: book-venue-panel-search-where-dropdown-test-id / -result-test-id
+ *   - search button: book-venue-panel-search-submit (ルームを探す)
  *   - すべて表示: book-venue-panel-available-action
  */
 export class BookRoomPanel extends AboBasePage {
@@ -22,13 +22,13 @@ export class BookRoomPanel extends AboBasePage {
     return this.tid('book-venue-panel-search-submit');
   }
 
-  /** 切换到 部屋を予約 tab,等待搜索面板可用 */
+  /** Switch to the 部屋を予約 tab and wait until the search panel is usable */
   async open(): Promise<void> {
     await switchToTab(this.page, EVN292_TEXT.bookRoomTab);
     await this.expectVisible(this.submitButton);
   }
 
-  /** 在 場所 下拉中选择设施(选项按整行文本精确匹配) */
+  /** Choose a facility in the 場所 dropdown (options matched by their exact full text) */
   async selectFacility(name: string): Promise<void> {
     await this.whereInput.click();
     await this.expectVisible(this.whereOptions.first(), 10000);
@@ -36,7 +36,7 @@ export class BookRoomPanel extends AboBasePage {
     await expect(this.whereInput).toHaveValue(name);
   }
 
-  /** 点击 ルームを探す,等待跳转到搜索结果页 */
+  /** Click ルームを探す and wait for the search results page */
   async submit(): Promise<void> {
     await this.submitButton.click();
     await this.page.waitForURL(/\/booking\/rooms\?/, { timeout: AboBasePage.TIMEOUT });

@@ -9,15 +9,15 @@ import { resolveProjects } from './projectMatcher';
 import { parseSpec, type SpecInfo } from './specParser';
 
 /**
- * 模块加载。
- *  - 候选清单 = server/moduleRegistry.ts (允许清单), 不随 tests/ 自动增加;
- *  - 只有 "文件存在 + 位于 tests/ 内 + 至少有一个 test() 声明" 的条目才作为模块显示;
- *  - 名称 / Ticket ID / test cases / project 全部从真实文件与 playwright.config.ts 静态读取, 不执行任何代码;
- *  - tests/ 中未注册的测试文件只在 unregistered 中列出, 不会成为模块。
+ * Module loading.
+ *  - candidate list = server/moduleRegistry.ts (allowlist); it does not grow with tests/;
+ *  - only entries with "the file exists + is inside tests/ + has at least one test() declaration" are shown as modules;
+ *  - name / Ticket ID / test cases / project are all read statically from the real files and playwright.config.ts, no code is executed;
+ *  - test files in tests/ that are not registered are only listed in unregistered, they never become modules.
  */
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-/** 可能包含测试声明的文件 (含 setup 文件); 其他 .ts 文件 (data / helpers / pages) 也会检查 */
+/** Files that may contain test declarations (setup files included); other .ts files (data / helpers / pages) are checked too */
 const TS_FILE_RE = /\.(c|m)?tsx?$/;
 
 type Loaded =
@@ -96,7 +96,7 @@ function listTsFiles(dir: string, out: string[]): void {
   }
 }
 
-/** tests/ 中未注册、但包含 test() / setup() 声明的文件; 只列出, 不作为模块 */
+/** Files in tests/ that are not registered but contain test() / setup() declarations; only listed, not modules */
 function findUnregistered(): ExcludedTestFile[] {
   const registered = new Set(MODULE_REGISTRY.map((r) => path.resolve(PROJECT_ROOT, r.file)));
   const files: string[] = [];

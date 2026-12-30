@@ -4,7 +4,7 @@ import * as path from 'path';
 import { NGCOM_AUTH_FILE } from './utils/ngcomLogin';
 import { ADMIN_AUTH_FILE } from './utils/adminAuth';
 
-// 加载 .env 文件中的环境变量(账号、密码、BASE_URL 等)
+// Load the environment variables of the .env file (accounts, passwords, BASE_URL and so on)
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 export default defineConfig({
@@ -15,8 +15,8 @@ export default defineConfig({
   },
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  // 部分 QA 环境(如 ngcom.qa.amway.co.jp)响应速度不稳定,登录后页面渲染偶尔较慢,
-  // 本地调试时也开启 1 次重试以降低偶发性失败对结果的影响。
+  // some QA environments (e.g. ngcom.qa.amway.co.jp) respond unevenly and pages sometimes render slowly after login,
+  // so local runs also retry once to reduce the effect of occasional failures.
   retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 1 : undefined,
   reporter: [
@@ -24,7 +24,7 @@ export default defineConfig({
     ['list'],
   ],
   use: {
-    // 目标系统基础地址,来自 .env 中的 BASE_URL
+    // base address of the target system, BASE_URL from .env
     baseURL: process.env.BASE_URL || 'https://admin-qa.jp-preprod.ngcom.amway.net',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
@@ -32,27 +32,27 @@ export default defineConfig({
     actionTimeout: 15 * 1000,
     navigationTimeout: 30 * 1000,
     ignoreHTTPSErrors: true,
-    // 演示用: 设置环境变量 SLOWMO(毫秒)可让每个浏览器操作放慢,便于配合 --headed 实时观看;
-    // 未设置时为 0,不影响正常运行
+    // for demos: the environment variable SLOWMO (ms) slows every browser action down, to watch with --headed;
+    // 0 when not set, so normal runs are not affected
     launchOptions: {
       slowMo: Number(process.env.SLOWMO) || 0,
     },
   },
   projects: [
-    // NGCOM 登录态初始化: 只登录一次并保存 storageState(见 tests/ngcom.setup.ts)
+    // NGCOM login setup: logs in only once and saves the storageState (see tests/ngcom.setup.ts)
     {
       name: 'ngcom-setup',
       testMatch: /ngcom\.setup\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
-    // Admin Portal 登录态初始化: Azure AD + Authenticator MFA 需人工批准,
-    // 因此以有界面浏览器运行,登录一次后保存 storageState(见 tests/admin.setup.ts)
+    // Admin Portal login setup: Azure AD + Authenticator MFA must be approved by a person,
+    // so it runs in a headed browser and saves the storageState after one login (see tests/admin.setup.ts)
     {
       name: 'admin-setup',
       testMatch: /admin\.setup\.ts/,
       use: { ...devices['Desktop Chrome'], headless: false },
     },
-    // 非 NGCOM 用例(如 EVN-T205, Azure AD 登录),不依赖 NGCOM 登录态
+    // non-NGCOM tests that need no saved login state
     {
       name: 'chromium',
       testIgnore: [
@@ -61,13 +61,15 @@ export default defineConfig({
         /EVN-64\.spec\.ts/,
         /EVN-426\.spec\.ts/,
         /EVN-479\.spec\.ts/,
+        /EVN-T205\.spec\.ts/,
         /Admin-Room-Management\.spec\.ts/,
         /Admin-Combine-Room-Management\.spec\.ts/,
       ],
       use: { ...devices['Desktop Chrome'] },
     },
-    // Admin Portal 用例(EVN-141 / EVN-64 / EVN-426 / EVN-479 / Room Management / Combine Room Management):
-    // 复用 admin-setup 保存的登录态,避免每次都需批准 MFA
+    // Admin Portal tests (EVN-141 / EVN-64 / EVN-426 / EVN-479 / EVN-T205 / Room Management / Combine Room Management):
+    // reuse the login state saved by admin-setup, so MFA is not needed every time
+    // (EVN-T205 moved here on 2026-12-17: the scripted Azure AD password login now stops at the FIDO MFA step)
     {
       name: 'chromium-admin',
       testMatch: [
@@ -75,6 +77,7 @@ export default defineConfig({
         /EVN-64\.spec\.ts/,
         /EVN-426\.spec\.ts/,
         /EVN-479\.spec\.ts/,
+        /EVN-T205\.spec\.ts/,
         /Admin-Room-Management\.spec\.ts/,
         /Admin-Combine-Room-Management\.spec\.ts/,
       ],
@@ -84,7 +87,7 @@ export default defineConfig({
         storageState: ADMIN_AUTH_FILE,
       },
     },
-    // NGCOM 用例: 复用 ngcom-setup 保存的登录态,避免每个用例重复登录
+    // NGCOM tests: reuse the login state saved by ngcom-setup, so each test does not log in again
     {
       name: 'chromium-ngcom',
       testMatch: /NGCOM-.*\.spec\.ts/,

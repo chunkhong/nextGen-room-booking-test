@@ -2,12 +2,12 @@ import { test, expect, Page, Locator } from '@playwright/test';
 import { ngcomLoginAndNavigate, switchToTab } from '../utils/ngcomLogin';
 
 /**
- * 测试目标: NGCOM Room Booking 模块 - Book a Room(部屋を予約)
- * 选择器均来自实际页面探测结果(bookprobe / bookprobe2 / bookprobe3):
- *   - 搜索面板: 場所(where) / 日時(datetime-picker) / ルームタイプ(what) / ルームを探す(submit)
- *   - 可预订房间区块 book-venue-panel-available, 今後の予約区块 book-venue-panel-upcoming
- *   - 搜索结果页 /booking/rooms?facilityId=..&durationId=any&dateTime=YYYY-MM-DD&tab=..
- * 登录复用 utils/ngcomLogin.ts (storageState 由 tests/ngcom.setup.ts 保存)。
+ * Target: NGCOM Room Booking module - Book a Room (部屋を予約)
+ * All selectors come from probes of the real pages (bookprobe / bookprobe2 / bookprobe3):
+ *   - search panel: 場所 (where) / 日時 (datetime-picker) / ルームタイプ (what) / ルームを探す (submit)
+ *   - bookable rooms section book-venue-panel-available, 今後の予約 section book-venue-panel-upcoming
+ *   - search results page /booking/rooms?facilityId=..&durationId=any&dateTime=YYYY-MM-DD&tab=..
+ * Login reuses utils/ngcomLogin.ts (storageState saved by tests/ngcom.setup.ts).
  */
 
 const NGCOM_BOOKING_URL =
@@ -20,7 +20,7 @@ const TEST_DATA = {
   alternateLocation: 'Amway Plaza Nagoya',
   roomType: 'Meeting',
   allRoomTypes: 'すべてのルームタイプ',
-  /** 选择下一个月的第几天,避免选中已过去的日期 */
+  /** Day of next month to choose, so a past date is never chosen */
   dayOfNextMonth: 10,
 } as const;
 
@@ -39,21 +39,21 @@ test.describe('NGCOM Room Booking - Book a Room (部屋を予約)', () => {
     await expect(tid(page, 'book-venue-panel-search-submit')).toBeVisible({ timeout: 30000 });
   });
 
-  test('Book a Room tab 应处于选中状态', async ({ page }) => {
+  test('The Book a Room tab is selected', async ({ page }) => {
     await expect(page.getByRole('tab', { name: TAB_NAMES.bookRoom })).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('搜索面板应展示 場所 / 日時 / ルームタイプ / ルームを探す', async ({ page }) => {
+  test('The search panel shows 場所 / 日時 / ルームタイプ / ルームを探す', async ({ page }) => {
     await expect(tid(page, 'book-venue-panel-search-where-dropdown-label-test-id')).toHaveText('場所');
     await expect(tid(page, 'book-venue-panel-search-what-dropdown-label-test-id')).toHaveText('ルームタイプ');
     await expect(tid(page, 'datetime-picker-trigger').first()).toContainText('日時');
     await expect(tid(page, 'book-venue-panel-search-submit')).toHaveText(/ルームを探す/);
-    // 默认值
+    // default values
     await expect(dropdownInput(page, 'where')).toHaveValue(TEST_DATA.location);
     await expect(dropdownInput(page, 'what')).toHaveValue(TEST_DATA.allRoomTypes);
   });
 
-  test('場所 下拉框应包含全部场所选项', async ({ page }) => {
+  test('The 場所 dropdown contains every location option', async ({ page }) => {
     await openDropdown(page, 'where');
     const options = (await dropdownOptions(page, 'where').allInnerTexts()).map((t) => t.trim());
     for (const loc of EXPECTED_LOCATIONS) {
@@ -61,30 +61,30 @@ test.describe('NGCOM Room Booking - Book a Room (部屋を予約)', () => {
     }
   });
 
-  test('ルームタイプ 下拉框应包含全部房间类型', async ({ page }) => {
+  test('The ルームタイプ dropdown contains every room type', async ({ page }) => {
     await openDropdown(page, 'what');
     const options = (await dropdownOptions(page, 'what').allInnerTexts()).map((t) => t.trim());
     expect(options).toEqual(EXPECTED_ROOM_TYPES);
   });
 
-  test('选择 場所 后输入框应显示所选值', async ({ page }) => {
+  test('After choosing a 場所 the input shows the chosen value', async ({ page }) => {
     await selectDropdownOption(page, 'where', TEST_DATA.alternateLocation);
     await expect(dropdownInput(page, 'where')).toHaveValue(TEST_DATA.alternateLocation);
   });
 
-  test('选择 ルームタイプ 后输入框应显示所选值', async ({ page }) => {
+  test('After choosing a ルームタイプ the input shows the chosen value', async ({ page }) => {
     await selectDropdownOption(page, 'what', TEST_DATA.roomType);
     await expect(dropdownInput(page, 'what')).toHaveValue(TEST_DATA.roomType);
   });
 
-  test('日時 选择器可切换到下个月并选择日期', async ({ page }) => {
+  test('The 日時 picker can move to next month and choose a date', async ({ page }) => {
     const picked = await pickDayInNextMonth(page, TEST_DATA.dayOfNextMonth);
     await expect(tid(page, 'datetime-picker-trigger').first()).toContainText(
       `${monthShort(picked)} ${picked.getDate()}`
     );
   });
 
-  test('可预订房间区块: 标题为当前场所, 卡片信息完整', async ({ page }) => {
+  test('Bookable rooms section: the title is the current location and the cards are complete', async ({ page }) => {
     const panel = tid(page, 'book-venue-panel-available');
     await expect(tid(panel, 'book-venue-panel-available-title')).toHaveText(TEST_DATA.location);
     await expect(tid(panel, 'book-venue-panel-available-action')).toHaveText('すべて表示');
@@ -102,11 +102,11 @@ test.describe('NGCOM Room Booking - Book a Room (部屋を予約)', () => {
     await expect(tid(panel, 'book-venue-panel-upcoming-title')).toHaveText('今後の予約');
     const cards = tid(panel, 'book-room-card');
     if ((await cards.count()) === 0) {
-      test.skip(true, '当前账号没有即将到来的预订,跳过本用例。');
+      test.skip(true, 'the current account has no upcoming booking, this test is skipped.');
     }
     await expect(tid(cards.first(), 'book-room-card-date-row')).toHaveText(/\w{3}, \w{3} \d{1,2} from \d{1,2}:\d{2}/);
   });
-  test('搜索流程: 选择场所/类型/日期后跳转到搜索结果页', async ({ page }) => {
+  test('Search flow: after choosing location / type / date the search results page opens', async ({ page }) => {
     await selectDropdownOption(page, 'where', TEST_DATA.location);
     await selectDropdownOption(page, 'what', TEST_DATA.roomType);
     const picked = await pickDayInNextMonth(page, TEST_DATA.dayOfNextMonth);
@@ -129,7 +129,7 @@ test.describe('NGCOM Room Booking - Book a Room (部屋を予約)', () => {
     }
   });
 
-  test('搜索结果页: 左侧筛选应选中所搜索的场所, 数量与卡片数一致', async ({ page }) => {
+  test('Search results page: the left filter selects the searched location and the count matches the cards', async ({ page }) => {
     await selectDropdownOption(page, 'where', TEST_DATA.location);
     await tid(page, 'book-venue-panel-search-submit').click();
     await page.waitForURL(/\/booking\/rooms\?/, { timeout: 30000 });
@@ -147,7 +147,7 @@ test.describe('NGCOM Room Booking - Book a Room (部屋を予約)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 辅助函数
+// Helpers
 // ---------------------------------------------------------------------------
 
 function tid(root: Page | Locator, testId: string): Locator {
@@ -177,16 +177,16 @@ async function selectDropdownOption(page: Page, field: DropdownField, text: stri
 }
 
 /**
- * 打开日時选择器 -> 切到下一个月 -> 点击指定日期,返回所选日期
- * 注意: 选择器打开时显示的是"当前已选日期"所在月份(默认值可能已跨月),
- * 而不是今天所在月份,所以目标月份要从选择器标题中读取,不能用 new Date() 推算。
+ * Open the 日時 picker -> move to next month -> click the given day and return the chosen date
+ * Note: when the picker opens it shows the month of the "currently selected date" (the default may already be in another month),
+ * not the month of today, so the target month is read from the picker title, not calculated with new Date().
  */
 async function pickDayInNextMonth(page: Page, day: number): Promise<Date> {
   await tid(page, 'datetime-picker-trigger').first().click();
   const dropdown = tid(page, 'datetime-picker-dropdown').first();
   await expect(dropdown).toBeVisible({ timeout: 10000 });
 
-  // 标题形如 "10月 2026"
+  // the title looks like "10月 2026"
   const shown = await readPickerMonth(dropdown);
   const target = new Date(shown.getFullYear(), shown.getMonth() + 1, day);
   const targetLabel = `${target.getMonth() + 1}月 ${target.getFullYear()}`;
@@ -194,25 +194,25 @@ async function pickDayInNextMonth(page: Page, day: number): Promise<Date> {
   await tid(dropdown, 'navigation-right').first().click();
   await expect(dropdown).toContainText(targetLabel);
 
-  // 日期按钮的无障碍名称形如 "10 11月 2026",可精确匹配,避免误点相邻月份的日期
+  // the accessible name of a day button looks like "10 11月 2026": an exact match avoids clicking a day of the neighbouring month
   await dropdown.getByRole('button', { name: `${day} ${targetLabel}`, exact: true }).click();
 
-  // 某些实现选中日期后不会自动关闭,按 Escape 兜底
+  // some implementations do not close after choosing a date: press Escape as a fallback
   if (await dropdown.isVisible()) {
     await page.keyboard.press('Escape');
   }
   return target;
 }
 
-/** 读取日時选择器当前显示的月份(标题 "M月 YYYY"),返回该月 1 日 */
+/** Read the month shown by the 日時 picker (title "M月 YYYY") and return the 1st of that month */
 async function readPickerMonth(dropdown: Locator): Promise<Date> {
   await expect(dropdown).toContainText(/\d{1,2}月\s*\d{4}/);
   const m = (await dropdown.innerText()).match(/(\d{1,2})月\s*(\d{4})/);
-  if (!m) throw new Error('无法从日時选择器中读取当前月份');
+  if (!m) throw new Error('cannot read the current month from the 日時 picker');
   return new Date(Number(m[2]), Number(m[1]) - 1, 1);
 }
 
-/** 与触发器文本 "日時 Wed, Oct 7" 对应的英文月份缩写 */
+/** English month abbreviation matching the trigger text "日時 Wed, Oct 7" */
 function monthShort(date: Date): string {
   return date.toLocaleString('en-US', { month: 'short' });
 }

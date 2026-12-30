@@ -6,7 +6,7 @@ import { EVN292_TEXT } from '../data/evn292.data';
 import { parseYmd, pickerDayLabel } from '../helpers/date';
 import { EffectiveFilter } from '../helpers/roomRate';
 
-/** URL 中的筛选条件(已确认: /booking/rooms?facilityId=..&durationId=..&dateTime=YYYY-MM-DD&tab=..) */
+/** Filter conditions of the URL (confirmed: /booking/rooms?facilityId=..&durationId=..&dateTime=YYYY-MM-DD&tab=..) */
 export interface SearchParams {
   facilityId: string | null;
   durationId: string | null;
@@ -15,26 +15,26 @@ export interface SearchParams {
 }
 
 /**
- * ABO Portal - 検索結果 页面(/business/events/booking/rooms)。
+ * ABO Portal - 検索結果 page (/business/events/booking/rooms).
  *
- * 已确认的结构:
- *   左侧筛选 search-results-filter:
+ * Confirmed structure:
+ *   left filter search-results-filter:
  *     - すべてクリア: search-filter-clear
- *     - 施設: search-filter-facility-group(role=radiogroup),radio 为隐藏 input,需点击可见的文字标签
- *     - 日付と時刻: datetime-picker-trigger -> 弹窗 datetime-picker-modal(只有日期,没有时刻)
- *     - 所要時間: search-filter-duration-group,radio value 为 "any" / "60 mins" 等
- *   右侧结果 results-section:
- *     - 房间类型 tab: results-section-tabs 内 role=tab,选中项 aria-selected=true
- *     - 有结果: booking-section-title(利用可能な部屋)/ booking-section-subtitle(N 件)/ book-room-grid
- *     - 无结果: results-section-empty(検索結果がありません。)
+ *     - 施設: search-filter-facility-group (role=radiogroup); the radios are hidden inputs, the visible text label must be clicked
+ *     - 日付と時刻: datetime-picker-trigger -> dialog datetime-picker-modal (date only, no time)
+ *     - 所要時間: search-filter-duration-group, radio values "any" / "60 mins" and so on
+ *   results on the right, results-section:
+ *     - room type tabs: role=tab inside results-section-tabs, the selected one has aria-selected=true
+ *     - with results: booking-section-title (利用可能な部屋) / booking-section-subtitle (N 件) / book-room-grid
+ *     - no results: results-section-empty (検索結果がありません。)
  */
 export class SearchResultsPage extends AboBasePage {
   /**
-   * 前端最近一次发出的房间查询请求(按 facilityId 记录):
+   * Latest room query sent by the frontend (recorded per facilityId):
    *   GET /combookingas/v1/facilities/{facilityId}/resources?dateTimeFrom=YYYY-MM-DD&durationMinutes=60&...
-   * 用来读取页面"实际生效"的条件。已确认: 直接打开结果页且 URL 没有 dateTime 时,
-   * 页面会自动带一个默认日期(触发器显示如 "Tue, Oct 20");すべてクリア 后则完全不带日期。
-   * 必须在跳转到结果页之前创建本对象,才能捕获首次加载的请求。
+   * used to read the conditions the page "really applies". Confirmed: when the results page is opened directly without dateTime in the URL,
+   * the page adds a default date by itself (the trigger shows e.g. "Tue, Oct 20"); after すべてクリア no date is sent at all.
+   * This object must be created before navigating to the results page, to capture the request of the first load.
    */
   private readonly queries = new Map<string, URL>();
 
@@ -47,7 +47,7 @@ export class SearchResultsPage extends AboBasePage {
     });
   }
 
-  /** 当前设施最近一次查询实际使用的日期 / 时长 */
+  /** Date / duration actually used by the latest query of the current facility */
   effectiveFilter(): EffectiveFilter {
     const facilityId = this.params().facilityId;
     const query = facilityId ? this.queries.get(facilityId) : undefined;
@@ -57,7 +57,7 @@ export class SearchResultsPage extends AboBasePage {
     return { date: date ? parseYmd(date.slice(0, 10)) : null, durationMinutes: duration ? Number(duration) : null };
   }
 
-  // ---- 页面区域 ----
+  // ---- Page areas ----
   get title(): Locator {
     return this.tid('search-results-header-title');
   }
@@ -90,7 +90,7 @@ export class SearchResultsPage extends AboBasePage {
     return this.tid('results-section-empty-illustration');
   }
 
-  // ---- 筛选器 ----
+  // ---- Filters ----
   get clearAllLink(): Locator {
     return this.tid('search-filter-clear');
   }
@@ -115,7 +115,7 @@ export class SearchResultsPage extends AboBasePage {
     return this.tid('search-filter-duration-group');
   }
 
-  /** 所要時間 radio;minutes 为 null 时是 指定なし(value=any) */
+  /** 所要時間 radio; minutes null = 指定なし (value=any) */
   durationRadio(minutes: number | null): Locator {
     return this.tid(minutes === null ? 'search-filter-duration-any' : `search-filter-duration-${minutes} mins`);
   }
@@ -132,16 +132,16 @@ export class SearchResultsPage extends AboBasePage {
     return this.tid('results-section-tabs').locator('[role="tab"][aria-selected="true"]');
   }
 
-  // ---- 读取 ----
+  // ---- Reading ----
 
-  /** 当前 URL 中的筛选条件 */
+  /** Filter conditions of the current URL */
   params(): SearchParams {
     const url = new URL(this.page.url());
     const get = (k: string) => url.searchParams.get(k);
     return { facilityId: get('facilityId'), durationId: get('durationId'), dateTime: get('dateTime'), tab: get('tab') };
   }
 
-  /** 标题 "利用可能な部屋" 下的 "N 件";显示 "无结果" 时为 0 */
+  /** "N 件" under the title "利用可能な部屋"; 0 when "no results" is shown */
   async count(): Promise<number> {
     if (await this.emptyState.isVisible()) return 0;
     return AboBasePage.parseCount(await this.resultsCount.innerText());
@@ -156,23 +156,28 @@ export class SearchResultsPage extends AboBasePage {
     return (await this.tid('book-room-card-room-name', this.grid).allInnerTexts()).map((t) => t.trim());
   }
 
-  /** 设施筛选组中第一个设施的名称(すべてクリア 后的默认设施,已确认) */
+  /** Name of the first facility in the facility filter (the default after すべてクリア, confirmed) */
   async firstFacilityName(): Promise<string> {
     return (await this.tid('radio-test-id', this.facilityGroup).first().innerText()).trim();
   }
 
-  /** 施設 filter: every offered facility with its facilityId (radio value), in page order */
+  /**
+   * 施設 filter: every offered facility with its facilityId (radio value), in page order. Names and values are read in
+   * one evaluate, each pair from its own option container. The accessible name of the radio is not used: the page gives
+   * the radios random ids ("facility-1234") that sometimes collide, and then one radio gets both names and the other
+   * none (QA 2026-12-22: "Auto_Inactive_Test_08 AUTO-EVN64-FIXTURE").
+   */
   async facilityOptions(): Promise<{ name: string; facilityId: string }[]> {
-    const names = (await this.tid('radio-test-id', this.facilityGroup).allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-    const out: { name: string; facilityId: string }[] = [];
-    for (const name of names) {
-      const facilityId = await this.facilityRadio(name).getAttribute('value');
-      if (facilityId) out.push({ name, facilityId });
-    }
-    return out;
+    const options = await this.tid('radio-test-id', this.facilityGroup).evaluateAll((items) =>
+      items.map((item) => ({
+        name: (item as HTMLElement).innerText.trim(),
+        facilityId: item.querySelector<HTMLInputElement>('input[type="radio"]')?.value ?? '',
+      }))
+    );
+    return options.filter((o) => o.name && o.facilityId);
   }
 
-  /** 按卡片的屏幕纵坐标分组,返回每一行的卡片数量(同一行卡片的 top 相同) */
+  /** Group the cards by their vertical screen position and return the card count of each row (cards of one row have the same top) */
   async cardsPerRow(): Promise<number[]> {
     const ys = await this.cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     const rows = new Map<number, number>();
@@ -183,11 +188,11 @@ export class SearchResultsPage extends AboBasePage {
     return [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n);
   }
 
-  // ---- 等待 ----
+  // ---- Waiting ----
 
   /**
-   * 等待结果区域稳定: 要么显示 "无结果",要么 "N 件" 与渲染出的卡片数量一致。
-   * 卡片是逐步渲染的,只看 "N 件" 会误判,所以用 toPass 重试到两者一致。
+   * Wait until the results area is stable: either "no results" is shown, or "N 件" matches the number of rendered cards.
+   * Cards render progressively and "N 件" alone can mislead, so toPass retries until both match.
    */
   async waitForResults(): Promise<void> {
     await expect(this.title).toHaveText(EVN292_TEXT.pageTitle, { timeout: AboBasePage.TIMEOUT });
@@ -199,11 +204,11 @@ export class SearchResultsPage extends AboBasePage {
   }
 
   /**
-   * 执行一个会改变筛选条件的操作:
-   *   1) 先开始监听房间查询接口(GET /facilities/{id}/resources,已确认),
-   *   2) 执行操作,等待 URL 中对应参数更新,
-   *   3) 等接口返回(没有请求时最多等 10 秒)后再等待结果区域稳定。
-   * 这样可以避免在旧结果上做断言。
+   * Run an action that changes a filter condition:
+   *   1) start listening to the room query API (GET /facilities/{id}/resources, confirmed),
+   *   2) run the action and wait until the matching URL parameter is updated,
+   *   3) wait for the API response (up to 10 s when there is no request), then wait until the results area is stable.
+   * This avoids asserting on old results.
    */
   private async applyFilter(action: () => Promise<void>, urlCheck: (p: SearchParams) => boolean): Promise<void> {
     const response: Promise<Response | null> = this.page
@@ -216,9 +221,9 @@ export class SearchResultsPage extends AboBasePage {
   }
 
 
-  // ---- 筛选操作 ----
+  // ---- Filter actions ----
 
-  /** 施設: radio 是隐藏的自定义 input,点击可见的文字标签;返回所选设施的 facilityId */
+  /** 施設: the radio is a hidden custom input, the visible text label is clicked; returns the facilityId of the chosen facility */
   async selectFacility(name: string): Promise<string> {
     const radio = this.facilityRadio(name);
     const facilityId = await radio.getAttribute('value');
@@ -231,7 +236,7 @@ export class SearchResultsPage extends AboBasePage {
     return facilityId;
   }
 
-  /** 所要時間: 点击 "{N}分" 标签(null = 指定なし) */
+  /** 所要時間: click the "{N}分" label (null = 指定なし) */
   async selectDuration(minutes: number | null): Promise<void> {
     const label = minutes === null ? EVN292_TEXT.durationAny : `${minutes}分`;
     const durationId = minutes === null ? 'any' : `${minutes} mins`;
@@ -242,7 +247,7 @@ export class SearchResultsPage extends AboBasePage {
     await expect(this.durationRadio(minutes)).toBeChecked();
   }
 
-  /** 房间类型 tab(すべて / Meeting / Conference ...),tabParam 为 URL 中 tab 的期望值 */
+  /** Room type tab (すべて / Meeting / Conference ...); tabParam is the expected value of tab in the URL */
   async selectRoomType(label: string, tabParam: string): Promise<void> {
     await this.applyFilter(() => this.roomTypeTab(label).click(), (p) => p.tab === tabParam);
     await expect(this.roomTypeTab(label)).toHaveAttribute('aria-selected', 'true');
@@ -267,8 +272,8 @@ export class SearchResultsPage extends AboBasePage {
   }
 
   /**
-   * 日付と時刻: 打开日期弹窗 -> 翻到目标月份 -> 点击日期 -> 適用。
-   * 弹窗只有日期,没有时刻(已确认)。日期按钮的无障碍名称形如 "27 10月 2026"。
+   * 日付と時刻: open the date dialog -> go to the target month -> click the day -> 適用.
+   * The dialog has a date only, no time (confirmed). The accessible name of a day button looks like "27 10月 2026".
    */
   async selectDate(date: Date, ymd: string): Promise<void> {
     await this.dateTrigger.click();
@@ -297,24 +302,31 @@ export class SearchResultsPage extends AboBasePage {
     await expect(modal).toBeHidden();
   }
 
-  /** すべてクリア: 等待设施回到 expectedFacilityId、时长回到 any、日期被清除 */
-  async clearAll(expectedFacilityId: string): Promise<void> {
+  /**
+   * すべてクリア: wait until the facility is back to expectedFacilityId, the duration back to any, the room type tab back
+   * to all, and the date either cleared or back to defaultDate (the date the page had in its URL on arrival).
+   */
+  async clearAll(expectedFacilityId: string, defaultDate: string | null = null): Promise<void> {
     await this.applyFilter(
       () => this.clearAllLink.click(),
-      (p) => p.facilityId === expectedFacilityId && p.durationId === 'any' && !p.dateTime
+      (p) =>
+        p.facilityId === expectedFacilityId &&
+        p.durationId === 'any' &&
+        (!p.dateTime || p.dateTime === defaultDate) &&
+        (!p.tab || p.tab === 'all')
     );
   }
 
-  // ---- 跳转 ----
+  // ---- Navigation ----
 
-  /** 指定房间名(精确匹配)的卡片 */
+  /** Card of the given room name (exact match) */
   card(roomName: string): RoomCard {
     return new RoomCard(
       this.cards.filter({ has: this.page.getByTestId('book-room-card-room-name').getByText(roomName, { exact: true }) }).first()
     );
   }
 
-  /** 点击指定房间卡片上的「予約する」,等待进入房间详情页 /booking/rooms/{id} */
+  /** Click 「予約する」 on the given room card and wait for the room detail page /booking/rooms/{id} */
   async openRoomDetail(roomName: string): Promise<void> {
     const button = this.card(roomName).bookNowButton;
     await expect(button).toHaveText(EVN292_TEXT.bookNow);

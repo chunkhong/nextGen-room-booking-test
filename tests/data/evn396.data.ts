@@ -11,19 +11,23 @@ export const EVN396_DATA = {
    * Facility first (existing, or a test facility created through Admin), then a usable Room in it
    * (existing, or a test room created through Admin). The old fixed room (Jaya Meeting Room) was removed by the
    * QA data rebuild (GET /resources/{id} -> 404).
-   * Optional overrides: EVN396_ROOM_ID (checked first), EVN396_FACILITY_ID / EVN396_FACILITY_NAME (preferred facility).
+   * Optional overrides: EVN396_ROOM_ID / EVN396_ROOM_NAME (that room or a clear error, never replaced by another room),
+   * EVN396_FACILITY_ID / EVN396_FACILITY_NAME (preferred facility).
+   * Test Case 1 needs a room that is bookable from exactly today + 7.
    */
   roomId: process.env.EVN396_ROOM_ID || '',
+  /** Same as roomId but by exact room name (used when EVN396_ROOM_ID is empty) */
+  roomName: process.env.EVN396_ROOM_NAME || '',
   facilityId: process.env.EVN396_FACILITY_ID || '',
   facilityName: process.env.EVN396_FACILITY_NAME || '',
   /** Test Case 1: requirement "the 7th day from today" (counted as today + 7) */
   defaultDateOffsetDays: Number(process.env.EVN396_DEFAULT_DATE_OFFSET || 7),
-  /** Test Case 3: last bookable day = today + N days (confirmed on QA: 2026-10-14 -> 2027-04-12 = 180 days) */
-  bookingWindowDays: Number(process.env.EVN396_BOOKING_WINDOW_DAYS || 180),
+  /** Test Case 3: how many months ahead the calendar API is read to find the last bookable day (not the window itself) */
+  windowScanMonths: 12,
   /** Date used for the slot / Step 2 tests: today + N days */
   testDateOffsetDays: Number(process.env.EVN396_TEST_DATE_OFFSET || 7),
   /** Test Case 7: field limits from the requirement */
-  purposeMaxLength: 100,
+  purposeMaxLength: 250,
   notesMaxLength: 250,
   purpose: 'Quarterly sales review',
   notes: 'Please provide 4 tables with 2 chairs per table.',
@@ -46,15 +50,17 @@ export const EVN396_DATA = {
 
 /**
  * Test data created only when QA has no usable Facility / Room (see tests/helpers/evn396Fixture.ts).
- * Created data is reused by later runs (Playwright re-runs beforeAll in a new worker after every failed test);
- * set EVN396_CLEANUP=1 to delete the created room and deactivate the created facility in afterAll.
+ * afterAll deletes the created room / equipment and deactivates the test facility. After a failed test they are kept for
+ * the next worker (Playwright re-runs beforeAll there). EVN396_CLEANUP=0 keeps the room / equipment for later runs.
  * EVN396_FORCE_FIXTURE=1 ignores the existing facilities and uses the test facility (to verify the creation path).
  */
 export const EVN396_FIXTURE = {
   force: process.env.EVN396_FORCE_FIXTURE === '1',
-  cleanup: process.env.EVN396_CLEANUP === '1',
+  cleanup: process.env.EVN396_CLEANUP !== '0',
   /** room name label: AUTO-ROOM-EVN396-{timestamp}-{n} */
   roomLabel: 'EVN396',
+  /** add-ons of the created room (Test Case 11 selects 2); missing equipment is created in the facility */
+  minAddOns: 2,
   /** Room Rate of the created room: every weekday 10:00 - 21:00 (options confirmed in the Add Room Rate drawer) */
   rateWindow: { start: '10:00', end: '21:00' },
   /** a room is usable when the calendar has a bookable day in [today + from, today + to] (the range TC4-6 pick from) */
